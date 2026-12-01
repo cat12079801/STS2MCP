@@ -522,7 +522,7 @@ public static partial class McpMod
             }),
                 "報酬・選択・通常のラン画面は共通の run ビルダーを通る");
             int selection = source.IndexOf("if (ShouldAttachSelectionBattle(", StringComparison.Ordinal);
-            int player = source.IndexOf($"result[\"player\"] = BuildPlayerState({local}, screen);", StringComparison.Ordinal);
+            int player = source.IndexOf($"result[\"player\"] = BuildPlayerState({local}, screen,", StringComparison.Ordinal);
             Check(selection >= 0 && selection < common && common < player,
                 "通常の戦闘と戦闘中の選択は、画面分岐の後で同じローカル player ビルダーを通る");
         }

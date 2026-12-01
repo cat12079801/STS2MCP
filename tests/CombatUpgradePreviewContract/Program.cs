@@ -43,7 +43,7 @@ namespace STS2_MCP
 
         /// <summary>The production row for a combat card, as BuildPileCardList / BuildCardState build it
         /// (minus the StateBuilder-only display fields).</summary>
-        private static Dictionary<string, object?> Row(CardModel card, PileType pile)
+        private static Dictionary<string, object?> Row(CardModel card, PileType pile, int previewDepth = 0)
         {
             var row = new Dictionary<string, object?>
             {
@@ -56,7 +56,7 @@ namespace STS2_MCP
             };
             AttachCardDetails(row, card);
             AttachCardPlayability(row, card);
-            AttachCombatUpgradeState(row, card, pile);
+            AttachCombatUpgradeState(row, card, pile, previewDepth);
             return row;
         }
 
@@ -67,6 +67,8 @@ namespace STS2_MCP
 
         private static Dictionary<string, object?> Preview(Dictionary<string, object?> row)
             => (Dictionary<string, object?>)row["upgrade_preview"]!;
+        private static List<Dictionary<string, object?>> Followups(Dictionary<string, object?> row)
+            => (List<Dictionary<string, object?>>)row["upgrade_preview_followups"]!;
         private static Dictionary<string, string> Reasons(Dictionary<string, object?> obj)
             => (Dictionary<string, string>)obj["unavailable_reasons"]!;
         private static Dictionary<string, object?> Obj(Dictionary<string, object?> obj, string key)
@@ -95,6 +97,198 @@ namespace STS2_MCP
             var sb = new StringBuilder();
             write(sb);
             return sb.ToString();
+        }
+
+        private static Dictionary<string, object?> ChipSelection(params Dictionary<string, object?>[] remaining)
+        {
+            return new()
+            {
+                ["choice_source"] = new Dictionary<string, object?>
+                {
+                    ["known"] = true,
+                    ["chooser_player_id"] = "1",
+                    ["hand_source"] = new Dictionary<string, object?>
+                    {
+                        ["kind"] = "relic", ["model_type"] = "GamblingChip", ["model_id"] = "GAMBLING_CHIP", ["owner_player_id"] = "1"
+                    },
+                    ["await_chain"] = new Dictionary<string, object?>
+                    {
+                        ["known"] = true,
+                        ["frames"] = new List<Dictionary<string, object?>>
+                        {
+                            new() { ["type"] = "GamblingChip", ["method"] = "AfterPlayerTurnStart" },
+                            new()
+                            {
+                                ["kind"] = "hook", ["type"] = "Hook", ["method"] = "AfterPlayerTurnStart",
+                                ["awaiting"] = "AfterPlayerTurnStart", ["model_index"] = 0, ["player_id"] = "1",
+                                ["listener"] = new Dictionary<string, object?>
+                                {
+                                    ["position"] = 5, ["count"] = 31, ["remaining_listeners"] = remaining.ToList()
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        private static Dictionary<string, object?> RelicListener(string type, string id, string owner)
+            => new() { ["kind"] = "relic", ["model_type"] = type, ["model_id"] = id, ["owner_player_id"] = owner };
+
+        private static void RunUpgradeFollowupsContract()
+        {
+            var bellows = RelicListener("Bellows", "BELLOWS", "1");
+            var boneTea = RelicListener("BoneTea", "BONE_TEA", "1");
+            var otherPlayer = RelicListener("Bellows", "BELLOWS", "2");
+            var unrelated = RelicListener("GamblingChip", "GAMBLING_CHIP", "1");
+            var select = ChipSelection(bellows, otherPlayer, unrelated, boneTea);
+            int depth = ReadCombatUpgradePreviewDepth(select, "1", 1);
+            Check(depth == 2, "only Bellows and Bone Tea for the chooser count toward depth");
+            Check(ReadCombatUpgradePreviewDepth(select, "2", 1) == 0
+                && ReadCombatUpgradePreviewDepth(select, "1", 2) == 0, "another player or later turn has no followups");
+
+            var player = NewPlayer();
+            var handDagger = Place(player, PileType.Hand, new DingyDaggerDouble());
+            var zero = ChipSelection(); // f17: observed empty remaining list after position 5 of 31.
+            var one = ChipSelection(bellows);
+            var before = Preview(Row(handDagger, PileType.Hand));
+            foreach (var screen in new[] { null, zero, one })
+            {
+                var row = Row(handDagger, PileType.Hand, ReadCombatUpgradePreviewDepth(screen, "1", 1));
+                Check(!row.ContainsKey("upgrade_preview_followups") && Json(Preview(row)) == Json(before)
+                    && screen?.ContainsKey("unavailable_reasons") != true, "zero or one observed upgrade preserves the first-stage-only contract");
+            }
+            var nonChip = ChipSelection(bellows, boneTea);
+            Obj(nonChip, "choice_source")["hand_source"] = RelicListener("Toolbox", "TOOLBOX", "1");
+            Check(ReadCombatUpgradePreviewDepth(nonChip, "1", 1) == 0 && !nonChip.ContainsKey("unavailable_reasons"),
+                "another selection source has no followups");
+
+            BeginStateWarnings();
+            var wrongPass = ChipSelection(bellows, boneTea);
+            var wrongPassFrames = (List<Dictionary<string, object?>>)Obj(Obj(wrongPass, "choice_source"), "await_chain")["frames"]!;
+            wrongPassFrames[1]["awaiting"] = "AfterPlayerTurnStartEarly";
+            Check(ReadCombatUpgradePreviewDepth(wrongPass, "1", 1) == 0
+                && Reasons(wrongPass)["upgrade_preview_followups"].Contains("normal AfterPlayerTurnStart"),
+                "the early pass cannot substitute for the suspended normal pass");
+
+            var missing = ChipSelection(bellows, boneTea);
+            var chain = Obj(Obj(missing, "choice_source"), "await_chain");
+            var hook = ((List<Dictionary<string, object?>>)chain["frames"]!)[1];
+            Obj(hook, "listener")["remaining_listeners"] = null;
+            var missingRow = Row(handDagger, PileType.Hand, ReadCombatUpgradePreviewDepth(missing, "1", 1));
+            Check(!missingRow.ContainsKey("upgrade_preview_followups") && Json(Preview(missingRow)) == Json(before)
+                && Reasons(missing)["upgrade_preview_followups"].Contains("listener list was not observed")
+                && _stateWarnings.Any(w => w.StartsWith("hand_select.upgrade_preview_followups:")),
+                "an unreadable listener list has a reason and preserves first-stage data");
+            var unreadableTea = RelicListener("BoneTea", "BONE_TEA", "1");
+            unreadableTea.Remove("owner_player_id");
+            var unknownOwner = ChipSelection(bellows, unreadableTea);
+            Check(ReadCombatUpgradePreviewDepth(unknownOwner, "1", 1) == 0
+                && Reasons(unknownOwner)["upgrade_preview_followups"].Contains("owner was not observed"), "an unreadable relic owner is not skipped");
+
+            var piles = new[] { PileType.Hand, PileType.Draw, PileType.Discard, PileType.Exhaust, PileType.Play };
+            foreach (var pile in piles.Where(pile => pile != PileType.Hand))
+                Place(player, pile, new DingyDaggerDouble());
+
+            handDagger.EnergyCost.Modifiers.Add(new LocalCostModifier(1, LocalCostType.Relative, LocalCostModifierExpiration.EndOfTurn, false));
+            handDagger.EnergyCost.Modifiers.Add(new LocalCostModifier(-1, LocalCostType.Relative, LocalCostModifierExpiration.WhenPlayed, true));
+            handDagger.AddTemporaryStarCost(new TemporaryCardCost(2, true, false));
+            handDagger.AddTemporaryStarCost(new TemporaryCardCost(1, false, true));
+            var glam = new Glam();
+            var hexed = new MegaCrit.Sts2.Core.Models.Afflictions.Hexed();
+            handDagger.Enchant(glam, 1);
+            handDagger.Afflict(hexed, 1);
+            handDagger.GiveSingleTurnRetain();
+            player.Hex = true;
+
+            // Model the live combat log at the event boundary and the uid registry at the row boundary.
+            var log = new List<string> { "GamblingChip: selection opened" };
+            foreach (var card in player.Piles.SelectMany(p => p.Cards))
+                card.SubscribeAll(() => log.Add($"{card.Id.Entry}: model event"));
+            glam.ExecutionFinished += _ => log.Add("Glam: execution finished");
+            hexed.AmountChanged += (_, _) => log.Add("Hexed: amount changed");
+            var pileCards = player.Piles.Select(p => p.Cards.Single()).ToArray();
+            var live = pileCards.Select(LiveSnapshot).ToArray();
+            int recalculations = player.RecalculateCardValuesCalls;
+            List<Dictionary<string, object?>> ReadState()
+            {
+                int previewDepth = ReadCombatUpgradePreviewDepth(select, "1", 1);
+                return piles.Select(pile =>
+                {
+                    var card = player.Pile(pile).Cards.Single();
+                    var row = Row(card, pile, previewDepth);
+                    row["uid"] = GetStableCardUid(card);
+                    return row;
+                }).ToList();
+            }
+
+            _upgradePreviewStats = default;
+            UidRequests.Clear();
+            var rows = ReadState();
+            Check(_upgradePreviewStats.Clones == 5, "a two-stage state uses one clone for each of the five rows");
+            foreach (var row in rows)
+            {
+                var first = Preview(row);
+                var second = Followups(row).Single();
+                Check(Equals(first["from_level"], 0) && Equals(first["upgrade_level"], 1)
+                    && Equals(Obj(first, "dynamic_vars")["Damage"], 11m), "first preview remains 0 -> 1, damage 11");
+                Check(second["status"] is "ready" && Equals(second["from_level"], first["upgrade_level"])
+                    && Equals(second["upgrade_level"], 2) && Equals(second["id"], first["id"])
+                    && Equals(second["max_upgrade_level"], first["max_upgrade_level"])
+                    && Equals(Obj(second, "dynamic_vars")["Damage"], 16m), "followup continues the same card: 1 -> 2, damage 16");
+                Check(!second.ContainsKey("uid") && !second.ContainsKey("upgrade_preview")
+                    && !second.ContainsKey("upgrade_preview_followups"), "followup belongs to the containing row uid and has the original stage shape");
+            }
+            var hand = rows[0];
+            var next = Followups(hand).Single();
+            foreach (var step in new[] { Preview(hand), next })
+            {
+                var energy = Obj(step, "energy_cost");
+                var star = Obj(step, "star_cost_state");
+                Check(Json(energy["local_modifiers"]) == Json(Obj(hand, "energy_cost")["local_modifiers"])
+                    && Json(star["temporary_costs"]) == Json(Obj(hand, "star_cost_state")["temporary_costs"]),
+                    "energy and star modifier order, amounts, and expiration flags survive each stage");
+                Check(energy["with_all_modifiers"] == null && Reasons(energy)["with_all_modifiers"] == "detached_preview_context"
+                    && step["single_turn_retain"] is true && Strings(step, "keyword_ids").Contains("Ethereal")
+                    && Equals(Obj(Obj(step, "enchantment"), "dynamic_vars")["Times"], 1m)
+                    && Equals(Obj(step, "affliction")["id"], "HEXED"), "each stage keeps the detached cost and reads keywords and attachments");
+            }
+            Check(Json(ReadState()) == Json(rows) && UidRequests.SequenceEqual(pileCards.Concat(pileCards)),
+                "rereading the state returns the same rows and uids, with uid requests only for the original cards");
+            Check(pileCards.Select(LiveSnapshot).SequenceEqual(live)
+                && player.Piles.Select(p => p.Cards.Single()).SequenceEqual(pileCards)
+                && player.RecalculateCardValuesCalls == recalculations
+                && ReferenceEquals(glam.AttachedCard, handDagger) && ReferenceEquals(hexed.AttachedCard, handDagger)
+                && log.SequenceEqual(new[] { "GamblingChip: selection opened" }), "rereads preserve the live cards, piles, attachments and log");
+
+            var capped = Place(player, PileType.Hand, new DingyDaggerDouble { MaxLevel = 2 });
+            var cappedRow = Row(capped, PileType.Hand, 5);
+            Check(Followups(cappedRow).Single()["is_upgradable"] is false, "the cap truncates a longer listener budget");
+            capped.UpgradeInternal();
+            capped.FinalizeUpgradeInternal();
+            Check(!Row(capped, PileType.Hand, 5).ContainsKey("upgrade_preview_followups"), "only one remaining stage omits the array");
+            var nearCap = Place(player, PileType.Draw, new CostUpgradeDouble { MaxLevel = 3, CanonicalCost = 3 });
+            nearCap.EnergyCost.Modifiers.Add(new LocalCostModifier(3, LocalCostType.Absolute, LocalCostModifierExpiration.WhenPlayed, false));
+            var costRow = Row(nearCap, PileType.Draw, 2);
+            var firstCost = Obj(Preview(costRow), "energy_cost");
+            var secondCost = Obj(Followups(costRow).Single(), "energy_cost");
+            Check(firstCost["base"] is 2 && secondCost["base"] is 1
+                && ((List<Dictionary<string, object?>>)firstCost["local_modifiers"]!).Single()["amount"] is 2
+                && ((List<Dictionary<string, object?>>)secondCost["local_modifiers"]!).Single()["amount"] is 1,
+                "later upgrades clip only their own serialized cost modifiers");
+
+            BeginStateWarnings();
+            var failed = Place(player, PileType.Discard, new DingyDaggerDouble { FailTitleAtLevel = 3 });
+            var failedRow = Row(failed, PileType.Discard, 5);
+            var partial = Followups(failedRow);
+            Check(Preview(failedRow)["status"] is "ready" && partial.Count == 2 && partial[0]["status"] is "ready"
+                && Equals(partial[0]["upgrade_level"], 2) && partial[1]["status"] is "unavailable"
+                && Equals(partial[1]["from_level"], 2) && partial[1].Count == 3 && Reasons(partial[1]).ContainsKey("name"),
+                "a later read failure retains earlier stages, reports its from_level, and stops");
+            Check(_stateWarnings.Any(w => w.StartsWith("card.upgrade_preview.name:")), "later failure still emits its field warning");
+            var failedFirst = Row(Place(player, PileType.Exhaust, new DingyDaggerDouble { FailTitleAtLevel = 1 }), PileType.Exhaust, 5);
+            Check(Preview(failedFirst)["status"] is "unavailable" && !failedFirst.ContainsKey("upgrade_preview_followups"),
+                "a failed first stage has no followup parent");
         }
 
         // sts2#1019: the ready clone carries the live card's turn state; selection candidates map to a pile uid or carry their own values.
@@ -509,6 +703,7 @@ namespace STS2_MCP
             }
 
             RunCardEffectInputsContract();
+            RunUpgradeFollowupsContract();
 
             // --- wiring (sources) ---
             string sources = Path.Combine(AppContext.BaseDirectory, "Sources");
@@ -516,10 +711,16 @@ namespace STS2_MCP
             string builder = Source("McpMod.StateBuilder.cs");
             string Slice(string start, string end) => builder[builder.IndexOf(start, StringComparison.Ordinal)..builder.IndexOf(end, builder.IndexOf(start, StringComparison.Ordinal), StringComparison.Ordinal)];
             string hand = Slice("private static Dictionary<string, object?> BuildCardState", "private static List<Dictionary<string, object?>> BuildCardTargetPreviews");
-            Check(hand.Contains("AttachCombatUpgradeState(state, card, PileType.Hand)"), "hand rows always attach the combat upgrade state");
+            Check(hand.Contains("AttachCombatUpgradeState(state, card, PileType.Hand, previewDepth)"), "hand rows always attach the combat upgrade state");
             string pileBuilder = Slice("private static List<Dictionary<string, object?>> BuildPileCardList", "private static List<Dictionary<string, object?>> BuildEnemyList");
             int playability = pileBuilder.IndexOf("AttachCardPlayability(state, card)", StringComparison.Ordinal);
-            Check(playability >= 0 && pileBuilder.IndexOf("AttachCombatUpgradeState(state, card, pile)", StringComparison.Ordinal) > playability, "pile rows attach it after the details (reasons dictionary)");
+            Check(playability >= 0 && pileBuilder.IndexOf("AttachCombatUpgradeState(state, card, pile, previewDepth)", StringComparison.Ordinal) > playability, "pile rows attach it after the details (reasons dictionary)");
+            string playerBuilder = Slice("private static Dictionary<string, object?> BuildPlayerState", "private static Dictionary<string, object?> BuildCardState");
+            Check(playerBuilder.Contains("ReadCombatUpgradePreviewDepth(handSelect,")
+                && playerBuilder.Contains("BuildCardState(card, cardIndex, previewDepth)")
+                && new[] { "Draw", "Discard", "Exhaust", "Play" }.All(pile =>
+                    playerBuilder.Contains($"BuildPileCardList(combatState.{pile}Pile.Cards, PileType.{pile}, previewDepth)")),
+                "the read depth of the built selection reaches all five combat piles");
             Check(!builder.Contains("CanUpgradeHandThisTurn") && !builder.Contains("HandUpgradeCardIds"), "no conditional hand-only preview remains");
             Check(Slice("private static Dictionary<string, object?> BuildHandSelectState", "// Confirm button state").Contains("AttachUpgradePreview(cardInfo, card)")
                 && Slice("private static Dictionary<string, object?> BuildCardRewardState", "var alternatives").Contains("AttachUpgradePreview(cardInfo, card)"), "hand_select and rewards keep the out-of-combat preview contract");
@@ -534,7 +735,9 @@ namespace STS2_MCP
             Check(mod.Contains("public const int StateSchemaVersion = 12;"), "combat upgrade_preview changed meaning at schema 5; current schema is 12 (sts2#1020)");
             Check(System.Text.RegularExpressions.Regex.IsMatch(mod, @"public const string StateSchema = ""2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 2 (the exact version is checked in V0113CompatContract)");
             Check(mod.Contains("BuildStateMeasured(BuildGameState, perf)") && mod.Contains("BuildStateMeasured(BuildMultiplayerGameState, perf)"), "?perf=1 on both state endpoints");
-            Check(Source("McpMod.MultiplayerState.cs").Contains("BuildPlayerState(localPlayer,"), "multiplayer shares the player builder");
+            foreach (var (file, playerName) in new[] { ("McpMod.StateBuilder.cs", "_player"), ("McpMod.MultiplayerState.cs", "localPlayer") })
+                Check(Source(file).Contains($"BuildPlayerState({playerName}, screen,\n                result.GetValueOrDefault(\"hand_select\")"),
+                    $"{file}: the built selection reaches the shared player builder");
             Check(Source("McpMod.Formatting.cs").Contains("AppendUpgradePreviewLine(sb, card, showReady: false);"), "hand markdown prints failures only");
 
             Console.WriteLine($"CombatUpgradePreviewContract: {Checks} checks passed");

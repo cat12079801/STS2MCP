@@ -555,7 +555,16 @@ namespace MegaCrit.Sts2.Core.Models
     public class DingyDaggerDouble : CardModel
     {
         public DingyDaggerDouble() { Name = "Dingy Dagger"; MaxLevel = 999999999; CanonicalCost = 0; CanonicalVarValues = new() { ["Damage"] = 7m }; }
-        public override string Title => CurrentUpgradeLevel > 0 ? $"{Name}+{CurrentUpgradeLevel}" : Name;
+        public int? FailTitleAtLevel;
+        public override string Title
+        {
+            get
+            {
+                if (IsPreviewClone && CurrentUpgradeLevel == FailTitleAtLevel)
+                    throw new InvalidOperationException("title failed at the configured preview level");
+                return CurrentUpgradeLevel > 0 ? $"{Name}+{CurrentUpgradeLevel}" : Name;
+            }
+        }
         protected override void OnUpgrade() => DynamicVars["Damage"].UpgradeValueBy(3 + CurrentUpgradeLevel);
     }
 

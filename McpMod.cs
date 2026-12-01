@@ -101,8 +101,9 @@ public static partial class McpMod
     /// 2.1.0: battle.creature_activity reports attack and move activity for each live combat roster entry,
     /// including creatures pending death cleanup and in-combat selection screens (sts2#1491).
     /// 2.2.0: targeted hand previews expose the damage variable's two inputs before Block (sts2#1483).
+    /// 2.3.0: Gambling Chip combat pile rows can carry successive upgrade previews (sts2#1528).
     /// </summary>
-    public const string StateSchema = "2.2.0";
+    public const string StateSchema = "2.3.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

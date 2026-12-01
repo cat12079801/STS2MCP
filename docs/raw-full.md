@@ -88,7 +88,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.2.0",       // Contract version (semver) — see below
+  "schema": "2.3.0",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -122,7 +122,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.2.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.3.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -203,6 +203,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   を `battle.creature_activity` として出す（`cat12079801/sts2#1491`）。
 - **2.2.0** — 手札の各対象プレビュー行に [ブロック前のダメージ入力](#ブロック前のダメージ入力schema-220)
   を `damage_input` として出す（`cat12079801/sts2#1483`）。
+- **2.3.0** — ギャンブルチップの選択中に、戦闘の5パイルの該当行に
+  [連続する強化結果](#連続する強化結果upgrade_preview_followupsschema-230)を `upgrade_preview_followups` として出す（`cat12079801/sts2#1528`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -1867,7 +1869,8 @@ Markdown はパイルの札の本行末尾に `[Attack/AnyEnemy]` の形で型�
 | `unavailable` | 複製の失敗、必須の getter の例外、不整合（段階・上限・ID）、親の段階・可否が読めない | `status` / `from_level`（読めなければ null）/ `unavailable_reasons`（失敗した項目のパス）。部分的な値は出さない |
 
 `unavailable` は「強化できない」ではなく「観測できなかった」。他の札と state の残りはそのまま返す。
-多段の札（汚れた短剣）は**次の1段だけ**を出す。その先の段は、実際に強化したあとの state を読み直して得る。
+多段の札（汚れた短剣）も `upgrade_preview` には**次の1段**を出す。
+条件を満たすギャンブルチップの選択中は、さらに先の段を下記の `upgrade_preview_followups` で読める。
 
 `ready` の項目（すべて強化後の複製の値）:
 
@@ -1925,8 +1928,8 @@ Markdown はパイルの札の本行末尾に `[Attack/AnyEnemy]` の形で型�
   戦闘中の `hand_select` の候補行も同じ従来の形のまま（同じ札の機械向けの値は `player.hand[]` にある。
   候補とその行は `combat_instance` で結ぶ。[選択候補の個体](#選択候補の個体combat_instanceschema-7)）。
 
-**複製と隔離。** 強化はゲームの `CardCmd.Upgrade` と同じく `CardModel.UpgradeInternal` →
-`FinalizeUpgradeInternal` を複製に1回ずつ適用する。現物には何もしない（`CardCmd.Upgrade`・
+**複製と隔離。** ゲームの `CardCmd.Upgrade` と同じ順序で、強化1段ごとに複製へ
+`CardModel.UpgradeInternal(silent: true)` → `FinalizeUpgradeInternal()` を適用する。現物には何もしない（`CardCmd.Upgrade`・
 `ICardScope.CloneCard`〔`AddCard` をする〕は使わない）。複製は `AbstractModel.MutableClone` で作るが、
 `CardModel.DeepCloneFields` は付与を貼り直す（`EnchantInternal` / `AfflictInternal`）ときに、
 まだ現物から浅くコピーされたままの購読（`EnchantmentChanged` / `AfflictionChanged`。
@@ -1949,6 +1952,28 @@ Markdown は `ready` の行を出さない（値は JSON にある。1 枚ごと
 を足す。`build_ms` は state 全体の構築時間、`elapsed_ms` はその内のプレビュー（複製と読取）の時間、
 `clones` は作った複製の数（`ready` と、複製後に失敗した `unavailable`）。既定では出さない。
 raw JSON のバイト数は、`perf` を付けない通常の読取の応答の大きさで測る。
+
+#### 連続する強化結果（`upgrade_preview_followups`、schema 2.3.0）
+
+本人の初手番でギャンブルチップの手札交換を選択しているとき、停止中の通常段
+`Hook.AfterPlayerTurnStart` のフレーム（`hand_select.choice_source.await_chain.frames[]`）から
+本人のふいご（`BELLOWS`）・骨茶（`BONE_TEA`）の残り行数を数える。使用済みの骨茶の行も上限に含む。
+各レリックの発動判定には、既存の `player.relics[]` の `used_up` と `vars.Combats` を使う。
+
+残り行数とカードの強化余地がともに2以上なら、`player.hand[]`・`draw_pile[]`・`discard_pile[]`・
+`exhaust_pile[]`・`play_pile[]` の該当行に `upgrade_preview_followups` を出す。
+配列の各要素は `upgrade_preview` と同じ形で、直前段の結果をさらに1段強化した値。
+親の行の `uid` に属し、成功した段の `id`・`max_upgrade_level` は共通で、前段の `upgrade_level` が次段の `from_level` になる。
+例えば残り2行なら、段階0の汚れた短剣は `upgrade_preview` に 0→1（Damage 11）、配列の1要素に 1→2（Damage 16）を返す。
+同じ隔離済み複製を進め、各段の変数・付与・キーワード・期限付きエナジーおよびスター修正を値として保存する。
+複製にはパイルがないため、各段の大域コストも従来の detached 契約に従う。
+
+処理は、残り行数と上限までの段数の小さい方で止まる。途中で読めなければ、その段の
+`status: "unavailable"`・`from_level`・`unavailable_reasons` を配列の末尾に返す。それ以前の段は有効。
+最初の段が読めなければ `upgrade_preview` の理由を返し、配列を省略する。適用条件から外れる場合や残りが1段以下の場合も配列を省略する。
+初手番の手札選択の出所、または該当するチップ選択の停止中の列を確認できなければ、
+配列を省略し、`hand_select.unavailable_reasons.upgrade_preview_followups` に理由を返す。
+候補の holder 行の表示用 `upgrade_preview` は従来の形で、読む対象 UID は `combat_instance` で5パイルの行に結ぶ。
 
 デッキ強化候補、強化モードの `hand_select`、`card_reward` の `upgrade_preview` は表示用。
 強化上限の札では省略し、生成に失敗した札では `null` とその行の `unavailable_reasons.upgrade_preview` を返す。

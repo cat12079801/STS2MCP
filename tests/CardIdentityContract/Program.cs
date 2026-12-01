@@ -178,12 +178,12 @@ public static partial class McpMod
         string sources = Path.Combine(AppContext.BaseDirectory, "Sources");
         string builder = File.ReadAllText(Path.Combine(sources, "McpMod.StateBuilder.cs"));
         foreach (string pile in new[] { "Draw", "Discard", "Exhaust", "Play" })
-            Check(builder.Contains($"BuildPileCardList(combatState.{pile}Pile.Cards, PileType.{pile})"), $"{pile} uses shared ordered serializer");
+            Check(builder.Contains($"BuildPileCardList(combatState.{pile}Pile.Cards, PileType.{pile},"), $"{pile} uses shared ordered serializer");
         Check(builder.Contains("foreach (var card in OrderPileCardsForDisplay(cards, pile))"), "serialization always applies display ordering before producing rows");
         int playerStart = builder.IndexOf("private static Dictionary<string, object?> BuildPlayerState", StringComparison.Ordinal);
         string player = builder[playerStart..builder.IndexOf("private static Dictionary<string, object?> BuildCardState", playerStart, StringComparison.Ordinal)];
         int refresh = player.IndexOf("RefreshCardUidRegistry(creature.CombatState)", StringComparison.Ordinal);
-        Check(refresh >= 0 && refresh < player.IndexOf("BuildCardState(card, cardIndex)", StringComparison.Ordinal), "refresh before first hand and pile observation");
+        Check(refresh >= 0 && refresh < player.IndexOf("BuildCardState(card, cardIndex,", StringComparison.Ordinal), "refresh before first hand and pile observation");
         foreach (string file in new[] { "McpMod.StateBuilder.cs", "McpMod.Actions.cs", "McpMod.CardSelection.cs", "McpMod.CombatHistory.cs" })
             Check(File.ReadAllText(Path.Combine(sources, file)).Contains("GetStableCardUid("), $"{file} shares card identity");
         Check(File.ReadAllText(Path.Combine(sources, "McpMod.MultiplayerState.cs")).Contains("BuildPlayerState(localPlayer,"), "multiplayer uses shared player serializer");

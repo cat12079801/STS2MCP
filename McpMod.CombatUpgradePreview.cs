@@ -40,11 +40,72 @@ public static partial class McpMod
     };
 
     /// <summary>
+    /// Maximum number of upgrades one card can receive from the remaining normal
+    /// AfterPlayerTurnStart listeners of this Gambling Chip selection (sts2#1528).
+    /// Read the suspended frame's list, which already excludes earlier and melted relics.
+    /// </summary>
+    private static int ReadCombatUpgradePreviewDepth(Dictionary<string, object?>? handSelect,
+        string playerId, int turnNumber)
+    {
+        if (handSelect == null || turnNumber > 1) return 0;
+        try
+        {
+            if (handSelect.GetValueOrDefault("choice_source") is not Dictionary<string, object?> source)
+                throw new InvalidOperationException("choice_source was not observed");
+            if (source.GetValueOrDefault("hand_source") is not Dictionary<string, object?> opener)
+            {
+                if (source.GetValueOrDefault("known") is true) return 0;
+                throw new InvalidOperationException("choice_source.hand_source was not observed");
+            }
+            if (opener.GetValueOrDefault("model_type") is not "GamblingChip"
+                || opener.GetValueOrDefault("model_id") is not "GAMBLING_CHIP") return 0;
+            if (opener.GetValueOrDefault("owner_player_id") is not string owner
+                || source.GetValueOrDefault("chooser_player_id") is not string chooser)
+                throw new InvalidOperationException("the Gambling Chip owner or chooser was not observed");
+            if (owner != playerId || chooser != playerId) return 0;
+
+            if (source.GetValueOrDefault("await_chain") is not Dictionary<string, object?> chain
+                || chain.GetValueOrDefault("known") is not true
+                || chain.GetValueOrDefault("frames") is not List<Dictionary<string, object?>> frames)
+                throw new InvalidOperationException("choice_source.await_chain was not observed");
+            var hook = frames.SingleOrDefault(frame => frame.GetValueOrDefault("kind") is "hook"
+                && frame.GetValueOrDefault("type") is "Hook"
+                && frame.GetValueOrDefault("method") is "AfterPlayerTurnStart"
+                && frame.GetValueOrDefault("awaiting") is "AfterPlayerTurnStart"
+                && frame.GetValueOrDefault("model_index") is 0
+                && Equals(frame.GetValueOrDefault("player_id"), playerId));
+            if (hook?.GetValueOrDefault("listener") is not Dictionary<string, object?> listener
+                || listener.GetValueOrDefault("position") is not int position
+                || listener.GetValueOrDefault("count") is not int count || position < 0 || position >= count
+                || listener.GetValueOrDefault("remaining_listeners") is not List<Dictionary<string, object?>> remaining
+                || remaining.Count > count - position - 1)
+                throw new InvalidOperationException("the suspended normal AfterPlayerTurnStart listener list was not observed");
+
+            int depth = 0;
+            foreach (var row in remaining)
+            {
+                if (row.GetValueOrDefault("kind") is not "relic"
+                    || row.GetValueOrDefault("model_type") is not ("Bellows" or "BoneTea")) continue;
+                if (row.GetValueOrDefault("owner_player_id") is not string relicOwner)
+                    throw new InvalidOperationException("a remaining Bellows or Bone Tea owner was not observed");
+                if (relicOwner == playerId) depth++;
+            }
+            return depth;
+        }
+        catch (Exception ex)
+        {
+            RecordInternalStateFailure(handSelect, "upgrade_preview_followups", ex, "hand_select");
+            return 0;
+        }
+    }
+
+    /// <summary>
     /// Adds the combat-only upgrade fields to a hand or pile row: the live card's level, cap,
     /// keyword sets, and "upgrade_preview". Call after AttachCardDetails,
     /// which creates the row's unavailable_reasons.
     /// </summary>
-    private static void AttachCombatUpgradeState(Dictionary<string, object?> row, CardModel card, PileType pile)
+    private static void AttachCombatUpgradeState(Dictionary<string, object?> row, CardModel card, PileType pile,
+        int previewDepth)
     {
         if (row.GetValueOrDefault("unavailable_reasons") is not Dictionary<string, string> reasons)
             row["unavailable_reasons"] = reasons = new Dictionary<string, string>();
@@ -57,7 +118,8 @@ public static partial class McpMod
         ReadCardDetailValue(row, reasons, "keyword_ids", () => KeywordIds(card.Keywords));
         // retain_this_turn / single_turn_retain, the Sly flags and the replay counts come with
         // AttachCardDetails (AttachCardTurnState), so the ready clone carries them too.
-        row["upgrade_preview"] = BuildCombatUpgradePreview(card, pile);
+        row["upgrade_preview"] = BuildCombatUpgradePreview(card, pile, previewDepth, out var followups);
+        if (followups != null) row["upgrade_preview_followups"] = followups;
     }
 
     /// <summary>CardKeyword enum names, ordered by enum value: the game holds HashSets.</summary>
@@ -68,15 +130,17 @@ public static partial class McpMod
     /// The "upgrade_preview" of one live combat card. Never throws: a failure is reported as
     /// status "unavailable" with its field paths, and the rest of the state is unaffected.
     /// </summary>
-    internal static Dictionary<string, object?> BuildCombatUpgradePreview(CardModel card, PileType pile)
+    private static Dictionary<string, object?> BuildCombatUpgradePreview(CardModel card, PileType pile, int previewDepth,
+        out List<Dictionary<string, object?>>? followups)
     {
         long started = Stopwatch.GetTimestamp();
         _upgradePreviewStats.Rows++;
         var reasons = new Dictionary<string, string>();
         Dictionary<string, object?> result;
-        try { result = BuildCombatUpgradePreviewCore(card, pile, reasons); }
+        try { result = BuildCombatUpgradePreviewCore(card, pile, previewDepth, reasons, out followups); }
         catch (Exception ex)
         {
+            followups = null;
             reasons["upgrade_preview"] = $"{ex.GetType().Name}: {ex.Message}";
             Warn("card.upgrade_preview", ex);
             result = UnavailablePreview(null, reasons);
@@ -91,9 +155,10 @@ public static partial class McpMod
         return result;
     }
 
-    private static Dictionary<string, object?> BuildCombatUpgradePreviewCore(CardModel card, PileType pile,
-        Dictionary<string, string> reasons)
+    private static Dictionary<string, object?> BuildCombatUpgradePreviewCore(CardModel card, PileType pile, int previewDepth,
+        Dictionary<string, string> reasons, out List<Dictionary<string, object?>>? followups)
     {
+        followups = null;
         var parent = new Dictionary<string, object?>();
         ReadPreviewValue(parent, reasons, "id", "parent.id", () => card.Id.Entry);
         ReadPreviewValue(parent, reasons, "level", "parent.upgrade_level", () => card.CurrentUpgradeLevel);
@@ -128,6 +193,44 @@ public static partial class McpMod
             // GetKeywordsWithSources, UpdateDynamicVarPreview), as NUpgradePreview.Reload does.
             // The clone has no Pile, so pile-only hooks (FreeAttackPower etc.) do not see it.
             clone.UpgradePreviewType = CardUpgradePreviewType.Combat;
+        }
+        catch (Exception ex)
+        {
+            reasons["clone"] = $"{ex.GetType().Name}: {ex.Message}";
+            Warn("card.upgrade_preview.clone", ex);
+            return UnavailablePreview(level, reasons);
+        }
+
+        string id = (string)parent["id"]!;
+        var first = BuildCombatUpgradePreviewStage(clone, pile, id, level, max, reasons);
+        int depth = Math.Min(previewDepth, max - level);
+        if (first["status"] is not UpgradePreviewReady || depth < 2) return first;
+
+        followups = new List<Dictionary<string, object?>>();
+        for (int step = 1; step < depth; step++)
+        {
+            int from = level + step;
+            var stageReasons = new Dictionary<string, string>();
+            Dictionary<string, object?> next;
+            try { next = BuildCombatUpgradePreviewStage(clone, pile, id, from, max, stageReasons); }
+            catch (Exception ex)
+            {
+                stageReasons["upgrade_preview"] = $"{ex.GetType().Name}: {ex.Message}";
+                Warn("card.upgrade_preview", ex);
+                next = UnavailablePreview(from, stageReasons);
+            }
+            followups.Add(next);
+            if (next["status"] is not UpgradePreviewReady) break;
+        }
+        return first;
+    }
+
+    // Advance the same isolated combat clone and materialize its current values before the next step.
+    private static Dictionary<string, object?> BuildCombatUpgradePreviewStage(CardModel clone, PileType pile,
+        string parentId, int level, int max, Dictionary<string, string> reasons)
+    {
+        try
+        {
             clone.UpgradeInternal(silent: true);
             clone.FinalizeUpgradeInternal();
         }
@@ -183,8 +286,8 @@ public static partial class McpMod
         ReadPreviewValue(preview, reasons, "star_cost", "star_cost", () => GetStarCostDisplay(clone));
 
         // The single upgrade CardCmd.Upgrade would apply: exactly one level, same card and cap.
-        if (preview["id"] is string id && !string.Equals(id, (string)parent["id"]!, StringComparison.Ordinal))
-            reasons["id"] = $"inconsistent: {id} is not {parent["id"]}";
+        if (preview["id"] is string id && !string.Equals(id, parentId, StringComparison.Ordinal))
+            reasons["id"] = $"inconsistent: {id} is not {parentId}";
         if (preview["upgrade_level"] is int upgraded && upgraded != level + 1)
             reasons["upgrade_level"] = $"inconsistent: {upgraded} is not {level + 1}";
         if (preview["max_upgrade_level"] is int upgradedMax && upgradedMax != max)

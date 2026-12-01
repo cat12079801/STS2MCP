@@ -511,7 +511,7 @@ namespace STS2_MCP
             Check(rarityRow.ContainsKey("rarity") && rarityRow["rarity"] == null && rarityReasons["rarity"].Contains("rarity boom"),
                 "a failed rarity read is null with its reason");
             foreach (string pile in new[] { "Draw", "Discard", "Exhaust", "Play" })
-                Check(builder.Contains($"BuildPileCardList(combatState.{pile}Pile.Cards, PileType.{pile})"), $"{pile} wiring");
+                Check(builder.Contains($"BuildPileCardList(combatState.{pile}Pile.Cards, PileType.{pile},"), $"{pile} wiring");
             Check(Slice("private static List<Dictionary<string, object?>> BuildPileCardList", "private static List<Dictionary<string, object?>> BuildEnemyList").Contains("OrderPileCardsForDisplay(cards, pile)"), "pile details use display ordering covered by CardIdentityContract");
             Check(!Slice("private static Dictionary<string, object?> BuildCardInfo", "private static Dictionary<string, object?>? BuildUpgradePreviewInfo").Contains("AttachCardDetails"), "noncombat deck and previews omit added combat fields");
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.Formatting.cs")).Contains("AppendCardDetailsMarkdown(sb, card)"), "hand markdown wiring");

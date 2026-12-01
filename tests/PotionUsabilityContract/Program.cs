@@ -262,7 +262,7 @@ namespace STS2_MCP
                 return j < 0 ? text[i..] : text[i..j];
             }
             string builder = Src("McpMod.StateBuilder.cs");
-            string playerState = Between(builder, "private static Dictionary<string, object?> BuildPlayerState(Player player, string? screen)", "return state;");
+            string playerState = Between(builder, "private static Dictionary<string, object?> BuildPlayerState(", "return state;");
             Check(playerState.Contains("potions.Add(BuildPotionRow(player, potion, slotIndex));") && !playerState.Contains("[\"target_type\"]"),
                 "BuildPlayerState は所持スロットごとに BuildPotionRow を通す（空き枠の行は作らない）");
             Check(Src("McpMod.MultiplayerState.cs").Contains("result[\"player\"] = BuildPlayerState(localPlayer,"), "マルチのローカルプレイヤーも同じ builder");

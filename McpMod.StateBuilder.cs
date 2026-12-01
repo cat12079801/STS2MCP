@@ -662,7 +662,8 @@ public static partial class McpMod
         var screen = result.GetValueOrDefault("state_type") as string;
         if (_player != null)
         {
-            result["player"] = BuildPlayerState(_player, screen);
+            result["player"] = BuildPlayerState(_player, screen,
+                result.GetValueOrDefault("hand_select") as Dictionary<string, object?>);
         }
         if (screen == "event" && currentRoom is EventRoom visibleEventRoom)
             result["event"] = BuildEventState(visibleEventRoom, _player,
@@ -1627,7 +1628,8 @@ public static partial class McpMod
         return battle;
     }
 
-    private static Dictionary<string, object?> BuildPlayerState(Player player, string? screen)
+    private static Dictionary<string, object?> BuildPlayerState(Player player, string? screen,
+        Dictionary<string, object?>? handSelect)
     {
         var state = new Dictionary<string, object?>();
         var creature = player.Creature;
@@ -1672,11 +1674,12 @@ public static partial class McpMod
 
             // Hand. Every combat row carries "upgrade_preview" (sts2#1003, schema 5): upgrades
             // come from cards, potions, relics and powers anywhere, not only from the hand.
+            int previewDepth = ReadCombatUpgradePreviewDepth(handSelect, (string)state["player_id"]!, combatState.TurnNumber);
             var hand = new List<Dictionary<string, object?>>();
             int cardIndex = 0;
             foreach (var card in combatState.Hand.Cards)
             {
-                hand.Add(BuildCardState(card, cardIndex));
+                hand.Add(BuildCardState(card, cardIndex, previewDepth));
                 cardIndex++;
             }
             state["hand"] = hand;
@@ -1688,10 +1691,10 @@ public static partial class McpMod
             state["play_pile_count"] = combatState.PlayPile.Cards.Count;
 
             // BuildPileCardList applies the pile screen's display order, hiding draw order.
-            state["draw_pile"] = BuildPileCardList(combatState.DrawPile.Cards, PileType.Draw);
-            state["discard_pile"] = BuildPileCardList(combatState.DiscardPile.Cards, PileType.Discard);
-            state["exhaust_pile"] = BuildPileCardList(combatState.ExhaustPile.Cards, PileType.Exhaust);
-            state["play_pile"] = BuildPileCardList(combatState.PlayPile.Cards, PileType.Play);
+            state["draw_pile"] = BuildPileCardList(combatState.DrawPile.Cards, PileType.Draw, previewDepth);
+            state["discard_pile"] = BuildPileCardList(combatState.DiscardPile.Cards, PileType.Discard, previewDepth);
+            state["exhaust_pile"] = BuildPileCardList(combatState.ExhaustPile.Cards, PileType.Exhaust, previewDepth);
+            state["play_pile"] = BuildPileCardList(combatState.PlayPile.Cards, PileType.Play, previewDepth);
             AttachChoicePotionContext(state, player, screen);
             AttachJackObservationContext(state, player, screen);
             state["combat_history"] = BuildCombatHistoryState(player);
@@ -1908,7 +1911,7 @@ public static partial class McpMod
         }
     }
 
-    private static Dictionary<string, object?> BuildCardState(CardModel card, int index)
+    private static Dictionary<string, object?> BuildCardState(CardModel card, int index, int previewDepth)
     {
         var state = BuildCardInfo(card, includeType: false);
         AttachCardDetails(state, card);
@@ -1924,7 +1927,7 @@ public static partial class McpMod
         AttachCombatStarXValues((Dictionary<string, object?>)state["star_cost_state"]!, card, PileType.Hand);
         state["description"] = SafeGetCardDescription(card); // hand cards use default pile
         AttachCardPlayability(state, card);
-        AttachCombatUpgradeState(state, card, PileType.Hand);
+        AttachCombatUpgradeState(state, card, PileType.Hand, previewDepth);
 
         var vsTargets = state["target_type"] != null ? BuildCardTargetPreviews(card) : [];
         if (vsTargets.Count > 0)
@@ -2101,7 +2104,7 @@ public static partial class McpMod
         }
     }
 
-    private static List<Dictionary<string, object?>> BuildPileCardList(IEnumerable<CardModel> cards, PileType pile)
+    private static List<Dictionary<string, object?>> BuildPileCardList(IEnumerable<CardModel> cards, PileType pile, int previewDepth)
     {
         var list = new List<Dictionary<string, object?>>();
         foreach (var card in OrderPileCardsForDisplay(cards, pile))
@@ -2125,7 +2128,7 @@ public static partial class McpMod
                 () => card.Rarity.ToString());
             AttachAllowlistedState(state, "card", card, pile.ToString().ToLowerInvariant() + "_pile");
             AttachCardPlayability(state, card);
-            AttachCombatUpgradeState(state, card, pile);
+            AttachCombatUpgradeState(state, card, pile, previewDepth);
             list.Add(state);
         }
         return list;

@@ -14,7 +14,7 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec \
   -p:BuildInParallel=false -p:UseSharedCompilation=false
 ```
 
-境界ダブル（`Stubs.cs`）は v0.113.1（`sts2-a671e9ef`）の複製と強化の仕組みを写したもの:
+境界ダブル（`Stubs.cs`）は v0.114.0（`sts2-ae309f85`）の複製と強化の仕組みを写したもの:
 `AbstractModel.MutableClone`（MemberwiseClone → DeepCloneFields → AfterCloned）、
 `CardModel.DeepCloneFields`（付与の貼り直しで `EnchantmentChanged` / `AfflictionChanged` を呼ぶ）/
 `AfterCloned` / `UpgradeInternal` / `FinalizeUpgradeInternal` / `GetKeywordsWithSources` / `UpgradeStarCostBy`、
@@ -28,7 +28,12 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec \
 - 5 パイルそれぞれの `ready`: 強化後の BaseValue（6 → 9）、段階・上限・可否、本文が親のパイルの種類で作られること、
   `with_all_modifiers` が null と `detached_preview_context` であること、親の行と現物が変わらないこと。
 - `not_upgradable`（強化済み、上限 0）は複製を作らず、3 つのキーだけを持つ。
-- 多段の札（汚れた短剣 7 → 11 → 16）は次の 1 段だけ。
+- 多段の札（汚れた短剣 7 → 11 → 16）の通常の `upgrade_preview` は次の1段。本人の初手番のギャンブルチップ選択で
+  ふいご・骨茶が2行残る場合は、5パイルの行の `upgrade_preview_followups` に続きの1段が付く。f17 と同じ空の残り列や
+  残り1行、別の所有者・手番・選択では省略し、列の欠測には理由を付ける。
+- 残り行数と強化上限で段数を制限する。途中の読取失敗は直前までの値と失敗段の理由を返す。
+  連続段でも期限付きエナジー・スター修正や付与を読み、後の段の変更が前の段の値に影響しないことを確認する。
+  同じ状態の再読では札・パイル・イベントを経由するログ・UID が変わらないことを境界ダブルで検査する。
 - 隔離: 付与（エンチャント・災禍）の付いた現物に全 event の購読を付け、プレビューを作っても購読が呼ばれないこと。
   付与の持ち主・`RecalculateCardValues` の回数・パイルの中身と順序・現物の全値が変わらないこと。
   対照として、ふつうの `MutableClone` では購読が呼ばれること。同じ読取を繰り返しても同じ JSON になること。

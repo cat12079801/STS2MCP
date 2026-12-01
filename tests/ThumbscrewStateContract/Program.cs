@@ -55,7 +55,7 @@ public static partial class McpMod
             builder.Split(attach, StringSplitOptions.None).Length == 3,
             "the X fields attach to the real hand and pile rows only");
         foreach (string name in new[] { "Draw", "Discard", "Exhaust", "Play" })
-            Check(playerBuilder.Contains($"BuildPileCardList(combatState.{name}Pile.Cards, PileType.{name})"), $"shared {name} pile reader");
+            Check(playerBuilder.Contains($"BuildPileCardList(combatState.{name}Pile.Cards, PileType.{name},"), $"shared {name} pile reader");
         foreach (string name in new[] { "ChooseCardSelection", "CombatUpgradePreview", "SelectionCandidate" })
             Check(Source(name).Contains("BuildCardStarCostState(") && !Source(name).Contains("AttachCombatStarXValues("),
                 $"{name} retains the existing cost state for its display rows");
