@@ -3,11 +3,13 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Enchantments;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Models.Relics;
 
 STS2_MCP.McpMod.RunCombatUpgradePreviewContract();
 
@@ -135,6 +137,118 @@ namespace STS2_MCP
         private static Dictionary<string, object?> RelicListener(string type, string id, string owner)
             => new() { ["kind"] = "relic", ["model_type"] = type, ["model_id"] = id, ["owner_player_id"] = owner };
 
+        private static List<Dictionary<string, object?>> SelectionFrames(Dictionary<string, object?> selection)
+            => (List<Dictionary<string, object?>>)Obj(Obj(selection, "choice_source"), "await_chain")["frames"]!;
+
+        private static Dictionary<string, object?> MittensSelection(params Dictionary<string, object?>[] remaining)
+        {
+            var selection = ChipSelection(remaining);
+            var source = Obj(selection, "choice_source");
+            source["selector"] = "FromHand";
+            source["outer_selectors"] = new List<string>();
+            source["hand_source"] = RelicListener("ToastyMittens", "TOASTY_MITTENS", "1");
+            source["models"] = new List<Dictionary<string, object?>> { RelicListener("ToastyMittens", "TOASTY_MITTENS", "1") };
+            var frames = SelectionFrames(selection);
+            frames[0]["type"] = "ToastyMittens";
+            return selection;
+        }
+
+        private static void RunMittensSelectionContract()
+        {
+            var bellows = RelicListener("Bellows", "BELLOWS", "1");
+            var boneTea = RelicListener("BoneTea", "BONE_TEA", "1");
+            var otherBellows = RelicListener("Bellows", "BELLOWS", "2");
+            var select = MittensSelection(bellows, otherBellows, boneTea);
+            int Depth(Dictionary<string, object?> selection, int turn = 1) => ReadCombatUpgradePreviewDepth(selection, "1", turn);
+            Check(Depth(select) == 2 && Depth(select, turn: 2) == 0, "mittens counts the owner's two following upgrades on their first turn only");
+            Check(Depth(MittensSelection(bellows)) == 1 && Depth(MittensSelection()) == 0,
+                "moving Bone Tea, then Bellows, before the cursor leaves one, then zero upgrades");
+            Check(Depth(ChipSelection(bellows, RelicListener("ToastyMittens", "TOASTY_MITTENS", "1"), boneTea)) == 2
+                && Depth(MittensSelection(boneTea)) == 1, "an earlier Bellows counts from the chip cursor but not from the mittens cursor");
+            var singleStage = Row(new DingyDaggerDouble(), PileType.Hand, Depth(MittensSelection(boneTea)));
+            Check(Preview(singleStage)["status"] is "ready" && !singleStage.ContainsKey("upgrade_preview_followups"),
+                "a one-stage budget preserves the normal preview with no extra array");
+
+            foreach (string key in new[] { "chooser_player_id", "owner_player_id" })
+            {
+                var foreign = MittensSelection(bellows, boneTea);
+                var source = Obj(foreign, "choice_source");
+                var identity = key == "chooser_player_id" ? source : Obj(source, "hand_source");
+                identity[key] = "2";
+                Check(Depth(foreign) == 0 && !foreign.ContainsKey("unavailable_reasons"), $"foreign {key} is out of scope");
+                identity.Remove(key);
+                Check(Depth(foreign) == 0 && Reasons(foreign)["upgrade_preview_followups"].Contains("owner or chooser"),
+                    $"missing {key} has a reason");
+            }
+
+            var indirect = MittensSelection(bellows, boneTea);
+            Obj(indirect, "choice_source")["outer_selectors"] = new List<string> { "FromHandForDiscard" };
+            Check(Depth(indirect) == 0 && !indirect.ContainsKey("unavailable_reasons"), "a forwarded selector is out of scope");
+            var wrongSelector = MittensSelection(bellows, boneTea);
+            Obj(wrongSelector, "choice_source")["selector"] = "FromHandForUpgrade";
+            Check(Depth(wrongSelector) == 0 && !wrongSelector.ContainsKey("unavailable_reasons"), "another selector is out of scope");
+
+            BeginStateWarnings();
+            var wrongListener = MittensSelection(bellows, boneTea);
+            SelectionFrames(wrongListener)[0]["type"] = "GamblingChip";
+            Check(Depth(wrongListener) == 0 && Reasons(wrongListener)["upgrade_preview_followups"].Contains("was not awaiting Toasty Mittens"),
+                "the normal hook must be suspended on Toasty Mittens itself");
+            var wrongPass = MittensSelection(bellows, boneTea);
+            SelectionFrames(wrongPass)[1]["awaiting"] = "AfterPlayerTurnStartLate";
+            Check(Depth(wrongPass) == 0 && Reasons(wrongPass)["upgrade_preview_followups"].Contains("normal AfterPlayerTurnStart"),
+                "the late pass cannot supply the normal listener cursor");
+            var wrongStack = MittensSelection(bellows, boneTea);
+            Obj(wrongStack, "choice_source")["models"] = new List<Dictionary<string, object?>> { bellows };
+            Check(Depth(wrongStack) == 0 && Reasons(wrongStack)["upgrade_preview_followups"].Contains("top of the choice context"),
+                "the selected relic must be the active model of the suspended hook");
+            var wrongHookPlayer = MittensSelection(bellows, boneTea);
+            SelectionFrames(wrongHookPlayer)[1]["player_id"] = "2";
+            Check(Depth(wrongHookPlayer) == 0 && Reasons(wrongHookPlayer)["upgrade_preview_followups"].Contains("normal AfterPlayerTurnStart"),
+                "a frame for another player cannot supply the listener cursor");
+            var missing = MittensSelection(bellows, boneTea);
+            Obj(SelectionFrames(missing)[1], "listener")["remaining_listeners"] = null;
+            var missingRow = Row(new DingyDaggerDouble(), PileType.Hand, Depth(missing));
+            Check(!missingRow.ContainsKey("upgrade_preview_followups") && Json(Preview(missingRow)) == Json(Preview(singleStage))
+                && Reasons(missing)["upgrade_preview_followups"].Contains("listener list was not observed")
+                && _stateWarnings.Any(w => w.StartsWith("hand_select.upgrade_preview_followups:")),
+                "a missing cursor tail keeps the first stage and reports why the followups are absent");
+        }
+
+        private static void RunPlayerPowerGateContract()
+        {
+            var ownerRelics = new RelicModel[] { new RelicModel(), new ToastyMittens() };
+            bool allowed = true;
+            var creature = new Creature(() => allowed);
+            var state = new Dictionary<string, object?>();
+            AttachPlayerCanReceivePowers(state, ownerRelics, creature);
+            Check(creature.PowerGateReads == 1 && state["can_receive_powers"] is true && !state.ContainsKey("unavailable_reasons")
+                && FormatCanReceivePowers(state) == " | Receives powers: yes", "the owner's true is read once and displayed");
+
+            allowed = false;
+            state = new();
+            AttachPlayerCanReceivePowers(state, ownerRelics, creature);
+            Check(creature.PowerGateReads == 2 && state["can_receive_powers"] is false && !state.ContainsKey("unavailable_reasons")
+                && FormatCanReceivePowers(state) == " | Receives powers: no", "the owner's false is read again and displayed");
+
+            AttachPlayerCanReceivePowers(state = new(), new[] { new RelicModel() }, creature);
+            Check(creature.PowerGateReads == 2 && !state.ContainsKey("can_receive_powers") && FormatCanReceivePowers(state) == "",
+                "another player's mittens do not trigger the getter");
+            AttachPlayerCanReceivePowers(state = new(), new[] { new ToastyMittens { IsMelted = true } }, creature);
+            Check(creature.PowerGateReads == 2 && !state.ContainsKey("can_receive_powers"), "melted mittens do not trigger the getter");
+
+            BeginStateWarnings();
+            var unavailable = new Creature(() => throw new InvalidOperationException("power gate failed"));
+            var reasons = new Dictionary<string, string> { ["existing"] = "previous failure" };
+            state = new() { ["unavailable_reasons"] = reasons };
+            AttachPlayerCanReceivePowers(state, ownerRelics, unavailable);
+            using var wire = JsonDocument.Parse(Json(state));
+            Check(unavailable.PowerGateReads == 1 && wire.RootElement.GetProperty("can_receive_powers").ValueKind == JsonValueKind.Null
+                && reasons["can_receive_powers"] == "InvalidOperationException: power gate failed"
+                && reasons["existing"] == "previous failure" && _stateWarnings.Single() == "player.can_receive_powers: InvalidOperationException: power gate failed"
+                && FormatCanReceivePowers(state) == " | Receives powers: null (InvalidOperationException: power gate failed)",
+                "getter failure publishes explicit null, field reason and warning while keeping other reasons");
+        }
+
         private static void RunUpgradeFollowupsContract()
         {
             var bellows = RelicListener("Bellows", "BELLOWS", "1");
@@ -186,9 +300,17 @@ namespace STS2_MCP
             Check(ReadCombatUpgradePreviewDepth(unknownOwner, "1", 1) == 0
                 && Reasons(unknownOwner)["upgrade_preview_followups"].Contains("owner was not observed"), "an unreadable relic owner is not skipped");
 
+            CheckUpgradeFollowupRows(select);
+            CheckUpgradeFollowupRows(MittensSelection(bellows, otherPlayer, boneTea));
+        }
+
+        private static void CheckUpgradeFollowupRows(Dictionary<string, object?> select)
+        {
+            var player = NewPlayer();
             var piles = new[] { PileType.Hand, PileType.Draw, PileType.Discard, PileType.Exhaust, PileType.Play };
-            foreach (var pile in piles.Where(pile => pile != PileType.Hand))
+            foreach (var pile in piles)
                 Place(player, pile, new DingyDaggerDouble());
+            var handDagger = (DingyDaggerDouble)player.Pile(PileType.Hand).Cards.Single();
 
             handDagger.EnergyCost.Modifiers.Add(new LocalCostModifier(1, LocalCostType.Relative, LocalCostModifierExpiration.EndOfTurn, false));
             handDagger.EnergyCost.Modifiers.Add(new LocalCostModifier(-1, LocalCostType.Relative, LocalCostModifierExpiration.WhenPlayed, true));
@@ -202,7 +324,8 @@ namespace STS2_MCP
             player.Hex = true;
 
             // Model the live combat log at the event boundary and the uid registry at the row boundary.
-            var log = new List<string> { "GamblingChip: selection opened" };
+            string opened = $"{Obj(Obj(select, "choice_source"), "hand_source")["model_id"]}: selection opened";
+            var log = new List<string> { opened };
             foreach (var card in player.Piles.SelectMany(p => p.Cards))
                 card.SubscribeAll(() => log.Add($"{card.Id.Entry}: model event"));
             glam.ExecutionFinished += _ => log.Add("Glam: execution finished");
@@ -226,6 +349,7 @@ namespace STS2_MCP
             UidRequests.Clear();
             var rows = ReadState();
             Check(_upgradePreviewStats.Clones == 5, "a two-stage state uses one clone for each of the five rows");
+            Check(rows.Select(row => row["uid"]).Distinct().Count() == 5, "each card instance keeps its own uid");
             foreach (var row in rows)
             {
                 var first = Preview(row);
@@ -259,7 +383,7 @@ namespace STS2_MCP
                 && player.Piles.Select(p => p.Cards.Single()).SequenceEqual(pileCards)
                 && player.RecalculateCardValuesCalls == recalculations
                 && ReferenceEquals(glam.AttachedCard, handDagger) && ReferenceEquals(hexed.AttachedCard, handDagger)
-                && log.SequenceEqual(new[] { "GamblingChip: selection opened" }), "rereads preserve the live cards, piles, attachments and log");
+                && log.SequenceEqual(new[] { opened }), "rereads preserve the live cards, piles, attachments and log");
 
             var capped = Place(player, PileType.Hand, new DingyDaggerDouble { MaxLevel = 2 });
             var cappedRow = Row(capped, PileType.Hand, 5);
@@ -289,6 +413,10 @@ namespace STS2_MCP
             var failedFirst = Row(Place(player, PileType.Exhaust, new DingyDaggerDouble { FailTitleAtLevel = 1 }), PileType.Exhaust, 5);
             Check(Preview(failedFirst)["status"] is "unavailable" && !failedFirst.ContainsKey("upgrade_preview_followups"),
                 "a failed first stage has no followup parent");
+            var cloneFailure = Row(Place(player, PileType.Exhaust, new CustomEventDouble { MaxLevel = 2 }),
+                PileType.Exhaust, ReadCombatUpgradePreviewDepth(select, "1", 1));
+            Check(Preview(cloneFailure)["status"] is "unavailable" && Reasons(Preview(cloneFailure)).ContainsKey("clone")
+                && !cloneFailure.ContainsKey("upgrade_preview_followups"), "an isolated clone failure with two required stages has a reason");
         }
 
         // sts2#1019: the ready clone carries the live card's turn state; selection candidates map to a pile uid or carry their own values.
@@ -704,6 +832,8 @@ namespace STS2_MCP
 
             RunCardEffectInputsContract();
             RunUpgradeFollowupsContract();
+            RunMittensSelectionContract();
+            RunPlayerPowerGateContract();
 
             // --- wiring (sources) ---
             string sources = Path.Combine(AppContext.BaseDirectory, "Sources");
@@ -716,6 +846,8 @@ namespace STS2_MCP
             int playability = pileBuilder.IndexOf("AttachCardPlayability(state, card)", StringComparison.Ordinal);
             Check(playability >= 0 && pileBuilder.IndexOf("AttachCombatUpgradeState(state, card, pile, previewDepth)", StringComparison.Ordinal) > playability, "pile rows attach it after the details (reasons dictionary)");
             string playerBuilder = Slice("private static Dictionary<string, object?> BuildPlayerState", "private static Dictionary<string, object?> BuildCardState");
+            Check(playerBuilder.Contains("if (creature != null && combatState != null && CombatManager.Instance.IsInProgress)\n        {\n            inCombat = true;\n            AttachPlayerCanReceivePowers(state, player.Relics, creature);"),
+                "the shared live-combat path reads the local player's relics and creature on combat and selection screens");
             Check(playerBuilder.Contains("ReadCombatUpgradePreviewDepth(handSelect,")
                 && playerBuilder.Contains("BuildCardState(card, cardIndex, previewDepth)")
                 && new[] { "Draw", "Discard", "Exhaust", "Play" }.All(pile =>
@@ -739,6 +871,8 @@ namespace STS2_MCP
                 Check(Source(file).Contains($"BuildPlayerState({playerName}, screen,\n                result.GetValueOrDefault(\"hand_select\")"),
                     $"{file}: the built selection reaches the shared player builder");
             Check(Source("McpMod.Formatting.cs").Contains("AppendUpgradePreviewLine(sb, card, showReady: false);"), "hand markdown prints failures only");
+            Check(Source("McpMod.Formatting.cs").Contains("{FormatCanReceivePowers(player)}{FormatAllowlistedState(player, \"player\")}"),
+                "combat and combat selection Markdown show the local player's power gate");
 
             Console.WriteLine($"CombatUpgradePreviewContract: {Checks} checks passed");
         }

@@ -69,10 +69,10 @@ namespace STS2_MCP
                 Check(json.RootElement.GetProperty("f").GetProperty("can_receive_powers").ValueKind == JsonValueKind.Null, "wire で null が残り、false と区別できる");
             }
 
-            Check(FormatEnemyCanReceivePowers(alive) == " | Receives powers: yes" && FormatEnemyCanReceivePowers(Enemy(refused)) == " | Receives powers: no",
+            Check(FormatCanReceivePowers(alive) == " | Receives powers: yes" && FormatCanReceivePowers(Enemy(refused)) == " | Receives powers: no",
                 "Markdown の yes / no");
-            Check(FormatEnemyCanReceivePowers(failed) == " | Receives powers: null (NullReferenceException: listener disposed)", "Markdown の null と理由");
-            Check(FormatEnemyCanReceivePowers(new Dictionary<string, object?>()) == "", "旧 state（項目なし）は何も補わない");
+            Check(FormatCanReceivePowers(failed) == " | Receives powers: null (NullReferenceException: listener disposed)", "Markdown の null と理由");
+            Check(FormatCanReceivePowers(new Dictionary<string, object?>()) == "", "旧 state（項目なし）は何も補わない");
 
             string sources = Path.Combine(AppContext.BaseDirectory, "Sources");
             string Read(string name) => File.ReadAllText(Path.Combine(sources, name));
@@ -87,8 +87,8 @@ namespace STS2_MCP
                 "列挙される全ての敵（復活待ちの死亡個体を含む）が同じ builder を通る");
             string multiplayer = Read("McpMod.MultiplayerState.cs");
             Check(multiplayer.Contains("battle[\"enemies\"] = BuildEnemyList(combatState)"), "マルチも同じ");
-            Check(Regex.Matches(builder + multiplayer, @"AttachEnemyCanReceivePowers\(").Count == 1, "プレイヤー・味方の行には付けない（呼ぶのは敵の builder だけ）");
-            Check(Read("McpMod.Formatting.cs").Contains("{FormatEnemyHittable(enemy)}{FormatEnemyCanReceivePowers(enemy)}"), "Markdown の HP 行の Hittable の後に配線");
+            Check(Regex.Matches(builder + multiplayer, @"AttachEnemyCanReceivePowers\(").Count == 1, "敵用の読取は敵の builder だけに配線");
+            Check(Read("McpMod.Formatting.cs").Contains("{FormatEnemyHittable(enemy)}{FormatCanReceivePowers(enemy)}"), "Markdown の HP 行の Hittable の後に配線");
 
             // The inventories record where the hook's answer is exposed (classification fix, not a one-off field).
             using (var events = JsonDocument.Parse(Read("event-inventory-classification.json")))

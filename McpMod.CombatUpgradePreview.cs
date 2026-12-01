@@ -41,12 +41,13 @@ public static partial class McpMod
 
     /// <summary>
     /// Maximum number of upgrades one card can receive from the remaining normal
-    /// AfterPlayerTurnStart listeners of this Gambling Chip selection (sts2#1528).
+    /// AfterPlayerTurnStart listeners of this Gambling Chip or Toasty Mittens selection (sts2#1528, #1529).
     /// Read the suspended frame's list, which already excludes earlier and melted relics.
     /// </summary>
     private static int ReadCombatUpgradePreviewDepth(Dictionary<string, object?>? handSelect,
         string playerId, int turnNumber)
     {
+        // Bellows and BoneTea only upgrade the hand on the owner's first turn.
         if (handSelect == null || turnNumber > 1) return 0;
         try
         {
@@ -57,12 +58,31 @@ public static partial class McpMod
                 if (source.GetValueOrDefault("known") is true) return 0;
                 throw new InvalidOperationException("choice_source.hand_source was not observed");
             }
-            if (opener.GetValueOrDefault("model_type") is not "GamblingChip"
-                || opener.GetValueOrDefault("model_id") is not "GAMBLING_CHIP") return 0;
+            bool isChip = opener.GetValueOrDefault("model_type") is "GamblingChip"
+                && opener.GetValueOrDefault("model_id") is "GAMBLING_CHIP";
+            bool isMittens = opener.GetValueOrDefault("model_type") is "ToastyMittens"
+                && opener.GetValueOrDefault("model_id") is "TOASTY_MITTENS";
+            if (!isChip && !isMittens) return 0;
             if (opener.GetValueOrDefault("owner_player_id") is not string owner
                 || source.GetValueOrDefault("chooser_player_id") is not string chooser)
-                throw new InvalidOperationException("the Gambling Chip owner or chooser was not observed");
+                throw new InvalidOperationException(isChip ? "the Gambling Chip owner or chooser was not observed"
+                    : "the Toasty Mittens owner or chooser was not observed");
             if (owner != playerId || chooser != playerId) return 0;
+
+            if (isMittens)
+            {
+                if (source.GetValueOrDefault("selector") is not string selector
+                    || source.GetValueOrDefault("outer_selectors") is not List<string> outer)
+                    throw new InvalidOperationException("the Toasty Mittens selector was not observed");
+                if (selector != "FromHand" || outer.Count != 0) return 0;
+                if (opener.GetValueOrDefault("kind") is not "relic"
+                    || source.GetValueOrDefault("models") is not List<Dictionary<string, object?>> models
+                    || models.Count == 0 || models[0].GetValueOrDefault("kind") is not "relic"
+                    || models[0].GetValueOrDefault("model_type") is not "ToastyMittens"
+                    || models[0].GetValueOrDefault("model_id") is not "TOASTY_MITTENS"
+                    || !Equals(models[0].GetValueOrDefault("owner_player_id"), playerId))
+                    throw new InvalidOperationException("the Toasty Mittens listener was not observed at the top of the choice context");
+            }
 
             if (source.GetValueOrDefault("await_chain") is not Dictionary<string, object?> chain
                 || chain.GetValueOrDefault("known") is not true
@@ -80,6 +100,10 @@ public static partial class McpMod
                 || listener.GetValueOrDefault("remaining_listeners") is not List<Dictionary<string, object?>> remaining
                 || remaining.Count > count - position - 1)
                 throw new InvalidOperationException("the suspended normal AfterPlayerTurnStart listener list was not observed");
+            if (isMittens && (frames.Count < 2 || !ReferenceEquals(frames[1], hook)
+                || frames[0].GetValueOrDefault("type") is not "ToastyMittens"
+                || frames[0].GetValueOrDefault("method") is not "AfterPlayerTurnStart"))
+                throw new InvalidOperationException("the suspended normal AfterPlayerTurnStart hook was not awaiting Toasty Mittens");
 
             int depth = 0;
             foreach (var row in remaining)

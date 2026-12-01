@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../McpMod.CombatUpgradePreview.cs" Link="CombatUpgradePreview.cs" />
+    <Compile Include="../../McpMod.PlayerCanReceivePowers.cs" Link="PlayerCanReceivePowers.cs" />
+    <Compile Include="../../McpMod.EnemyCanReceivePowers.cs" Link="EnemyCanReceivePowers.cs" />
     <Compile Include="../../McpMod.CardDetails.cs" Link="CardDetails.cs" />
     <Compile Include="../../McpMod.CardEnergyCost.cs" Link="CardEnergyCost.cs" />
     <Compile Include="../../McpMod.CardStarCost.cs" Link="CardStarCost.cs" />

@@ -4,7 +4,8 @@
 `McpMod.CardEnergyCost.cs` / `McpMod.CardStarCost.cs` / `McpMod.InternalState.cs` /
 `McpMod.Warnings.cs`、表示の `McpMod.UpgradePreviewFormatting.cs` / `McpMod.PileFormatting.cs` /
 `McpMod.CardDetailsFormatting.cs` / `McpMod.CardEnergyCostFormatting.cs`、選択候補の
-`McpMod.SelectionCandidate.cs` / `McpMod.SelectionCandidateFormatting.cs` を直接リンクする（uid の registry は境界ダブル）。
+`McpMod.SelectionCandidate.cs` / `McpMod.SelectionCandidateFormatting.cs`、パワー受取可否の
+`McpMod.PlayerCanReceivePowers.cs` / `McpMod.EnemyCanReceivePowers.cs` を直接リンクする（uid の registry は境界ダブル）。
 追加パッケージ・ゲーム・Godot は不要。
 
 ```fish
@@ -31,6 +32,10 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec \
 - 多段の札（汚れた短剣 7 → 11 → 16）の通常の `upgrade_preview` は次の1段。本人の初手番のギャンブルチップ選択で
   ふいご・骨茶が2行残る場合は、5パイルの行の `upgrade_preview_followups` に続きの1段が付く。f17 と同じ空の残り列や
   残り1行、別の所有者・手番・選択では省略し、列の欠測には理由を付ける。
+- あったか手袋の直接 `FromHand` でも同じ5パイルを読む。本人が選ぶ本人の手袋であり、その手袋を待つ実際の通常段の
+  フレームが必要。カーソルより前の強化は数えず、読めないフレームや複製には理由を出す。
+- 戦闘中の `player.can_receive_powers` は本人が非溶融のあったか手袋を持つときに出る。getter の true・false はそのまま出し、
+  読取失敗は JSON の null・理由・warning で区別する。所有者以外や溶融済みでは getter を呼ばず、Markdown も項目を省略する。
 - 残り行数と強化上限で段数を制限する。途中の読取失敗は直前までの値と失敗段の理由を返す。
   連続段でも期限付きエナジー・スター修正や付与を読み、後の段の変更が前の段の値に影響しないことを確認する。
   同じ状態の再読では札・パイル・イベントを経由するログ・UID が変わらないことを境界ダブルで検査する。

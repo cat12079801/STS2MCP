@@ -88,7 +88,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.3.0",       // Contract version (semver) — see below
+  "schema": "2.4.0",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -122,7 +122,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.3.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.4.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -205,6 +205,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   を `damage_input` として出す（`cat12079801/sts2#1483`）。
 - **2.3.0** — ギャンブルチップの選択中に、戦闘の5パイルの該当行に
   [連続する強化結果](#連続する強化結果upgrade_preview_followupsschema-230)を `upgrade_preview_followups` として出す（`cat12079801/sts2#1528`）。
+- **2.4.0** — 戦闘中、非溶融のあったか手袋を持つ本人の [パワー受取可否](#本人にパワーを付けられるかplayercan_receive_powersschema-240)を出す。
+  あったか手袋の直接の手札選択も [連続する強化結果](#連続する強化結果upgrade_preview_followupsschema-230) の対象に加える（`cat12079801/sts2#1529`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -1870,7 +1872,7 @@ Markdown はパイルの札の本行末尾に `[Attack/AnyEnemy]` の形で型�
 
 `unavailable` は「強化できない」ではなく「観測できなかった」。他の札と state の残りはそのまま返す。
 多段の札（汚れた短剣）も `upgrade_preview` には**次の1段**を出す。
-条件を満たすギャンブルチップの選択中は、さらに先の段を下記の `upgrade_preview_followups` で読める。
+条件を満たすギャンブルチップ・あったか手袋の選択中は、さらに先の段を下記の `upgrade_preview_followups` で読める。
 
 `ready` の項目（すべて強化後の複製の値）:
 
@@ -1955,9 +1957,11 @@ raw JSON のバイト数は、`perf` を付けない通常の読取の応答の�
 
 #### 連続する強化結果（`upgrade_preview_followups`、schema 2.3.0）
 
-本人の初手番でギャンブルチップの手札交換を選択しているとき、停止中の通常段
-`Hook.AfterPlayerTurnStart` のフレーム（`hand_select.choice_source.await_chain.frames[]`）から
-本人のふいご（`BELLOWS`）・骨茶（`BONE_TEA`）の残り行数を数える。使用済みの骨茶の行も上限に含む。
+本人の初手番で、ギャンブルチップの手札交換またはあったか手袋による手札の廃棄（schema 2.4.0 以降）を選択している間に出る。
+手袋では本人が所有者かつ選択者で、`choice_source` が直接の `FromHand`（`outer_selectors: []`）を示し、
+通常段 `Hook.AfterPlayerTurnStart` の実フレームが選択元の `ToastyMittens.AfterPlayerTurnStart` を待っていることを確認する。
+両方の選択で、停止中の実フレームのカーソルより後ろの `remaining_listeners` から本人のふいご（`BELLOWS`）・
+骨茶（`BONE_TEA`）の行を数える。使用済みの骨茶の行も上限に含む。
 各レリックの発動判定には、既存の `player.relics[]` の `used_up` と `vars.Combats` を使う。
 
 残り行数とカードの強化余地がともに2以上なら、`player.hand[]`・`draw_pile[]`・`discard_pile[]`・
@@ -1971,8 +1975,9 @@ raw JSON のバイト数は、`perf` を付けない通常の読取の応答の�
 処理は、残り行数と上限までの段数の小さい方で止まる。途中で読めなければ、その段の
 `status: "unavailable"`・`from_level`・`unavailable_reasons` を配列の末尾に返す。それ以前の段は有効。
 最初の段が読めなければ `upgrade_preview` の理由を返し、配列を省略する。適用条件から外れる場合や残りが1段以下の場合も配列を省略する。
-初手番の手札選択の出所、または該当するチップ選択の停止中の列を確認できなければ、
-配列を省略し、`hand_select.unavailable_reasons.upgrade_preview_followups` に理由を返す。
+初手番の手札選択の出所、または該当する選択の停止中のフレームや残りの列を確認できなければ、配列を省略し、
+`hand_select.unavailable_reasons.upgrade_preview_followups` に理由を返す。読取失敗は `warnings` にも出す。
+連続する強化結果の各段は raw JSON で読める。山札の行は通常の表示順で返す。
 候補の holder 行の表示用 `upgrade_preview` は従来の形で、読む対象 UID は `combat_instance` で5パイルの行に結ぶ。
 
 デッキ強化候補、強化モードの `hand_select`、`card_reward` の `upgrade_preview` は表示用。
@@ -3048,12 +3053,24 @@ left to reattach to, the fight is over rather than about to restart.
   `CombatManager.ShouldSkipCombatEffect` の間は listener が空になり true になる（本体の値のまま）。
 - 読めなければ `can_receive_powers: null`、敵の行の `unavailable_reasons.can_receive_powers` に理由、
   warning `battle.enemies.<entity_id>.can_receive_powers`。false と区別する。旧 MOD（schema 1.11.0 より前）では欠落し、未観測として扱う。
-- プレイヤー（`player`・味方の行）には出さない（いま engine が読むのは敵の側だけ）。
+- ローカルの `player` に出る条件は[本人の受取可否の契約](#本人にパワーを付けられるかplayercan_receive_powersschema-240)を参照。
 - 全ての戦闘の全ての敵の行に付ける。クイーンの戦闘に限らないのは、条件が `PowerCmd.Apply` のすべての付与に掛かり
   （プレイヤーの札・ポーションの対象、敵どうしの付与）、読み取りの費用が `hittable` と同じで、戦闘ごとに有無が変わる契約にすると
   engine が「無いのは対象外か、旧 MOD か」を見分ける必要が出るため。
 - Markdown は HP の行の `Hittable` の後に `| Receives powers: yes|no`（読めなければ `null (理由)`）。
 - 契約試験は [`tests/EnemyCanReceivePowersContract`](../tests/EnemyCanReceivePowersContract/README.md)。
+
+#### 本人にパワーを付けられるか（`player.can_receive_powers`、schema 2.4.0）
+
+進行中の戦闘で、ローカルの `player` が非溶融のあったか手袋（`TOASTY_MITTENS`）を持つ場合に `player.can_receive_powers` が出る。
+通常戦闘 GET と戦闘中の選択画面で共通で、ギャンブルチップとあったか手袋の両方の `hand_select` を含む。
+`ToastyMittens.AfterPlayerTurnStart` が筋力を付与するときに `PowerCmd.Apply<StrengthPower>` が確認する、
+本人の `Creature.CanReceivePowers` を読む。値は `CombatState` が無ければ false、あれば `Hook.ShouldAllowHitting` の答え。
+
+- getter を読めなければ `can_receive_powers: null` と `player.unavailable_reasons.can_receive_powers`、`player.can_receive_powers` の warning が出る。
+- 戦闘外、非溶融の手袋を持たない本人、別プレイヤーの一覧行ではキーを省略する。旧 MOD の欠落も未観測として扱う。
+- Markdown は戦闘の本人の HP 行に `| Receives powers: yes`、`no`、または `null (理由)` を出す。
+- 契約試験は [`tests/CombatUpgradePreviewContract`](../tests/CombatUpgradePreviewContract/README.md)。
 
 #### HP の無限表示（`hp_display_is_infinite`、schema 1.7.0）
 

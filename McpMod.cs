@@ -102,8 +102,10 @@ public static partial class McpMod
     /// including creatures pending death cleanup and in-combat selection screens (sts2#1491).
     /// 2.2.0: targeted hand previews expose the damage variable's two inputs before Block (sts2#1483).
     /// 2.3.0: Gambling Chip combat pile rows can carry successive upgrade previews (sts2#1528).
+    /// 2.4.0: Toasty Mittens owners expose player.can_receive_powers in combat, and their hand selection
+    /// can carry successive upgrade previews on the combat pile rows (sts2#1529).
     /// </summary>
-    public const string StateSchema = "2.3.0";
+    public const string StateSchema = "2.4.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

@@ -14,6 +14,28 @@ namespace MegaCrit.Sts2.Core.Entities.Enchantments
     public enum EnchantmentStatus { Normal, Disabled }
 }
 
+namespace MegaCrit.Sts2.Core.Entities.Creatures
+{
+    public sealed class Creature(Func<bool> receives)
+    {
+        public int PowerGateReads { get; private set; }
+        public bool CanReceivePowers { get { PowerGateReads++; return receives(); } }
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Models
+{
+    public class RelicModel
+    {
+        public bool IsMelted { get; set; }
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Models.Relics
+{
+    public sealed class ToastyMittens : RelicModel { }
+}
+
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
     public enum CardType { None, Attack, Skill, Power, Status, Curse, Quest }
@@ -697,7 +719,7 @@ namespace STS2_MCP
         internal static string GetStableCardUid(MegaCrit.Sts2.Core.Models.CardModel card)
         {
             UidRequests.Add(card);
-            return $"{card.Name}#{card.Pile?.Cards.IndexOf(card) ?? -1}";
+            return $"{card.Name}#{UidRequests.IndexOf(card)}";
         }
         // StateBuilder's display helpers: CostsX ? "X" : GetAmountToSpend (GetWithModifiers(All)).
         private static string GetCostDisplay(MegaCrit.Sts2.Core.Models.CardModel card)

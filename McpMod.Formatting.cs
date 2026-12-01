@@ -452,7 +452,7 @@ public static partial class McpMod
         {
             sb.AppendLine("## Player (You)");
             string stars = player.TryGetValue("stars", out var s) && s != null ? $" | Stars: {s}" : "";
-            sb.AppendLine($"**{player["character"]}** - HP: {player["hp"]}/{player["max_hp"]} | Block: {player["block"]} | Energy: {player["energy"]}/{player["max_energy"]}{stars} | Gold: {player["gold"]}{FormatAllowlistedState(player, "player")}");
+            sb.AppendLine($"**{player["character"]}** - HP: {player["hp"]}/{player["max_hp"]} | Block: {player["block"]} | Energy: {player["energy"]}/{player["max_energy"]}{stars} | Gold: {player["gold"]}{FormatCanReceivePowers(player)}{FormatAllowlistedState(player, "player")}");
             sb.AppendLine();
 
             FormatListSection(sb, "Status", player, "status", p => $"- **{p["name"]}** ({FormatStatusAmountWithDisplay(p)}){FormatPowerInternalState(p)}{FormatAllowlistedState(p, "power")}: {p["description"]}");
@@ -522,7 +522,7 @@ public static partial class McpMod
                 bool alive = enemy.GetValueOrDefault("alive") is not bool a || a;
                 string deadTag = alive ? "" : " — DEAD";
                 sb.AppendLine($"### {enemy["name"]} (`{enemy["entity_id"]}`{combatIdTag}){deadTag}");
-                sb.AppendLine($"HP: {enemy["hp"]}/{enemy["max_hp"]}{FormatEnemyHpDisplay(enemy)} | Block: {enemy["block"]}{FormatEnemyHittable(enemy)}{FormatEnemyCanReceivePowers(enemy)}{FormatEnemySlotName(enemy)}");
+                sb.AppendLine($"HP: {enemy["hp"]}/{enemy["max_hp"]}{FormatEnemyHpDisplay(enemy)} | Block: {enemy["block"]}{FormatEnemyHittable(enemy)}{FormatCanReceivePowers(enemy)}{FormatEnemySlotName(enemy)}");
                 string moveLine = FormatEnemyMoveState(enemy);
                 if (moveLine.Length > 0)
                     sb.AppendLine(moveLine);

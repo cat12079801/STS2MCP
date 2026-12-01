@@ -32,14 +32,14 @@ public static partial class McpMod
     }
 
     // " | Receives powers: yes|no|null (reason)"; nothing for an old state without the key.
-    private static string FormatEnemyCanReceivePowers(Dictionary<string, object?> enemy)
+    private static string FormatCanReceivePowers(Dictionary<string, object?> creature)
     {
-        if (!enemy.TryGetValue("can_receive_powers", out var value)) return "";
+        if (!creature.TryGetValue("can_receive_powers", out var value)) return "";
         return value switch
         {
             true => " | Receives powers: yes",
             false => " | Receives powers: no",
-            _ => $" | Receives powers: null ({(enemy.GetValueOrDefault("unavailable_reasons") as Dictionary<string, string>)?.GetValueOrDefault("can_receive_powers") ?? "unavailable"})"
+            _ => $" | Receives powers: null ({(creature.GetValueOrDefault("unavailable_reasons") as Dictionary<string, string>)?.GetValueOrDefault("can_receive_powers") ?? "unavailable"})"
         };
     }
 }

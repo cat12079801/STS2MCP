@@ -1652,6 +1652,7 @@ public static partial class McpMod
         if (creature != null && combatState != null && CombatManager.Instance.IsInProgress)
         {
             inCombat = true;
+            AttachPlayerCanReceivePowers(state, player.Relics, creature);
             if (creature.CombatState != null) RefreshCardUidRegistry(creature.CombatState);
             var unlocked = BuildUnlockedPools(player, creature.CombatState);
             state["unlocked_pools"] = unlocked;
