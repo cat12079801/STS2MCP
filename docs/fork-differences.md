@@ -23,7 +23,7 @@
 
 - **版の情報**: state の応答（`state_type` を持つもの。`menu`、マルチの `error`、`wait: true` の POST が返す `state` を含む）と `GET /` が `mod_version`（`GET /` は `version`）/ `mod_commit`（同 `commit`）/ `schema` / `schema_version` を返す。state の読み取りに失敗した 500、503 の `retry: true`、POST のアクションの結果とエラー、profile・図鑑・wiki のエンドポイントは返さない。`mod_commit` は焼いた木の git の版で、汚れた木なら `-dirty` が付く（#47）。
   state はゲームの `release_info.json` から `game_version` / `game_commit` も返す（#74）
-- **`schema`**: state・アクションの契約の版を semver の文字列で返す。現在は `"2.5.0"`（`1.0.0` が整数の `schema_version` 12 の契約そのもので、`1.1.0` は敵の台詞の印の `combat_state`、`1.2.0` は棚卸しから生成した `internal_state`、`1.3.0` は全パワーの付与元・対象の `combat_id`、`1.4.0` は戦闘中の選択画面すべての `battle`、`1.5.0` は無色 4 札（金の斧・エントロピー・スプラッシュ・計略）の入力、`1.6.0` は戦闘全体の札の解決の通し列 `card_resolution_events`、`1.7.0` は敵の HP の無限表示 `hp_display_is_infinite`、`1.8.0` は札の解決の通し列への山札からの自動プレイの予約の行と、戦闘を終えた POST の応答の `ended_combat`、`1.9.0` は選択を待つ処理の鎖 `choice_source.await_chain`、`1.10.0` は出来事の棚卸しの public-missing（戦闘の出来事の通し列 `battle.combat_log`・全選択画面の `decision_context`・`player.potion_generation_pool`・手札の `energy_cost.x_value_if_played`）、`1.11.0` は敵のパワーを付けられるか `can_receive_powers`、`1.12.0` は戦闘の札の `internal_state.deck_version_id` と 4 パイルの行の `rarity`、`1.13.0` は醸造の候補・通知・使用履歴と歯のあるランの修飾子、`1.14.0` は試行と choose の識別子・初手ドロー前の待機段と残りの listener、`1.15.0` は多段攻撃用の戦闘履歴・戦闘の実カード個体の星 X・矢の枠と刺突、`1.16.0` は戦闘中のワッピーの個体行、`1.17.0` は提示中のエンシェント6候補の `deck_targets`、`1.18.0` は無色ポーションの母集団と三択ポーションの飲用前通知、`1.19.0` は複数の味方がいる戦闘での本人の戦闘個体 ID、`1.20.0` は何でも屋+ の使用前の通知元を足す）。`2.0.0` では対象別ダメージの意味と矢の枠の形が変わる。`2.1.0` は `battle.creature_activity` を足す。`2.2.0` は手札の対象別 `damage_input` を足す。`2.3.0` は戦闘の5パイルに連続する強化結果を足す。`2.4.0` は戦闘中のあったか手袋所持者のパワー受取可否を足し、手袋の選択を連続強化の対象に加える。`2.5.0` は豊穣+ の使用前の観測を足す。Markdown は先頭の行に `mod … · schema 2.5.0 (schema_version 12)` と出す。
+- **`schema`**: state・アクションの契約の版を semver の文字列で返す。現在は `"2.6.0"`（`1.0.0` が整数の `schema_version` 12 の契約そのもので、`1.1.0` は敵の台詞の印の `combat_state`、`1.2.0` は棚卸しから生成した `internal_state`、`1.3.0` は全パワーの付与元・対象の `combat_id`、`1.4.0` は戦闘中の選択画面すべての `battle`、`1.5.0` は無色 4 札（金の斧・エントロピー・スプラッシュ・計略）の入力、`1.6.0` は戦闘全体の札の解決の通し列 `card_resolution_events`、`1.7.0` は敵の HP の無限表示 `hp_display_is_infinite`、`1.8.0` は札の解決の通し列への山札からの自動プレイの予約の行と、戦闘を終えた POST の応答の `ended_combat`、`1.9.0` は選択を待つ処理の鎖 `choice_source.await_chain`、`1.10.0` は出来事の棚卸しの public-missing（戦闘の出来事の通し列 `battle.combat_log`・全選択画面の `decision_context`・`player.potion_generation_pool`・手札の `energy_cost.x_value_if_played`）、`1.11.0` は敵のパワーを付けられるか `can_receive_powers`、`1.12.0` は戦闘の札の `internal_state.deck_version_id` と 4 パイルの行の `rarity`、`1.13.0` は醸造の候補・通知・使用履歴と歯のあるランの修飾子、`1.14.0` は試行と choose の識別子・初手ドロー前の待機段と残りの listener、`1.15.0` は多段攻撃用の戦闘履歴・戦闘の実カード個体の星 X・矢の枠と刺突、`1.16.0` は戦闘中のワッピーの個体行、`1.17.0` は提示中のエンシェント6候補の `deck_targets`、`1.18.0` は無色ポーションの母集団と三択ポーションの飲用前通知、`1.19.0` は複数の味方がいる戦闘での本人の戦闘個体 ID、`1.20.0` は何でも屋+ の使用前の通知元を足す）。`2.0.0` では対象別ダメージの意味と矢の枠の形が変わる。`2.1.0` は `battle.creature_activity` を足す。`2.2.0` は手札の対象別 `damage_input` を足す。`2.3.0` は戦闘の5パイルに連続する強化結果を足す。`2.4.0` は戦闘中のあったか手袋所持者のパワー受取可否を足し、手袋の選択を連続強化の対象に加える。`2.5.0` は豊穣+ の使用前の観測を足す。`2.6.0` は発見の使用前の観測と選択 ID の操作引数を足す。Markdown は先頭の行に `mod … · schema 2.6.0 (schema_version 12)` と出す。
   - MAJOR: 後方互換の無い変更（既存の項目の意味・型・形を変える、項目・アクション・列挙の値・`state_type` を消す・名前を変える、構造を変える）。クライアントは MAJOR が同じことだけを求める
   - MINOR: 後方互換の追加（項目・アクション・任意の引数・`state_type`、既存の列挙の項目〔`resolving_reasons`・`upgrade_preview.status`・`can_use_now_reason` など〕の新しい値を足す）。クライアントは足された機能を版で比べず、項目の有無と既存の `unavailable_reasons` / `warnings` の慣習で検出する。知らない値は未観測として安全側で止め、既知の値に読み替えない
   - PATCH: 契約を変えない直し（文書の意味のとおりでなかった値を正す、文書・表示の直し）
@@ -93,6 +93,12 @@
 
 ## 戦闘
 
+- **発見の使用前の観測**（schema 2.6.0） — 基本・強化の発見の実個体が手札にある安定入力で、
+  `player.discovery_observation_context` に戦闘・ランの通知元の集計と、親 UID ごとの非 X 費用・通常選択経路を出す。
+  生成 override と selector の有無、個体ごとの mock の有無を調べ、判明した迂回条件は `normal_selection_path: false`。
+  実手札に対象がない場合と選択中などの非安定入力では省略する。所属・試行の不一致、外部購読、
+  未監査の費用補正、読取失敗では `known=false` と理由を返し、`combat` / `run` / `parents` は null。
+  [入力契約と出典](raw-full.md#発見の使用前の観測schema-260)（`cat12079801/sts2#1559`）
 - **豊穣+ の使用前の観測**（schema 2.5.0） — 強化済みの豊穣が実手札にある安定した戦闘入力で
   `player.abundance_observation_context` を出す。戦闘・ランの通知元の集計、親 UID ごとの非 X のエナジー・星費用、
   ローカルの通常選択経路を返す。手札に対象個体がない場合と選択中などの非安定入力では省略する。
@@ -142,6 +148,11 @@
   クリックに使う候補でもう一度行う。2 回目で違えば押さないが、画面は表に戻ったままで、error に `revealed` が付く。
   `combat_select_card` は札の無い holder と、ゲームが押下を無視する状態（覗き見中・オーバーレイあり・戦闘外。読めないときも）を、
   `expected_uid` の有無によらず押さずに理由付きで拒否する（schema 10、`cat12079801/sts2#1037`）
+- **選択 ID で照合する選択とスキップ**（schema 2.6.0） — `select_card` と `cancel_selection` に
+  `expected_selection_id` を渡すと、実行スレッド上で現在の可視 choose と試行・選択 ID を照合する。
+  選択には `expected_uid`、スキップには有効で可視のボタンが必要。同じ選択への ID 付き押下は一度まで。
+  欠測、古い ID、別試行、隠れた画面、別種の overlay は UI を操作せずエラーになる。
+  ID 省略時は従来の操作契約を使う。 [操作契約](raw-full.md#選択-id-で照合する選択とスキップ)
 - **戦闘中の選択候補の個体（`combat_instance`）**: 戦闘中の `card_select`（grid・choose）・`hand_select`・`card_reward` の候補行に、
   戦闘のパイルのちょうど1つにある札は `{source: "pile", pile, uid}`（パイルの行と同じ uid）、パイルに無い候補（3 択の生成札など）は
   `{source: "detached", pile, values}`（uid を発行せず、型・段階・数値・付与・キーワード・単ターンの期限・リプレイ・コストを候補から直接読む。

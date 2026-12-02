@@ -88,7 +88,7 @@ public static partial class McpMod
             "proceed" => ExecuteProceed(),
             "select_card" => ExecuteSelectCard(data),
             "confirm_selection" => ExecuteConfirmSelection(),
-            "cancel_selection" => ExecuteCancelSelection(),
+            "cancel_selection" => ExecuteCancelSelection(data),
             "select_bundle" => ExecuteSelectBundle(data),
             "confirm_bundle_selection" => ExecuteConfirmBundleSelection(),
             "cancel_bundle_selection" => ExecuteCancelBundleSelection(),
@@ -1095,18 +1095,21 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> ExecuteSelectCard(Dictionary<string, JsonElement> data)
     {
-        var overlay = NOverlayStack.Instance?.Peek();
-
         if (!TryGetIntParam(data, out int index, "index", "card_index"))
             return MissingIntParam("card index in the grid", "index", "card_index");
         if (ReadExpectedUid(data, out var expectedUid) is { } uidError)
             return Error(uidError);
+        if (ReadExpectedSelectionId(data, out var expectedSelectionId) is { } idError)
+            return Error(idError);
 
+        var overlay = NOverlayStack.Instance?.Peek();
+        if (expectedSelectionId != null)
+            return ExecuteGuardedChooseAction(overlay, expectedSelectionId, index, expectedUid);
         if (overlay is NCardGridSelectionScreen gridScreen)
             return ExecuteSelectGridCard(gridScreen, index, expectedUid);
-        else if (overlay is NChooseACardSelectionScreen chooseScreen)
+        if (overlay is NChooseACardSelectionScreen chooseScreen)
         {
-            var holders = FindAllSortedByPosition<NGridCardHolder>(chooseScreen);
+            var holders = GetChooseCardHolders(chooseScreen);
             if (index < 0 || index >= holders.Count)
                 return Error($"Card index {index} out of range ({holders.Count} cards available)");
             // State omits a row for a holder without a CardModel; never press it.
@@ -1130,19 +1133,24 @@ public static partial class McpMod
             var revealed = new List<string>();
             if (RevealCardSelectScreen(chooseScreen, revealed) is { } revealError)
                 return WithRevealed(revealError, revealed);
-
-            var holder = holders[index];
-            string cardName = SafeGetText(() => holder.CardModel?.Title) ?? "unknown";
-            holder.EmitSignal(NCardHolder.SignalName.Pressed, holder);
-
-            return WithRevealed(new Dictionary<string, object?>
-            {
-                ["status"] = "ok",
-                ["message"] = $"Choosing card: {cardName}"
-            }, revealed);
+            return WithRevealed(PressChooseCard(holders[index]), revealed);
         }
 
         return Error("No card selection screen is open");
+    }
+
+    private static List<NGridCardHolder> GetChooseCardHolders(NChooseACardSelectionScreen screen) =>
+        FindAllSortedByPosition<NGridCardHolder>(screen);
+
+    private static Dictionary<string, object?> PressChooseCard(NGridCardHolder holder)
+    {
+        string cardName = SafeGetText(() => holder.CardModel?.Title) ?? "unknown";
+        holder.EmitSignal(NCardHolder.SignalName.Pressed, holder);
+        return new Dictionary<string, object?>
+        {
+            ["status"] = "ok",
+            ["message"] = $"Choosing card: {cardName}"
+        };
     }
 
     private static Dictionary<string, object?> ExecuteConfirmSelection()
@@ -1257,9 +1265,13 @@ public static partial class McpMod
             : "The confirm press did nothing - the screen would not accept the current selection");
     }
 
-    private static Dictionary<string, object?> ExecuteCancelSelection()
+    private static Dictionary<string, object?> ExecuteCancelSelection(Dictionary<string, JsonElement> data)
     {
+        if (ReadExpectedSelectionId(data, out var expectedSelectionId) is { } idError)
+            return Error(idError);
         var overlay = NOverlayStack.Instance?.Peek();
+        if (expectedSelectionId != null)
+            return ExecuteGuardedChooseAction(overlay, expectedSelectionId);
 
         // A hidden screen has its skip / preview buttons disabled or invisible; reveal it first.
         var revealed = new List<string>();
@@ -1275,16 +1287,9 @@ public static partial class McpMod
         // Handle choose-a-card screen (skip button)
         if (overlay is NChooseACardSelectionScreen chooseScreen)
         {
-            var skipButton = chooseScreen.GetNodeOrNull<NClickableControl>("SkipButton");
+            var skipButton = GetChooseSkipButton(chooseScreen);
             if (skipButton is { IsEnabled: true })
-            {
-                skipButton.ForceClick();
-                return new Dictionary<string, object?>
-                {
-                    ["status"] = "ok",
-                    ["message"] = "Skipping card choice"
-                };
-            }
+                return SkipCardChoice(skipButton);
             return Error("No skip option available - a card must be chosen");
         }
 
@@ -1323,6 +1328,19 @@ public static partial class McpMod
 
         return Error("No cancel/close button is currently enabled - selection may be mandatory");
     }
+
+    private static Dictionary<string, object?> SkipCardChoice(NClickableControl button)
+    {
+        button.ForceClick();
+        return new Dictionary<string, object?>
+        {
+            ["status"] = "ok",
+            ["message"] = "Skipping card choice"
+        };
+    }
+
+    private static NClickableControl? GetChooseSkipButton(NChooseACardSelectionScreen screen) =>
+        screen.GetNodeOrNull<NClickableControl>("SkipButton");
 
     private static Dictionary<string, object?> ExecuteSelectBundle(Dictionary<string, JsonElement> data)
     {

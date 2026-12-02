@@ -279,7 +279,7 @@
  },
  "CombatState.BadgeModels": {
   "class": "public",
-  "note": "参加バッジ。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。",
+  "note": "参加バッジ。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。",
   "json_key": "abundance_observation_context",
   "effect": "CombatState.IterateHookListeners・RunState.IterateHookListeners(combat)",
   "reader_key": "AbundanceObservationContextKey",
@@ -289,17 +289,17 @@
  },
  "CombatState.Dominion": {
   "class": "exposed",
-  "note": "適用中の支配。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。",
-  "json_key": "abundance_observation_context / jack_observation_context"
+  "note": "適用中の支配。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。",
+  "json_key": "abundance_observation_context / jack_observation_context / discovery_observation_context"
  },
  "CombatState.Modifiers": {
   "class": "exposed",
-  "note": "適用中の修飾子。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。",
-  "json_key": "abundance_observation_context / jack_observation_context"
+  "note": "適用中の修飾子。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。",
+  "json_key": "abundance_observation_context / jack_observation_context / discovery_observation_context"
  },
  "CombatState.RunModels": {
   "class": "public",
-  "note": "ランに適用中のモデル。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。",
+  "note": "ランに適用中のモデル。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。",
   "json_key": "jack_observation_context",
   "effect": "CombatState.IterateHookListeners・RunState.IterateHookListeners(combat)",
   "reader_key": "JackObservationContextKey",
@@ -442,8 +442,14 @@
   "note": "行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る"
  },
  "Discovery._mockSelectedCard": {
-  "class": "static/derived",
-  "note": "テスト用の上書き（SetupForTests・Mock*・Set*Test* からだけ書く）。通常のランでは既定値のまま"
+  "class": "public",
+  "note": "個体ごとのテスト用上書き。安定入力で実手札の親 UID ごとに有無だけを通常選択経路の判定に使う。指定された札は公開しない。",
+  "json_key": "discovery_observation_context",
+  "effect": "player.discovery_observation_context.parents[uid].normal_selection_path",
+  "reader_key": "DiscoveryObservationContextKey",
+  "type_full": "MegaCrit.Sts2.Core.Models.Cards.Discovery",
+  "cs_type": "CardModel?",
+  "kind": "field"
  },
  "Dowsing._roomsEntered": {
   "class": "static/derived",

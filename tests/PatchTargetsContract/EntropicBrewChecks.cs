@@ -72,7 +72,8 @@ static class EntropicBrewChecks
             typeof(DefendIronclad), typeof(Sharp), typeof(Nibbit), typeof(StrikeIronclad), typeof(BodySlam),
             typeof(HardToKillPower), typeof(SlipperyPower), typeof(HardenedShellPower), typeof(TheBoot),
             typeof(Bully), typeof(IntangiblePower), typeof(VulnerablePower), typeof(Osty),
-            typeof(Abundance), typeof(BorrowedTimePower), typeof(FreeSkillPower), typeof(VeilpiercerPower),
+            typeof(Abundance), typeof(Discovery), typeof(SlothPower),
+            typeof(BorrowedTimePower), typeof(FreeSkillPower), typeof(VeilpiercerPower),
             typeof(Flight), typeof(DebufferModel), typeof(MultiplayerScalingModel), typeof(KinDominion),
             typeof(MegaCrit.Sts2.Core.Models.Monsters.Wuppy) }).ToArray());
         typeof(ModelDb).GetField("_allPotionPools", PrivateStatic)!.SetValue(null,

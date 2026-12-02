@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -18,39 +19,43 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
-    private static Dictionary<string, object?> ReadAbundanceParentCosts(IReadOnlyList<Abundance> parents,
+    private static Dictionary<string, (CardModel Card, Dictionary<string, object?> Costs)> ReadCardObservationParentCosts(
+        IReadOnlyList<CardModel> parents,
         CardPile hand, CombatState combat, IReadOnlyList<AbstractModel> combatModels)
     {
         // Hook.ModifyEnergyCostInCombat has two passes. Hook.ModifyStarCost has one.
         foreach (var type in combatModels.Select(model => model.GetType()).Distinct())
         {
-            if (!IsAuditedAbundanceCostHook(type, nameof(AbstractModel.TryModifyEnergyCostInCombat))
-                || !IsAuditedAbundanceCostHook(type, nameof(AbstractModel.TryModifyEnergyCostInCombatLate))
-                || !IsAuditedAbundanceCostHook(type, nameof(AbstractModel.TryModifyStarCost)))
+            if (!IsAuditedCardObservationCostHook(type, nameof(AbstractModel.TryModifyEnergyCostInCombat))
+                || !IsAuditedCardObservationCostHook(type, nameof(AbstractModel.TryModifyEnergyCostInCombatLate))
+                || !IsAuditedCardObservationCostHook(type, nameof(AbstractModel.TryModifyStarCost)))
                 throw new CardObservationUnavailable("unaudited_cost_modifier");
         }
 
-        var costs = new Dictionary<string, object?>(StringComparer.Ordinal);
+        var registered = new Dictionary<string, CardModel>(StringComparer.Ordinal);
         foreach (var card in parents)
         {
             if (hand.Cards.Count(candidate => ReferenceEquals(candidate, card)) != 1
                 || !ReferenceEquals(card.CombatState, combat) || !combat.ContainsCard(card))
                 throw new CardObservationUnavailable("owner_or_hand_mismatch");
-            if (!TryGetRegisteredCardUid(card, out var uid) || costs.ContainsKey(uid))
+            if (!TryGetRegisteredCardUid(card, out var uid) || !registered.TryAdd(uid, card))
                 throw new CardObservationUnavailable("parent_uid_unavailable");
             if (card.EnergyCost.CostsX || card.HasStarCostX)
                 throw new CardObservationUnavailable("x_cost_unsupported");
 
-            costs.Add(uid, new Dictionary<string, object?>
+        }
+        return registered.ToDictionary(pair => pair.Key, pair =>
+        {
+            var card = pair.Value;
+            return (card, new Dictionary<string, object?>
             {
                 ["energy_to_spend"] = card.EnergyCost.GetAmountToSpend(),
                 ["stars_to_spend"] = Math.Max(0, card.GetStarCostWithModifiers())
             });
-        }
-        return costs;
+        }, StringComparer.Ordinal);
     }
 
-    private static bool IsAuditedAbundanceCostHook(Type type, string method)
+    private static bool IsAuditedCardObservationCostHook(Type type, string method)
     {
         // Checked against the assembly pinned by the shared observation reader.
         // For example, VeilpiercerPower is excluded because its cost path also dispatches ModifyKeywordsInCombat.
@@ -73,19 +78,36 @@ public static partial class McpMod
         };
     }
 
-    private static bool ReadAbundanceNormalSelectionPath(Player player)
+    private static bool ReadNormalGeneratedCardSelectionPath(Player player)
     {
         var run = RunManager.Instance;
-        var overrideField = typeof(TestRngInjector).GetField("_combatCardGenerationOverride",
-            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-        if (overrideField?.FieldType != typeof(List<CardModel>))
-            throw new MissingFieldException(nameof(TestRngInjector), "_combatCardGenerationOverride");
+        var selectors = run.CardSelectorStack;
+        var declaringType = typeof(CardSelectorStack);
+        var stacks = ReadDeclaredStateField<List<Stack<ICardSelector>>>(selectors, declaringType, "_selectorStacks");
+        var players = ReadDeclaredStateField<IPlayerCollection>(selectors, declaringType, "_playerCollection");
+        if (!ReferenceEquals(players, player.RunState))
+            throw new CardObservationUnavailable("selection_path_read_failed");
+        int slot = players.GetPlayerSlotIndex(player);
+        if (slot < 0 || slot >= players.Players.Count)
+            throw new CardObservationUnavailable("selection_path_read_failed");
 
-        // Read only the presence of the override. CardFactory consumes it when generating cards.
-        bool hasGenerationOverride = overrideField.GetValue(null) != null;
-        return LocalContext.IsMe(player)
-            && run.NetService.Type is NetGameType.Singleplayer or NetGameType.Host or NetGameType.Client
-            && run.CardSelectorStack.GetSelector(player) == null && run.CardSelectorStack.LocalSelector == null
-            && !hasGenerationOverride;
+        // GetSelector grows the list to cover every player. Uncreated slots would start empty.
+        bool hasPlayerSelector = slot < stacks.Count && stacks[slot].Count > 0;
+        bool hasTestSelector = HasCardObservationFieldValue<ICardSelector>(declaringType, "_testSelector", null);
+        bool hasLocalSelector = HasCardObservationFieldValue<ICardSelector>(declaringType, "_localSelector", selectors);
+        bool hasGenerationOverride = HasCardObservationFieldValue<List<CardModel>>(typeof(TestRngInjector),
+            "_combatCardGenerationOverride", null);
+        bool hasNormalService = run.NetService.Type is NetGameType.Singleplayer or NetGameType.Host or NetGameType.Client;
+        return LocalContext.IsMe(player) && hasNormalService
+            && !hasPlayerSelector && !hasTestSelector && !hasLocalSelector && !hasGenerationOverride;
+    }
+
+    private static bool HasCardObservationFieldValue<T>(Type declaringType, string name, object? instance)
+    {
+        var field = declaringType.GetField(name, BindingFlags.NonPublic | BindingFlags.DeclaredOnly
+            | (instance == null ? BindingFlags.Static : BindingFlags.Instance));
+        if (field?.FieldType != typeof(T))
+            throw new MissingFieldException(declaringType.Name, name);
+        return field.GetValue(instance) != null;
     }
 }

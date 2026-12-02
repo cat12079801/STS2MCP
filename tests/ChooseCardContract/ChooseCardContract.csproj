@@ -7,6 +7,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../McpMod.ChooseCardSelection.cs" Link="ChooseCardSelection.cs" />
+    <Compile Include="../../McpMod.GuardedChooseAction.cs" Link="GuardedChooseAction.cs" />
+    <Compile Include="../../McpMod.CombatAttempt.cs" Link="CombatAttempt.cs" />
+    <Compile Include="../../McpMod.ChoiceSourceTracker.cs" Link="ChoiceSourceTracker.cs" />
     <Compile Include="../../McpMod.ChoiceContinuationState.cs" Link="ChoiceContinuationState.cs" />
     <Compile Include="../../McpMod.CardStarCost.cs" Link="CardStarCost.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
@@ -16,7 +19,7 @@
     <Compile Include="../../McpMod.RewardFormatting.cs" Link="RewardFormatting.cs" />
     <Compile Include="../../McpMod.SelectionCandidateFormatting.cs" Link="SelectionCandidateFormatting.cs" />
     <Compile Include="../../McpMod.UpgradePreviewFormatting.cs" Link="UpgradePreviewFormatting.cs" />
-    <None Include="../../McpMod.cs;../../McpMod.StateBuilder.cs;../../McpMod.Actions.cs;../../McpMod.MultiplayerState.cs"
+    <None Include="../../McpMod.cs;../../McpMod.StateBuilder.cs;../../McpMod.Actions.cs;../../McpMod.MultiplayerState.cs;../../McpMod.MultiplayerActions.cs"
           Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

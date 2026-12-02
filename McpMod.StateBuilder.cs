@@ -3388,7 +3388,7 @@ public static partial class McpMod
         state["prompt"] = "Choose a card.";
 
         // index = holder position, the list ExecuteSelectCard presses (null holders keep their slot).
-        var holderCards = FindAllSortedByPosition<NGridCardHolder>(screen).Select(holder => holder.CardModel).ToList();
+        var holderCards = GetChooseCardHolders(screen).Select(holder => holder.CardModel).ToList();
         var combatState = GetLiveCombatStateForSelection();
         var cards = BuildChooseCardRows(holderCards, combatState);
         Dictionary<string, object?> decision;
@@ -3418,24 +3418,13 @@ public static partial class McpMod
         state["decision_context"] = decision;
         state["cards"] = cards;
 
-        var skipButton = screen.GetNodeOrNull<NClickableControl>("SkipButton");
+        var skipButton = GetChooseSkipButton(screen);
         state["can_skip"] = skipButton?.IsEnabled == true && skipButton.Visible;
         state["preview_showing"] = false;
         state["can_confirm"] = false;
         state["can_cancel"] = state["can_skip"];
 
         return state;
-    }
-
-    private static (OpenCardSelection? Record, string Reason) MatchChooseScreen(CombatAttempt? attempt, RunState runState,
-        IReadOnlyList<CardModel?> holderCards)
-    {
-        if (attempt == null) return (null, "no current live combat ID for the choose screen");
-        if (_choiceSourceTrackingError != null) return (null, $"choice source tracking unavailable: {_choiceSourceTrackingError}");
-        var local = LocalContext.GetMe(runState);
-        if (local == null || !ReferenceEquals(local.Creature.CombatState, attempt.Combat))
-            return (null, "local chooser is not in this combat");
-        return OpenCardSelections.MatchChoose(attempt, local, holderCards);
     }
 
     private static Dictionary<string, object?> BuildBundleSelectState(NChooseABundleSelectionScreen screen, RunState runState)

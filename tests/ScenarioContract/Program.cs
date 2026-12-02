@@ -267,9 +267,20 @@ namespace STS2_MCP
             Check(formatting.Contains("state.GetValueOrDefault(ScenarioSetupGuardKey) is Dictionary<string, object?> setupGuard")
                 && formatting.Contains("**Select:** {minSelect}-{maxSelect}"), "Markdown shows the guard and the selection range");
             string server = Source("server.py");
-            Check(server.Contains("async def combat_select_card(card_index: int, expected_uid: str | None = None)")
-                && server.Contains("async def deck_select_card(card_index: int, expected_uid: str | None = None)")
-                && Regex.Matches(server, "body\\[\"expected_uid\"\\] = expected_uid").Count == 2, "MCP tools forward expected_uid only when given");
+            foreach (string tool in new[] { "combat_select_card", "deck_select_card", "mp_deck_select_card" })
+            {
+                string method = Slice(server, $"async def {tool}(", "@mcp.tool()");
+                Check(method.Contains("expected_uid: str | None = None")
+                    && method.Contains("if expected_uid is not None:\n            body[\"expected_uid\"] = expected_uid"),
+                    $"{tool} forwards expected_uid only when given");
+            }
+            foreach (string tool in new[] { "deck_select_card", "deck_cancel_selection", "mp_deck_select_card", "mp_deck_cancel_selection" })
+            {
+                string method = Slice(server, $"async def {tool}(", "@mcp.tool()");
+                Check(method.Contains("expected_selection_id: str | None = None")
+                    && method.Contains("if expected_selection_id is not None:\n            body[\"expected_selection_id\"] = expected_selection_id"),
+                    $"{tool} forwards expected_selection_id only when given");
+            }
 
             Console.WriteLine($"ScenarioContract: {Checks} checks passed");
         }

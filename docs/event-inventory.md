@@ -307,7 +307,7 @@ public-missing を行ごとの Harmony の patch にせず、次の 3 つの共�
 | `manual:CardReward` | card_reward | McpMod.StateBuilder.cs:474 |
 | `manual:CardSelectCmd.skip_and_result` | battle.combat_log[kind=selection]{selector, opener, opened_at_seq, offered\|offered_hidden_reason, chosen, skipped} | McpMod.DecisionContext.cs:270 |
 | `manual:CombatManager.CurrentCombatId` | battle.attempt_identity | McpMod.CombatLog.cs:23 |
-| `manual:CombatState.IterateHookListeners` | <screen>.choice_source.hook.remaining_listeners / player.jack_observation_context.{combat,run} / player.abundance_observation_context.{combat,run} | McpMod.ChoicePotionContext.cs:105, McpMod.ChoiceSource.cs:386, McpMod.JackObservationContext.cs:118, McpMod.JackObservationContext.cs:121 |
+| `manual:CombatState.IterateHookListeners` | <screen>.choice_source.hook.remaining_listeners / player.jack_observation_context.{combat,run} / player.abundance_observation_context.{combat,run} / player.discovery_observation_context.{combat,run} | McpMod.ChoicePotionContext.cs:105, McpMod.ChoiceSource.cs:386, McpMod.JackObservationContext.cs:123, McpMod.JackObservationContext.cs:126 |
 | `manual:EntropyPower.selection_stage` | <screen>.decision_context.choice_source.await_chain の hook{awaiting, following, listener} | McpMod.ChoiceAwaitChain.cs:60, McpMod.DecisionContext.cs:199 |
 | `manual:EventModel.CurrentOptions` | event.options と対象の event.options[].deck_targets | McpMod.StateBuilder.cs:669, McpMod.StateBuilder.cs:2437, McpMod.AncientDeckTargets.cs:88 |
 | `manual:PotionModel.OnUseWrapper` | battle.combat_log[kind=potion_used] と hook BeforePotionUsed・AfterPotionUsed の行 | McpMod.CombatLogPatches.cs:402, McpMod.CombatLogPatches.cs:88, McpMod.CombatLogPatches.cs:70 |
@@ -327,7 +327,7 @@ public-missing を行ごとの Harmony の patch にせず、次の 3 つの共�
 | `phase:CombatManager.StartTurn` | battle.combat_log[kind=turn_phase,phase=start_turn] | McpMod.CombatLogPatches.cs:101 |
 | `phase:CombatManager.SwitchFromPlayerToEnemySide` | battle.combat_log[kind=turn_phase,phase=switch_from_player_to_enemy_side] | McpMod.CombatLogPatches.cs:109 |
 | `select:CardSelectCmd.FromChooseABundleScreen` | bundle_select | McpMod.StateBuilder.cs:454 |
-| `select:CardSelectCmd.FromChooseACardScreen` | card_select.choice_source, card_select.decision_context.choice_identity, battle.combat_log.rows[kind=selection].choice_identity | McpMod.ChoiceSource.cs:32, McpMod.ChoiceSourceTracker.cs:104 |
+| `select:CardSelectCmd.FromChooseACardScreen` | card_select.choice_source, card_select.decision_context.choice_identity, battle.combat_log.rows[kind=selection].choice_identity | McpMod.ChoiceSource.cs:32, McpMod.ChoiceSourceTracker.cs:105 |
 | `select:CardSelectCmd.FromCombatPile` | <screen>.choice_source（開いたモデル・hook・後続の listener・親プレイ） | McpMod.ChoiceSource.cs:35 |
 | `select:CardSelectCmd.FromDeckForEnchantment` | card_select.decision_context{selector, outer_selectors, opener{kind, model_type, model_id, method, call_stack}} | McpMod.DecisionContext.cs:35 |
 | `select:CardSelectCmd.FromDeckForRemoval` | card_select.decision_context{selector, outer_selectors, opener{kind, model_type, model_id, method, call_stack}} | McpMod.DecisionContext.cs:38 |

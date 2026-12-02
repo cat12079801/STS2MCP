@@ -88,7 +88,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.5.0",       // Contract version (semver) — see below
+  "schema": "2.6.0",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -117,13 +117,13 @@ the canonical statement of the rules; the other documents point here.
   or a docs / formatting fix.
 
 Partial contracts that carry their own version — `generation_pool.filter_version`, `choice_potion_context.version`,
-`jack_observation_context.version`, `abundance_observation_context.version`, each value of
+`jack_observation_context.version`, `abundance_observation_context.version`, `discovery_observation_context.version`, each value of
 `scenario_capabilities`, and the recorder's `sts2-mod-record/N` — are judged by that version, not by `schema`. A change
 to one of them still moves `schema` by the ordinary rules for what changed: adding fields or a new capability is MINOR,
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.5.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.6.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -210,6 +210,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   あったか手袋の直接の手札選択も [連続する強化結果](#連続する強化結果upgrade_preview_followupsschema-230) の対象に加える（`cat12079801/sts2#1529`）。
 - **2.5.0** — 安定した戦闘入力で [豊穣+ の使用前の観測](#豊穣-の使用前の観測schema-250)を
   `player.abundance_observation_context` として出す（`cat12079801/sts2#1553`）。
+- **2.6.0** — 安定した戦闘入力で [発見の使用前の観測](#発見の使用前の観測schema-260)を出し、
+  `select_card` / `cancel_selection` に任意の `expected_selection_id` を加える（`cat12079801/sts2#1559`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -554,8 +556,9 @@ Markdown は `Colorless generation pool: N cards` または unknown と理由の
 使用や支払いの可否と通知の影響は、費用とは別に確認が要る。
 
 `normal_selection_path` は `LocalContext.IsMe(player)` が true、`RunManager.Instance.NetService.Type` が
-Singleplayer / Host / Client のいずれかで、`CardSelectorStack.GetSelector(player)` と
-`LocalSelector` がともに null、かつ `TestRngInjector._combatCardGenerationOverride` が null のときに true になる。
+Singleplayer / Host / Client のいずれかで、プレイヤーの selector スタック、test selector、
+local selector、および `TestRngInjector._combatCardGenerationOverride` に設定がないときに true になる。
+既存のスタックスロットだけを調べる。未作成のスロットは空で、照会で作成しない。
 override は有無だけを読み、内容・seed は公開しない。実際に開いた画面と提示札は使用後の `card_select` で確認する。
 
 `known=false` では `combat`、`run`、`parent_costs`、`normal_selection_path` がすべて null になり、
@@ -564,6 +567,43 @@ override は有無だけを読み、内容・seed は公開しない。実際に
 `x_cost_unsupported`（X 費用）、`unaudited_cost_modifier`（未監査の費用補正）、
 `parent_cost_read_failed`、`selection_path_read_failed`（各読取中の例外）がある。
 読取時に支払い、再演の計算や通知、札の作成・強化・選択・抽選は行わない。
+
+#### 発見の使用前の観測（schema 2.6.0）
+
+`player.discovery_observation_context` は `monster` / `elite` / `boss` の安定したプレイヤー入力で、
+手札に実物の mutable な `Discovery` があるときに出る。基本版も強化版も対象で、プレビューと手札外の個体は除く。
+対象なし、選択画面、安定入力の条件を満たさないとき、`ShouldSkipCombatEffect` が true のときはキーを省略する。
+安定入力の判定やその後の照合・読取に失敗した場合は、理由付きの未観測を返す。
+
+| キー | 値 |
+|---|---|
+| `version` | `1` |
+| `known` / `unavailable_reasons` | 観測できたときは `true` と空配列。失敗時は `false` と理由コードの配列 |
+| `owner_player_id` | `player.player_id` と同じ NetId 文字列 |
+| `attempt_id` | `battle.attempt_identity.attempt_id`。未読または取得できないときは null |
+| `game_assembly_sha256` | ゲーム DLL の SHA-256。未読または取得できないときは null |
+| `should_skip_combat_effect` | `false`。生存中の主敵を確かめてから読み、未読なら null |
+| `combat` / `run` | 何でも屋+・豊穣+ と同じ `{listener_count, models}`。各行は `{category, id, concrete_type, count}` |
+| `parents` | 実手札の登録済み UID ごとの `{energy_to_spend, stars_to_spend, normal_selection_path}` |
+
+通知元は `CombatState.IterateHookListeners()` と `RunState.IterateHookListeners(combat)` の実列から集計する。
+ラン側に戦闘側の全個体が含まれることを参照と多重度で照合する。恒久デッキの個体順や山札順は公開しない。
+試行・所有者・DLL の照合、外部購読者・モデルの検査は何でも屋+・豊穣+ と共通。同じ状態読取内で集計を共有する。
+
+費用は手札での参照の一意性、戦闘への登録と既登録 UID、非 X、費用補正の実装を検査してから、
+`CardEnergyCost.GetAmountToSpend()` と `max(0, CardModel.GetStarCostWithModifiers())` を読む。
+値は超過エナジーの星払いへの換算前の非負整数。ゲームへの支払い・再演回数の計算・結果パイルの試算は行わない。
+
+`normal_selection_path` は豊穣+ と同じ共有条件に加え、その親の `Discovery._mockSelectedCard` が null のときに true。
+共有条件はローカル所有者、Singleplayer / Host / Client の入力サービス、プレイヤー・test・local selector と
+生成 override の不在。条件が判明して偽なら該当する UID の値は false。mock は個体ごとに評価する。
+上書きの有無だけを読み、上書き先やリストの要素、乱数、次の提示札は公開しない。
+候補が存在するか、実際に画面が開いたか、表示された候補と skip の可否は別途確認する。
+
+`known=false` では `combat` / `run` / `parents` はすべて null。部分的に読めた費用や選択経路は返さない。
+理由コードは何でも屋+・豊穣+ と共通で、UID 未登録・重複は `parent_uid_unavailable`、X 費用は
+`x_cost_unsupported`、未監査の費用補正は `unaudited_cost_modifier`、費用・選択経路の読取失敗は
+`parent_cost_read_failed` / `selection_path_read_failed`。
 出典は `sts2-ae309f85` の上記列挙と `CombatManager.ShouldSkipCombatEffect / IsCombatEnding`、
 `AbstractModel.Id / ModelDb.GetId`、`JackOfAllTrades.OnPlay`、`CardPileCmd.AddGeneratedCardsToCombat / Add`。
 
@@ -5199,6 +5239,7 @@ Select a card in a card selection overlay.
 |---|---|---|---|
 | `index` (alias `card_index`) | int | Yes | 0-based index in the latest full `card_select.cards` candidate list; no scrolling required |
 | `expected_uid` | string | No | `card_select.cards[].uid` (schema 10; rows have uids only during a combat). When given, the grid candidate (same normalized snapshot the click uses) or choose-a-card holder at `index` must have this uid. A mismatch never presses. The uid is checked before anything is revealed; on a grid hidden under the map or a peek it is checked again after revealing, on the snapshot the click uses, and if that second check fails nothing is pressed but the screen stays revealed and the error carries `revealed`. Out of combat (no uids) it is always refused |
+| `expected_selection_id` | string | No | `card_select.decision_context.choice_identity.selection_id` (schema 2.6.0). Requires `expected_uid` and the currently visible combat choose screen. See [選択 ID で照合する選択とスキップ](#選択-id-で照合する選択とスキップ) |
 
 **Behavior varies by screen type:**
 - Grid screens: pass the original model at the full candidate index to the concrete game's
@@ -5250,6 +5291,9 @@ Cancel or close the card selection overlay.
 { "action": "cancel_selection" }
 ```
 
+The optional `expected_selection_id` (schema 2.6.0) restricts this action to skipping the matching combat choose
+screen with an enabled, visible skip button.
+
 **Behavior:**
 - If a preview is showing: cancels back to the selection grid. This also **clears the selection** — the game's
   own cancel empties the set, so the grid comes back with nothing selected.
@@ -5257,6 +5301,26 @@ Cancel or close the card selection overlay.
 - Otherwise: closes the selection screen (if cancellation is allowed).
 - A hidden screen (`reveal_on_action: true`) is revealed first (its skip and preview buttons are disabled or
   invisible while hidden), and the result carries `revealed`; one that cannot be revealed returns error.
+
+#### 選択 ID で照合する選択とスキップ
+
+schema 2.6.0 の認証付き POST（単独・マルチ）では、現在の戦闘 choose の
+`card_select.decision_context.choice_identity.selection_id` を `expected_selection_id` に渡せる。
+
+```json
+{ "action": "select_card", "index": 0, "expected_uid": "POMMEL_STRIKE#g1", "expected_selection_id": "session/42/7" }
+```
+
+```json
+{ "action": "cancel_selection", "expected_selection_id": "session/42/7" }
+```
+
+実行スレッド上で、最上段の可視 choose、保留中の呼出し、現戦闘の試行と選択 ID の完全一致を確かめる。
+選択では `expected_uid` が必須で、現在の候補個体の登録済み UID に照合する。表示直後でゲームが選択を受け付けない間はエラーを返す。
+スキップには表示中かつ有効な skip ボタンが必要。同じ呼出しへの ID 付きの押下は一度だけ受け付ける。
+古い・別試行・不明な ID、別種の overlay、隠れた画面は、覆いもボタンも操作せずに `status: error` を返す。
+`expected_selection_id` を省略した呼出しでは、従来どおり画面の表示回復・選択・キャンセルを行う。
+対応版を確認する。以前の版は未知の引数を無視する。
 
 ### `select_bundle`
 

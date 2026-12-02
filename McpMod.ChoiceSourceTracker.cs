@@ -83,6 +83,7 @@ internal sealed class OpenCardSelection
     /// <summary>The Task the CardSelectCmd method returned (set by its postfix): the start of choice_source.await_chain.</summary>
     public Task? SelectionTask { get; set; }
     public bool ScreenObserved { get; set; }
+    internal bool ChooseActionSubmitted { get; set; }
     public bool Evicted { get; set; }
     /// <summary>decision_context.opener: the nearest game frame that called the entry point (McpMod.DecisionContext.cs).</summary>
     public object? Opener { get; set; }
@@ -237,6 +238,18 @@ internal static class OpenCardSelections
         {
             if (!Open.Contains(record) || !Pending(record)) return false;
             record.ScreenObserved = true;
+            return true;
+        }
+    }
+
+    // The screen's continuation may still be pending after a press. Reserve the action before
+    // dispatching it so a second guarded request cannot press again during that window.
+    internal static bool TrySubmitChooseAction(OpenCardSelection record)
+    {
+        lock (Gate)
+        {
+            if (record.ChooseActionSubmitted || !Open.Contains(record) || !Pending(record)) return false;
+            record.ChooseActionSubmitted = true;
             return true;
         }
     }

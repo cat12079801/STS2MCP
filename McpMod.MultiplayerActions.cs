@@ -53,7 +53,7 @@ public static partial class McpMod
             "proceed" => ExecuteProceed(),
             "select_card" => ExecuteSelectCard(data),
             "confirm_selection" => ExecuteConfirmSelection(),
-            "cancel_selection" => ExecuteCancelSelection(),
+            "cancel_selection" => ExecuteCancelSelection(data),
             "select_bundle" => ExecuteSelectBundle(data),
             "confirm_bundle_selection" => ExecuteConfirmBundleSelection(),
             "cancel_bundle_selection" => ExecuteCancelBundleSelection(),

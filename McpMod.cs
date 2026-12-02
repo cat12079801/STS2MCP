@@ -105,8 +105,9 @@ public static partial class McpMod
     /// 2.4.0: Toasty Mittens owners expose player.can_receive_powers in combat, and their hand selection
     /// can carry successive upgrade previews on the combat pile rows (sts2#1529).
     /// 2.5.0: pre-play listener counts, costs by parent UID and selection route for Abundance+ (sts2#1553).
+    /// 2.6.0: pre-play Discovery observations and optional choose action identity guard (sts2#1559).
     /// </summary>
-    public const string StateSchema = "2.5.0";
+    public const string StateSchema = "2.6.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

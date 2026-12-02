@@ -31,12 +31,16 @@ public static partial class McpMod
             .Where(card => card.IsUpgraded && card.UpgradePreviewType == CardUpgradePreviewType.None).ToArray();
         var abundances = hand.Cards.OfType<Abundance>()
             .Where(card => card.IsMutable && card.IsUpgraded && card.UpgradePreviewType == CardUpgradePreviewType.None).ToArray();
+        var discoveries = hand.Cards.OfType<Discovery>()
+            .Where(card => card.IsMutable && card.UpgradePreviewType == CardUpgradePreviewType.None).ToArray();
 
         CardObservationListeners? listeners = null;
         if (jacks.Length != 0)
             AttachCardObservationContext(state, JackObservationContextKey, player, hand, screen, jacks, ref listeners);
         if (abundances.Length != 0)
             AttachCardObservationContext(state, AbundanceObservationContextKey, player, hand, screen, abundances, ref listeners);
+        if (discoveries.Length != 0)
+            AttachCardObservationContext(state, DiscoveryObservationContextKey, player, hand, screen, discoveries, ref listeners);
     }
 
     private static void AttachCardObservationContext(Dictionary<string, object?> state, string key, Player player,
@@ -54,11 +58,12 @@ public static partial class McpMod
             ["combat"] = null,
             ["run"] = null
         };
-        if (parents is Abundance[])
+        if (key == AbundanceObservationContextKey)
         {
             context["parent_costs"] = null;
             context["normal_selection_path"] = null;
         }
+        if (key == DiscoveryObservationContextKey) context["parents"] = null;
 
         string readFailure = "settled_input_read_failed";
         try
@@ -127,14 +132,26 @@ public static partial class McpMod
                 listeners = new CardObservationListeners(attempt, combatModels, combatScope, BuildJackListenerScope(runModels));
             }
 
-            if (parents is Abundance[] abundances)
+            if (key != JackObservationContextKey)
             {
                 readFailure = "parent_cost_read_failed";
-                var costs = ReadAbundanceParentCosts(abundances, hand, combat, listeners.CombatModels);
+                var costs = ReadCardObservationParentCosts(parents, hand, combat, listeners.CombatModels);
                 readFailure = "selection_path_read_failed";
-                bool normalSelectionPath = ReadAbundanceNormalSelectionPath(player);
-                context["parent_costs"] = costs;
-                context["normal_selection_path"] = normalSelectionPath;
+                bool normalSelectionPath = ReadNormalGeneratedCardSelectionPath(player);
+                if (key == DiscoveryObservationContextKey)
+                {
+                    foreach (var (card, row) in costs.Values)
+                    {
+                        bool hasMock = HasCardObservationFieldValue<CardModel>(typeof(Discovery), "_mockSelectedCard", card);
+                        row["normal_selection_path"] = normalSelectionPath && !hasMock;
+                    }
+                    context["parents"] = costs.ToDictionary(pair => pair.Key, pair => (object?)pair.Value.Costs, StringComparer.Ordinal);
+                }
+                else
+                {
+                    context["parent_costs"] = costs.ToDictionary(pair => pair.Key, pair => (object?)pair.Value.Costs, StringComparer.Ordinal);
+                    context["normal_selection_path"] = normalSelectionPath;
+                }
             }
             context["combat"] = listeners.Combat;
             context["run"] = listeners.Run;

@@ -309,7 +309,9 @@ async def get_game_state(format: str = "markdown") -> str:
     無い札は uid_known=false。
     The state_type field indicates the current screen (combat, map, event, shop,
     fake_merchant, etc.).
-    契約の版は schema（semver の文字列。現在 "2.5.0"）で返す。規則の正本は docs/raw-full.md の
+    schema 2.6.0 は発見の使用前に player.discovery_observation_context を出す。選択と skip は
+    expected_selection_id を使って現在の可視 choose の選択 ID に束縛できる。
+    契約の版は schema（semver の文字列。現在 "2.6.0"）で返す。規則の正本は docs/raw-full.md の
     「Common Top-Level Fields」。MAJOR は後方互換の無い変更（既存の項目の意味・型・形の変更、
     項目・アクション・列挙の値・state_type の削除・改名、構造の変更）、MINOR は後方互換の追加
     （項目・アクション・任意の引数・state_type・既存の列挙の新しい値。版でなく項目の有無と
@@ -922,7 +924,9 @@ async def event_advance_dialogue() -> str:
 
 
 @mcp.tool()
-async def deck_select_card(card_index: int, expected_uid: str | None = None) -> str:
+async def deck_select_card(
+    card_index: int, expected_uid: str | None = None, expected_selection_id: str | None = None
+) -> str:
     """[Card Selection] Select or deselect a card in the card selection screen.
 
     Used when the game asks you to choose cards from your deck (transform, upgrade,
@@ -942,11 +946,15 @@ async def deck_select_card(card_index: int, expected_uid: str | None = None) -> 
             When given, the MOD checks that the grid / choose-a-card candidate at card_index
             still has this uid and presses nothing otherwise (checked before revealing a hidden
             screen and again after; a failed second check leaves the screen revealed).
+        expected_selection_id: Optional `card_select.decision_context.choice_identity.selection_id`.
+            Requires expected_uid and an exact match to the current visible combat choose screen.
     """
     try:
         body = {"action": "select_card", "index": card_index}
         if expected_uid is not None:
             body["expected_uid"] = expected_uid
+        if expected_selection_id is not None:
+            body["expected_selection_id"] = expected_selection_id
         return await _post(body)
     except Exception as e:
         return _handle_error(e)
@@ -970,16 +978,23 @@ async def deck_confirm_selection() -> str:
 
 
 @mcp.tool()
-async def deck_cancel_selection() -> str:
+async def deck_cancel_selection(expected_selection_id: str | None = None) -> str:
     """[Card Selection] Cancel the current card selection.
 
     If a preview is showing, goes back to the selection grid AND clears the selection -
     this is the way out of a preview that was opened with the wrong cards.
     For choose-a-card screens, clicks the skip button (if available).
     Otherwise, closes the card selection screen (only if cancellation is allowed).
+
+    Args:
+        expected_selection_id: Optional live choose selection ID. When given, only skips that
+            visible combat choice and requires an enabled, visible skip button.
     """
     try:
-        return await _post({"action": "cancel_selection"})
+        body = {"action": "cancel_selection"}
+        if expected_selection_id is not None:
+            body["expected_selection_id"] = expected_selection_id
+        return await _post(body)
     except Exception as e:
         return _handle_error(e)
 
@@ -1335,14 +1350,23 @@ async def mp_proceed_to_map() -> str:
 
 
 @mcp.tool()
-async def mp_deck_select_card(card_index: int) -> str:
+async def mp_deck_select_card(
+    card_index: int, expected_uid: str | None = None, expected_selection_id: str | None = None
+) -> str:
     """[Multiplayer Card Selection] Select or deselect a card in the card selection screen.
 
     Args:
         card_index: 0-based index of the card.
+        expected_uid: Optional candidate UID. Required with expected_selection_id.
+        expected_selection_id: Optional live choose selection ID. Requires a matching visible combat choice.
     """
     try:
-        return await _mp_post({"action": "select_card", "index": card_index})
+        body = {"action": "select_card", "index": card_index}
+        if expected_uid is not None:
+            body["expected_uid"] = expected_uid
+        if expected_selection_id is not None:
+            body["expected_selection_id"] = expected_selection_id
+        return await _mp_post(body)
     except Exception as e:
         return _handle_error(e)
 
@@ -1357,10 +1381,18 @@ async def mp_deck_confirm_selection() -> str:
 
 
 @mcp.tool()
-async def mp_deck_cancel_selection() -> str:
-    """[Multiplayer Card Selection] Cancel the current card selection."""
+async def mp_deck_cancel_selection(expected_selection_id: str | None = None) -> str:
+    """[Multiplayer Card Selection] Cancel the current card selection.
+
+    Args:
+        expected_selection_id: Optional live choose selection ID. When given, only skips that
+            visible combat choice and requires an enabled, visible skip button.
+    """
     try:
-        return await _mp_post({"action": "cancel_selection"})
+        body = {"action": "cancel_selection"}
+        if expected_selection_id is not None:
+            body["expected_selection_id"] = expected_selection_id
+        return await _mp_post(body)
     except Exception as e:
         return _handle_error(e)
 

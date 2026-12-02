@@ -22,6 +22,7 @@ namespace MegaCrit.Sts2.Core.Entities.Creatures
 {
     public class Creature
     {
+        public Combat.CombatState? CombatState;
         public uint? CombatId;
         public Players.Player? Player;
         public bool IsEnemy;
@@ -32,6 +33,7 @@ namespace MegaCrit.Sts2.Core.Entities.Players
 {
     public class Player
     {
+        public Creatures.Creature Creature = new();
         public ulong NetId = 1;
         public List<Models.PotionModel?> Slots = new();
         public IReadOnlyList<Models.PotionModel?> PotionSlots => Slots;
@@ -89,9 +91,14 @@ namespace MegaCrit.Sts2.Core.Models
 namespace MegaCrit.Sts2.Core.Models.Dread { public class DominionModel(string id) : AbstractModel(id); }
 namespace MegaCrit.Sts2.Core.Combat
 {
-    public interface ICombatState { IEnumerable<Models.AbstractModel> IterateHookListeners(); }
+    public interface ICombatState
+    {
+        Runs.IRunState RunState { get; }
+        IEnumerable<Models.AbstractModel> IterateHookListeners();
+    }
     public class CombatState : ICombatState
     {
+        public Runs.IRunState RunState { get; set; } = new Runs.RunState();
         public List<Models.AbstractModel> Listeners = new();
         public int Iterations;
         public IEnumerable<Models.AbstractModel> IterateHookListeners() { Iterations++; return Listeners; }
@@ -110,6 +117,7 @@ namespace MegaCrit.Sts2.Core.Runs
     public interface IRunState { IEnumerable<Models.AbstractModel> IterateHookListeners(Combat.ICombatState? combat); }
     public class RunState : IRunState
     {
+        public Entities.Players.Player? LocalPlayer;
         public List<Models.AbstractModel> DeckListeners = new();
         public IEnumerable<Models.AbstractModel> IterateHookListeners(Combat.ICombatState? combat)
             => DeckListeners.Concat(combat?.IterateHookListeners() ?? []);

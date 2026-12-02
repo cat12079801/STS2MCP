@@ -127,14 +127,16 @@ public static partial class McpMod
     private const string AncientDeckEnchantmentIdKey = "enchantment_id";
     // CardModel._lastStarsSpent（戦闘の手札・4 パイルの星 X 札の star_cost_state.last_stars_spent。CardModel.SpendStars と CardCmd.AutoPlay が保存した LastStarsSpent を読む。公開された個体の支払い・自動プレイ時の星から確定できる）
     private const string StarXLastStarsSpentKey = "last_stars_spent";
-    // CombatState.BadgeModels（参加バッジ。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。）
+    // CombatState.BadgeModels（参加バッジ。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。）
     private const string AbundanceObservationContextKey = "abundance_observation_context";
-    // CombatState.RunModels（ランに適用中のモデル。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。）
+    // CombatState.RunModels（ランに適用中のモデル。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。）
     private const string JackObservationContextKey = "jack_observation_context";
     // Creature.IsAttacking（攻撃の進行は画面で見える。解決中に開いた選択でも読めるよう、ICombatState.Creatures に残る全個体に getter の実値を battle.creature_activity[].is_attacking として出す）
     private const string CreatureIsAttackingKey = "is_attacking";
     // Creature._powers（表示用の status に加え、ワッピーでは Creature.Powers のモデル ID を元の順で pets[].power_ids に出す。WuppysLoyaltyPower.ModifyPreBlockDamageTarget が転送を決め、ShouldPowerBeRemovedAfterOwnerDeath は死亡後も忠誠を残す。表示で落ちるパワーの ID も含む（sts2#841））
     private const string PetPowerIdsKey = "power_ids";
+    // Discovery._mockSelectedCard（個体ごとのテスト用上書き。安定入力で実手札の親 UID ごとに有無だけを通常選択経路の判定に使う。指定された札は公開しない。）
+    private const string DiscoveryObservationContextKey = "discovery_observation_context";
     // ImpaledPower.Data.arrowSources（戦闘中の player.arrow_state.impalements[].slot_indices。ImpaledPower.Applier が所有者の Creature と一致する行だけ、公開された射撃・刺突から確定する矢の列を ImpaledPower.Arrows の順で所有者の枠添字に変換する。#1296（親指締め具の多段の入力）のため範囲に入れる。付与はフールのカード）
     private const string ArrowImpalementsKey = "impalements";
     // MonsterModel._isPerformingMove（行動の進行は画面で見える。読取は公開 getter IsPerformingMove。Monster を持つ戦闘個体に実値を battle.creature_activity[].is_performing_move として出す。解決中に開いた選択にも付く）

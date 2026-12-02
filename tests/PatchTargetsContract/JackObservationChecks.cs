@@ -170,6 +170,7 @@ static class JackObservationChecks
             finally { enemy.RemovePowerInternal(externalPower); }
 
             AbundanceObservationChecks.Run(mod, check, player, ally, combat, settled => _settled = settled);
+            DiscoveryObservationChecks.Run(mod, check, player, ally, combat, settled => _settled = settled);
 
             combat.RemoveCreature(enemy);
             _endingHookCalls = 0;

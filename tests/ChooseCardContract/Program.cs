@@ -259,7 +259,7 @@ namespace STS2_MCP
             string sources = Path.Combine(AppContext.BaseDirectory, "Sources");
             string builder = File.ReadAllText(Path.Combine(sources, "McpMod.StateBuilder.cs"));
             string choose = builder[builder.IndexOf("private static Dictionary<string, object?> BuildChooseCardState", StringComparison.Ordinal)..builder.IndexOf("private static Dictionary<string, object?> BuildBundleSelectState", StringComparison.Ordinal)];
-            Check(choose.Contains("FindAllSortedByPosition<NGridCardHolder>(screen).Select(holder => holder.CardModel)") && choose.Contains("BuildChooseCardRows(holderCards, combatState)"), "choose は holder 列（action と同じ）から行を作る");
+            Check(choose.Contains("GetChooseCardHolders(screen).Select(holder => holder.CardModel)") && choose.Contains("BuildChooseCardRows(holderCards, combatState)"), "choose は holder 列（action と同じ）から行を作る");
             Check(choose.Contains("state[\"continuation_context\"] = BuildChoiceContinuationContext(runState, combatState)") && choose.Contains("BuildCandidateContinuationListenersSafe"), "戦闘中の choose に継続の listener を付ける");
             Check(!choose.Contains("SetToFreeThisTurn") && !choose.Contains("CreateCard") && !choose.Contains("EmitSignal"), "GET で無料化・生成・選択をしない");
             int chooseBranch = builder.IndexOf("BuildChooseCardState(chooseCardScreen, runState);", StringComparison.Ordinal);
@@ -276,8 +276,17 @@ namespace STS2_MCP
             int nullGuard = actions.IndexOf("if (holders[index].CardModel == null)", StringComparison.Ordinal);
             int reveal = actions.IndexOf("RevealCardSelectScreen(chooseScreen, revealed)", StringComparison.Ordinal);
             Check(nullGuard > 0 && nullGuard < reveal, "CardModel の無い holder は覆いを外す前に拒否する");
+            string multiplayerActions = File.ReadAllText(Path.Combine(sources, "McpMod.MultiplayerActions.cs"));
+            foreach (string dispatcher in new[] { actions, multiplayerActions })
+                Check(dispatcher.Contains("\"select_card\" => ExecuteSelectCard(data)")
+                    && dispatcher.Contains("\"cancel_selection\" => ExecuteCancelSelection(data)"),
+                    "単独・マルチとも選択・キャンセルの本文を共通ハンドラーに渡す");
+            Check(actions.Contains("return ExecuteGuardedChooseAction(overlay, expectedSelectionId, index, expectedUid);")
+                && actions.Contains("return ExecuteGuardedChooseAction(overlay, expectedSelectionId);"),
+                "選択 ID がある操作を共通の照合処理に渡す");
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains("public const int StateSchemaVersion = 12;"), "現行の schema は 12（sts2#1020）");
             Check(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(sources, "McpMod.cs")), @"public const string StateSchema = ""2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 2 (the exact version is checked in V0113CompatContract)");
+            CheckGuardedChooseActions();
             Console.WriteLine($"ChooseCardContract: {Checks} checks passed");
         }
     }
