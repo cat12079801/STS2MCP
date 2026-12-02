@@ -13,15 +13,39 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    private const string OverlaySettingsPath = "user://sts2_mcp_overlay.cfg";
+    private const string OverlaySettingsLine = "CombatOverlay";
+    private const string OverlaySettingsTitle = "Auto-Combat Overlay";
+    private static bool _combatOverlayEnabled = true;
     private static NFastModeTickbox? _instantModeTickbox;
     private static NFastModeTickbox? _originalFastModeTickbox;
 
-    private static bool IsInInstantModeLine(Node node)
+    private static void LoadOverlayPreference()
+    {
+        using var config = new ConfigFile();
+        if (config.Load(OverlaySettingsPath) == Godot.Error.Ok)
+        {
+            var value = config.GetValue("overlay", "enabled", true);
+            _combatOverlayEnabled = value.VariantType != Variant.Type.Bool || value.AsBool();
+        }
+    }
+
+    private static void SetOverlayPreference(bool enabled)
+    {
+        _combatOverlayEnabled = enabled;
+        using var config = new ConfigFile();
+        config.SetValue("overlay", "enabled", enabled);
+        var result = config.Save(OverlaySettingsPath);
+        if (result != Godot.Error.Ok)
+            GD.PrintErr($"[STS2 MCP] Combat overlay preference could not be saved: {result}");
+    }
+
+    private static bool IsInSettingsLine(Node node, string name)
     {
         var current = node;
         while (current != null)
         {
-            if (current.Name == "InstantMode") return true;
+            if (current.Name == name) return true;
             current = current.GetParent();
         }
         return false;
@@ -41,12 +65,13 @@ public static partial class McpMod
         return null;
     }
 
-    private static void InjectInstantModeCheckbox(NSettingsScreen settingsScreen)
+    private static void InjectModSettingsCheckboxes(NSettingsScreen settingsScreen)
     {
         _instantModeTickbox = null;
         _originalFastModeTickbox = null;
 
-        var content = settingsScreen.GetNode<NSettingsPanel>("%GeneralSettings").Content;
+        var panel = settingsScreen.GetNode<NSettingsPanel>("%GeneralSettings");
+        var content = panel.Content;
         var fastModeLine = content.GetNodeOrNull("FastMode");
         if (fastModeLine == null)
         {
@@ -56,26 +81,26 @@ public static partial class McpMod
 
         _originalFastModeTickbox = FindChildOfType<NFastModeTickbox>(fastModeLine);
 
-        // Duplicate the entire FastMode line and rename
-        var instantLine = (Node)fastModeLine.Duplicate();
-        instantLine.Name = "InstantMode";
-
-        // Insert right after FastMode in the VBoxContainer
-        int idx = fastModeLine.GetIndex();
-        content.AddChild(instantLine);
-        content.MoveChild(instantLine, idx + 1);
-
-        // Update label text
-        var label = instantLine.GetNodeOrNull<MegaRichTextLabel>("Label");
-        if (label != null) label.Text = "Instant Mode";
-
-        // Store reference and correct initial tick state
-        // (NFastModeTickbox._Ready() already ran via AddChild, but used original SetFromSettings logic)
+        int index = fastModeLine.GetIndex();
+        var instantLine = AddSettingsLine(fastModeLine, index + 1, "InstantMode", "Instant Mode");
         _instantModeTickbox = FindChildOfType<NFastModeTickbox>(instantLine);
-        if (_instantModeTickbox != null)
-            _instantModeTickbox.IsTicked = SaveManager.Instance.PrefsSave.FastMode == FastModeType.Instant;
+        AddSettingsLine(fastModeLine, index + 2, OverlaySettingsLine, OverlaySettingsTitle);
+        panel.Call(NSettingsPanel.MethodName.UpdateNavigation);
+        panel.Call(NSettingsPanel.MethodName.RefreshSize);
 
-        GD.Print("[STS2 MCP] Instant Mode checkbox injected into settings");
+        GD.Print("[STS2 MCP] Instant Mode and Auto-Combat Overlay checkboxes injected into settings");
+    }
+
+    private static Node AddSettingsLine(Node source, int index, string name, string text)
+    {
+        var line = source.Duplicate();
+        line.Name = name;
+        var content = source.GetParent();
+        content.AddChild(line);
+        content.MoveChild(line, index);
+        var label = line.GetNodeOrNull<MegaRichTextLabel>("Label");
+        if (label != null) label.Text = text;
+        return line;
     }
 
     // --- Harmony Patches ---
@@ -85,7 +110,7 @@ public static partial class McpMod
     {
         static void Postfix(NSettingsScreen __instance)
         {
-            try { InjectInstantModeCheckbox(__instance); }
+            try { InjectModSettingsCheckboxes(__instance); }
             catch (Exception ex) { GD.PrintErr($"[STS2 MCP] Settings UI injection failed: {ex}"); }
         }
     }
@@ -95,7 +120,12 @@ public static partial class McpMod
     {
         static bool Prefix(NFastModeTickbox __instance)
         {
-            if (!IsInInstantModeLine(__instance)) return true;
+            if (IsInSettingsLine(__instance, OverlaySettingsLine))
+            {
+                __instance.IsTicked = _combatOverlayEnabled;
+                return false;
+            }
+            if (!IsInSettingsLine(__instance, "InstantMode")) return true;
             __instance.IsTicked = SaveManager.Instance.PrefsSave.FastMode == FastModeType.Instant;
             return false;
         }
@@ -106,7 +136,12 @@ public static partial class McpMod
     {
         static bool Prefix(NFastModeTickbox __instance)
         {
-            if (!IsInInstantModeLine(__instance)) return true;
+            if (IsInSettingsLine(__instance, OverlaySettingsLine))
+            {
+                SetOverlayPreference(true);
+                return false;
+            }
+            if (!IsInSettingsLine(__instance, "InstantMode")) return true;
             // Instant Mode turned on
             SaveManager.Instance.PrefsSave.FastMode = FastModeType.Instant;
             // Ensure the original Fast Mode checkbox also shows ticked
@@ -121,7 +156,12 @@ public static partial class McpMod
     {
         static bool Prefix(NFastModeTickbox __instance)
         {
-            if (!IsInInstantModeLine(__instance)) return true;
+            if (IsInSettingsLine(__instance, OverlaySettingsLine))
+            {
+                SetOverlayPreference(false);
+                return false;
+            }
+            if (!IsInSettingsLine(__instance, "InstantMode")) return true;
             // Instant Mode turned off - fall back to Fast
             SaveManager.Instance.PrefsSave.FastMode = FastModeType.Fast;
             return false;
@@ -130,32 +170,34 @@ public static partial class McpMod
         static void Postfix(NFastModeTickbox __instance)
         {
             // Only for the ORIGINAL Fast Mode tickbox being unticked (→ Normal)
-            if (IsInInstantModeLine(__instance)) return;
+            if (IsInSettingsLine(__instance, "InstantMode") || IsInSettingsLine(__instance, OverlaySettingsLine)) return;
             if (_instantModeTickbox != null && _instantModeTickbox.IsTicked)
                 _instantModeTickbox.IsTicked = false;
         }
     }
 
     [HarmonyPatch(typeof(NFastModeHoverTip), "_Ready")]
-    static class InstantModeHoverTipPatch
+    static class ModSettingsHoverTipPatch
     {
         static void Postfix(NFastModeHoverTip __instance)
         {
-            if (!IsInInstantModeLine(__instance)) return;
+            bool isOverlay = IsInSettingsLine(__instance, OverlaySettingsLine);
+            if (!isOverlay && !IsInSettingsLine(__instance, "InstantMode")) return;
 
             // Build a HoverTip with custom strings via reflection
             // (HoverTip is a record struct; Title/Description have private setters)
             object boxed = (object)default(HoverTip);
             var ht = typeof(HoverTip);
-            ht.GetProperty("Id")!.SetValue(boxed, "sts2mcp_instant_mode");
+            ht.GetProperty("Id")!.SetValue(boxed, isOverlay ? "sts2mcp_combat_overlay" : "sts2mcp_instant_mode");
             ht.GetProperty("Title")!.GetSetMethod(true)!
-                .Invoke(boxed, ["Instant Mode"]);
-            ht.GetProperty("Description")!.GetSetMethod(true)!
-                .Invoke(boxed, [
-                    "This option is added by the STS2MCP mod.\n" +
+                .Invoke(boxed, [isOverlay ? OverlaySettingsTitle : "Instant Mode"]);
+            string description = isOverlay
+                ? "Show auto-combat status and suggested moves in the upper-right corner during combat."
+                : "This option is added by the STS2MCP mod.\n" +
                     "When enabled, most in-game animations will become instant.\n" +
-                    "Can reduce token usage as get-state calls will no longer receive an intermediate state."
-                ]);
+                    "Can reduce token usage as get-state calls will no longer receive an intermediate state.";
+            ht.GetProperty("Description")!.GetSetMethod(true)!
+                .Invoke(boxed, [description]);
 
             // Replace the _hoverTip field set by the original _Ready
             typeof(NFastModeHoverTip)

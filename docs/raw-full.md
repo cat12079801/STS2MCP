@@ -8,13 +8,15 @@ HTTP API served by the STS2_MCP mod on `localhost:15526`. No authentication. Loc
 - `POST /api/v1/singleplayer` — perform a game action
 - `GET  /api/v1/multiplayer` — read multiplayer game state
 - `POST /api/v1/multiplayer` — perform a multiplayer action
+- `GET  /api/v1/overlay` — read the auto-combat overlay being displayed
+- `POST /api/v1/overlay` — update or clear the auto-combat overlay
 - `GET  /api/v1/profile` — read current profile progress
 - `GET  /api/v1/compendium` — read Compendium-shaped profile progress
 - `GET  /api/v1/wiki` — fuzzy-search discovered card/relic wiki entries
 - `GET  /api/v1/profiles` — list profile slots
 - `POST /api/v1/profiles` — switch or delete profile slots
 
-The endpoints are mutually exclusive: calling singleplayer during a multiplayer run (or vice versa) returns HTTP 409.
+Calling the singleplayer endpoint during a multiplayer run, or the multiplayer endpoint during a singleplayer run, returns HTTP 409.
 
 ## HTTP 要求の制限
 
@@ -58,6 +60,84 @@ httpx はこれらのブラウザ用ヘッダーを送らず、POST に JSON の
 
 ---
 
+## 自動戦闘オーバーレイ
+
+単独・協力プレイ共通の `POST /api/v1/overlay` は表示用のデータを受け取る。ゲームの操作や状態変更は行わず、
+アクションの解決待ちも行わない。本文は UTF-8 の JSON オブジェクトで、上限は 65,536 バイト。
+
+```json
+{
+  "phase": "executing",
+  "phase_id": "turn-5-execution",
+  "elapsed_s": 12.3,
+  "steps": ["脳天割り+ → <敵の名前>", "防御", "ターン終了"],
+  "current_step": 1,
+  "stale_after_s": 5
+}
+```
+
+| 項目 | 型と制限 |
+|---|---|
+| `phase` | 必須の文字列。`searching`、`executing`、`waiting`、`clear` のいずれか。 |
+| `phase_id` | `clear` 以外で必須。64 UTF-16 コード単位までの文字列。同じ状態の間は同じ値を送り、数え直すときは新しい値を送る。 |
+| `elapsed_s` | 0〜86,400 の数値。省略時は 0。 |
+| `budget_s` | 1〜86,400 の整数。探索中の見出しに出す。省略時は見出しの上限表示を省く。 |
+| `title` | 160 UTF-16 コード単位までの文字列。判断待ちの理由を表示する。省略時は「端末で入力」。 |
+| `steps` | 文字列の配列。1 件につき 160 UTF-16 コード単位まで。省略時は空配列。`executing` では 1 件以上が必要。各要素を検査し、画面には最大 4 件と省略件数を出す。 |
+| `current_step` | 元の `steps` 内の位置を表す 0 始まりの整数。`executing` で省略した場合は 0。 |
+| `stale_after_s` | 0 より大きく 86,400 以下の数値。省略時は 5 秒。 |
+
+文字列は空や空白だけの値、制御文字と改行を含む値を拒否する。明示的な `null`、未知・重複キー、型や範囲が不正な本文は
+HTTP 400 と既存の JSON エラー形式を返し、表示内容と受信時刻を保持する。`{"phase":"clear"}` で表示と計時を消せる。
+`clear` に他の既知の項目を含めた場合も同じ型・範囲を検査する。
+
+成功時は HTTP 200 と `{"status":"ok"}` を返す。受理した内容を主スレッドの次のフレームで反映する。
+戦闘の外で受け取った内容は破棄し、戦闘が終わるとその戦闘の内容を破棄する。パネルの表示対象は進行中の
+`monster`・`elite`・`boss` の戦闘画面。マップ、メニュー、カード選択などの画面を開いている間は非表示になる。
+
+表示秒数は、受信した `elapsed_s` に受信後の経過時間を足して小数点以下を切り捨てる。
+同じ `phase_id` で受信した値が現在の計時より小さい場合は現在の計時を引き継ぎ、ID が変わると新しい値から数える。
+最後の正常受信から `stale_after_s` に達すると「応答なし」に切り替わり、その期限を起点に 0 秒から数える。
+計時には単調時計を使い、送り手の更新がなくても表示は毎秒進む。
+
+右上の版・シード・MODDED の表示の実際の矩形の下にパネルを配置し、表示中のラベルがなければ右上の固定位置を使う。
+ウィンドウの大きさと敵のインテントの位置に合わせて収める。文字は平文で描画し、マウスやキーの入力はゲームに渡る。
+一般設定の `Auto-Combat Overlay` は既定オンで、切り替えを保存する。
+
+| 状態 | 枠と見出し | 内容 |
+|---|---|---|
+| `searching` | 青、`探索中 47 秒 / 90` | 「暫定の推奨」と手順。 |
+| `executing` | 緑、`実行中 2/3（12 秒）` | 完了した手順を薄くし、現在の手順に ▶ を付ける。手順番号は 1 始まり。 |
+| `waiting` | 黄、`判断待ち 25 秒` | 判断の理由と推奨手。判断は端末で入力する。 |
+| `stale` | 灰、`応答なし 8 秒` | 最後に表示対象だった手順を薄く出す。 |
+
+手順が 4 件を超える場合は先頭 4 件を表示する。実行中の手がそこに収まらなければ、その手までの連続する 4 件を表示する。
+枠の外にある件数を末尾の `…ほか N 手` で示す。収まらない長い行は画面で省略記号を付ける。
+
+`GET /api/v1/overlay` は直近のフレームで確定した表示を JSON で返す。非表示時は
+`{"status":"ok","visible":false,"overlay":null}`。表示時は `visible: true` と次の `overlay` オブジェクトを返す。
+
+```json
+{
+  "phase": "executing",
+  "phase_id": "turn-5-execution",
+  "elapsed_s": 12,
+  "heading": "実行中 2/3（12 秒）",
+  "current_step": 1,
+  "step_count": 3,
+  "steps": [
+    {"text": "脳天割り+ → <敵の名前>", "style": "completed"},
+    {"text": "防御", "style": "current"},
+    {"text": "ターン終了", "style": "pending"}
+  ]
+}
+```
+
+`steps` は表示対象の手だけを含み、`text` は画面幅による省略前の文字列。 `style` は `completed`（済み）、
+`current`（▶）、`pending`（通常）、`dimmed`（応答なし）のいずれか。 `step_count` は省略分を含む合計。
+該当する場合は副見出しの `title`、探索中の `budget_s`、省略行の `omitted_steps` も返す。
+`current_step` は実行中に返し、`stale` の `elapsed_s` は応答なしに切り替わってからの表示秒数を返す。
+
 ## GET — Read Game State
 
 ### Query Parameters
@@ -79,7 +159,7 @@ error responses. It has no effect on `format=markdown`.
 Every state response (anything with a `state_type`: `menu`, the multiplayer `error` state, and the `state` a
 `wait: true` POST returns included) carries the build stamp below; `GET /` carries `version` / `commit` / `schema` /
 `schema_version` / `scenario_capabilities`. Other responses do not: the 500 of a failed state read, the 503
-`retry: true`, POST action results and errors, and the profile / compendium / wiki endpoints.
+`retry: true`, POST action results and errors, and the profile / compendium / wiki / overlay endpoints.
 
 ```jsonc
 {
@@ -88,7 +168,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.6.1",       // Contract version (semver) — see below
+  "schema": "2.7.0",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -102,7 +182,7 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.6.1"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.7.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -123,7 +203,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.6.1 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.7.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -213,6 +293,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.6.0** — 安定した戦闘入力で [発見の使用前の観測](#発見の使用前の観測schema-260)を出し、
   `select_card` / `cancel_selection` に任意の `expected_selection_id` を加える（`cat12079801/sts2#1559`）。
 - **2.6.1** — 同じ所有者に非溶解のワッピーのレリックが複数ある場合の [読取失敗理由](#戦闘中のワッピーschema-1160)に個数を出す（`cat12079801/sts2#1396`）。
+- **2.7.0** — [自動戦闘オーバーレイ](#自動戦闘オーバーレイ)の表示内容を `POST /api/v1/overlay` で受け取り、`GET /api/v1/overlay` で返す（`cat12079801/sts2#1583`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as

@@ -107,8 +107,9 @@ public static partial class McpMod
     /// 2.5.0: pre-play listener counts, costs by parent UID and selection route for Abundance+ (sts2#1553).
     /// 2.6.0: pre-play Discovery observations and optional choose action identity guard (sts2#1559).
     /// 2.6.1: explicit diagnostic for duplicate non-melted Wuppy relics on the same owner (sts2#1396).
+    /// 2.7.0: read and write the auto-combat overlay (sts2#1583).
     /// </summary>
-    public const string StateSchema = "2.6.1";
+    public const string StateSchema = "2.7.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -390,6 +391,8 @@ public static partial class McpMod
             // Connect to main thread process frame for action execution
             var tree = (SceneTree)Engine.GetMainLoop();
             tree.Connect(SceneTree.SignalName.ProcessFrame, Callable.From(ProcessMainThreadQueue));
+            LoadOverlayPreference();
+            tree.Connect(SceneTree.SignalName.ProcessFrame, Callable.From(UpdateOverlayFrame));
 
             int port = LoadPort();
             _serverPort = port;
@@ -616,6 +619,15 @@ public static partial class McpMod
                     HandleGetMultiplayerState(request, response);
                 else if (request.HttpMethod == "POST")
                     HandlePostMultiplayerAction(request, response);
+                else
+                    SendError(response, 405, "Method not allowed", pretty);
+            }
+            else if (path == "/api/v1/overlay")
+            {
+                if (request.HttpMethod == "GET")
+                    HandleGetOverlay(response, pretty);
+                else if (request.HttpMethod == "POST")
+                    HandlePostOverlay(request, response, pretty);
                 else
                     SendError(response, 405, "Method not allowed", pretty);
             }
