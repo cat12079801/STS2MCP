@@ -106,8 +106,9 @@ public static partial class McpMod
     /// can carry successive upgrade previews on the combat pile rows (sts2#1529).
     /// 2.5.0: pre-play listener counts, costs by parent UID and selection route for Abundance+ (sts2#1553).
     /// 2.6.0: pre-play Discovery observations and optional choose action identity guard (sts2#1559).
+    /// 2.6.1: explicit diagnostic for duplicate non-melted Wuppy relics on the same owner (sts2#1396).
     /// </summary>
-    public const string StateSchema = "2.6.0";
+    public const string StateSchema = "2.6.1";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

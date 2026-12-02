@@ -62,6 +62,11 @@ public static partial class McpMod
 
     private static void ValidateWuppyPets(Player owner, ICombatState? combat, List<WuppyRelic> relics, List<Creature> wuppies)
     {
+        // CombatState.IterateHookListeners skips melted relics. Their references can outlive their effects.
+        var activeRelics = relics.Where(relic => !relic.IsMelted).ToList();
+        if (activeRelics.Count > 1)
+            throw new InvalidOperationException($"Duplicate WUPPY relics for the same owner ({activeRelics.Count} non-melted)");
+
         if (combat == null || !ReferenceEquals(owner.Creature.CombatState, combat))
             throw new InvalidOperationException("Owner is not attached to the current combat");
 
@@ -73,10 +78,8 @@ public static partial class McpMod
                 throw new InvalidOperationException("Wuppy in PlayerCombatState.Pets is not an ally in the current combat");
         }
 
-        // CombatState.IterateHookListeners skips melted relics. Their references can outlive their effects.
-        var activeRelic = relics.SingleOrDefault(relic => !relic.IsMelted);
-        if (activeRelic == null) return;
-        var referencedPet = activeRelic.CombatWuppy;
+        if (activeRelics.Count == 0) return;
+        var referencedPet = activeRelics[0].CombatWuppy;
         if (wuppies.Count == 0)
         {
             // Relics.Wuppy.SummonPet assigns CombatWuppy before PlayerCmd.AddPet registers it.

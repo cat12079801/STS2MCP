@@ -311,7 +311,7 @@ async def get_game_state(format: str = "markdown") -> str:
     fake_merchant, etc.).
     schema 2.6.0 は発見の使用前に player.discovery_observation_context を出す。選択と skip は
     expected_selection_id を使って現在の可視 choose の選択 ID に束縛できる。
-    契約の版は schema（semver の文字列。現在 "2.6.0"）で返す。規則の正本は docs/raw-full.md の
+    契約の版は schema（semver の文字列。現在 "2.6.1"）で返す。規則の正本は docs/raw-full.md の
     「Common Top-Level Fields」。MAJOR は後方互換の無い変更（既存の項目の意味・型・形の変更、
     項目・アクション・列挙の値・state_type の削除・改名、構造の変更）、MINOR は後方互換の追加
     （項目・アクション・任意の引数・state_type・既存の列挙の新しい値。版でなく項目の有無と

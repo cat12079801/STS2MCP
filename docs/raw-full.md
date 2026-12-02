@@ -88,7 +88,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.6.0",       // Contract version (semver) — see below
+  "schema": "2.6.1",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -102,7 +102,7 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"1.20.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.6.1"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -123,7 +123,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.6.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.6.1 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -212,6 +212,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   `player.abundance_observation_context` として出す（`cat12079801/sts2#1553`）。
 - **2.6.0** — 安定した戦闘入力で [発見の使用前の観測](#発見の使用前の観測schema-260)を出し、
   `select_card` / `cancel_selection` に任意の `expected_selection_id` を加える（`cat12079801/sts2#1559`）。
+- **2.6.1** — 同じ所有者に非溶解のワッピーのレリックが複数ある場合の [読取失敗理由](#戦闘中のワッピーschema-1160)に個数を出す（`cat12079801/sts2#1396`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -973,8 +974,9 @@ encode every reason a relic can be disabled.
 
 ワッピーの行をローカル所有者の `player.pets[]`、協力プレイの仲間は `players[i].pets[]` に出す。
 `PlayerCombatState.Pets` から `Models.Monsters.Wuppy` を列挙して `Creature.PetOwner` と現在戦闘の味方側への所属を照合する。
-通常の所持では `Relics.Wuppy.CombatWuppy` と同一の個体であることも確かめる。溶解したレリックは
-`CombatState.IterateHookListeners` が除外するため、ペットの所属を使って判定する。
+`Player.Relics` の `Relics.Wuppy` のうち `RelicModel.IsMelted` が偽のものを所有者ごとに数える。
+非溶解のレリックが1個なら `CombatWuppy` の参照も照合し、0個ならペットの所属で判定する。
+溶解したレリックは `CombatState.IterateHookListeners` の対象外で、協力プレイでは各所有者を個別に照合する。
 オスティは従来の行のまま先頭に置く。
 
 | ワッピー行の項目 | 出典と値 |
@@ -990,6 +992,7 @@ encode every reason a relic can be disabled.
 `Relics.Wuppy.SummonPet` は `CombatWuppy` の設定後に `PlayerCmd.AddPet` で登録する。
 
 - 対象ペットの列挙に失敗した場合や、所有者・所属・レリック参照の照合が食い違う場合は `pets: null` と、所有者行の `unavailable_reasons.pets`。
+- ペット列の照合時に同じ所有者の非溶解のレリックが2個以上あれば `pets: null` を出す。`unavailable_reasons.pets` と `warnings` の理由には、WUPPY が同じ所有者に重複していることと非溶解の個数が入る（schema 2.6.1）。
 - 個体の項目だけが読めなければ当該項目が `null` になり、個体行に `unavailable_reasons.<key>` が付く。`power_ids: []` はパワーが無いことを示す。
 - `warnings` は `player.pets`、`player.pets[0].power_ids`、`players[1].pets` など、失敗した欄のパスを含む。
 - ワッピーのレリックを持たず表示対象のペットもいない場合と、戦闘外では `pets` を省く。戦闘外の持ち越し値はレリック行の `counter` と `vars.CurrentHp` / `vars.MaxHp` で読む（`Relics.Wuppy.CurrentHp` / `MaxHp` / `DisplayAmount`）。

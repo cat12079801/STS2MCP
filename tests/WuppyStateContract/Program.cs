@@ -74,6 +74,15 @@ public static partial class McpMod
             remoteRows[0].GetProperty("hp").GetInt32() == 53 && remoteRows[0].GetProperty("power_ids").GetArrayLength() == 0,
             "teammate rows are scoped to the owner, and no powers is a known empty array");
 
+        var duplicateRelic = new WuppyRelic();
+        player.Relics.Insert(0, duplicateRelic);
+        CheckPetsFailure(Snapshot(player), "player", "Duplicate WUPPY relics for the same owner (2 non-melted)");
+        Check(Snapshot(teammate, "players[1]").GetProperty("pets")[0].GetProperty("combat_id").GetUInt32() == 1,
+            "duplicate relics on one owner do not invalidate another owner's pet");
+        duplicateRelic.IsMelted = true;
+        Check(Snapshot(player).GetProperty("pets")[1].GetProperty("combat_id").GetUInt32() == 0,
+            "one non-melted relic and one melted relic use the non-melted relic's pet reference");
+
         ownPets.PetList.Add(teamWuppy);
         CheckPetsFailure(Snapshot(player), "player", "different owner");
         ownPets.PetList.Remove(teamWuppy);
@@ -86,7 +95,10 @@ public static partial class McpMod
         relic.CombatWuppy = null;
         CheckPetsFailure(Snapshot(player), "player", "disagrees");
         relic.IsMelted = true;
-        Check(Snapshot(player).GetProperty("pets").GetArrayLength() == 2, "melted relic uses actual pet membership");
+        var allMeltedRows = Snapshot(player).GetProperty("pets");
+        Check(allMeltedRows.GetArrayLength() == 2 && allMeltedRows[1].GetProperty("combat_id").GetUInt32() == 0,
+            "two melted relics use actual pet membership even without a matching relic reference");
+        player.Relics.Remove(duplicateRelic);
         player.Relics.Remove(relic);
         Check(Snapshot(player).GetProperty("pets").GetArrayLength() == 2, "registered pet can outlive removal of its relic");
         player.Relics.Add(relic);
@@ -138,9 +150,11 @@ public static partial class McpMod
 
     private static void CheckPetsFailure(JsonElement state, string path, string reason)
     {
+        var reportedReason = state.GetProperty("unavailable_reasons").GetProperty("pets").GetString()!;
         Check(state.GetProperty("pets").ValueKind == JsonValueKind.Null &&
-            state.GetProperty("unavailable_reasons").GetProperty("pets").GetString()!.Contains(reason) &&
-            HasWarning(state, $"{path}.pets"), $"{path} reports unavailable pets for {reason}");
+            reportedReason.Contains(reason, StringComparison.Ordinal) &&
+            state.GetProperty("warnings").EnumerateArray().Any(warning => warning.GetString() == $"{path}.pets: {reportedReason}"),
+            $"{path} reports unavailable pets for {reason}, got {reportedReason}");
     }
 
     private static bool HasWarning(JsonElement state, string path) => state.GetProperty("warnings").EnumerateArray()
