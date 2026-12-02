@@ -15,16 +15,33 @@ namespace STS2_MCP;
 public static partial class McpMod
 {
     // Recheck the guard and the iterator bodies together when adding a game assembly.
-    private const string AuditedJackObservationAssembly = "ae309f852fb69204a59c04b7b5af63acc839829c65c1349777621ce616e65310";
+    private const string AuditedCardObservationAssembly = "ae309f852fb69204a59c04b7b5af63acc839829c65c1349777621ce616e65310";
 
-    private static void AttachJackObservationContext(Dictionary<string, object?> state, Player player, string? screen)
+    private sealed record CardObservationListeners(
+        CombatAttempt Attempt,
+        List<AbstractModel> CombatModels,
+        Dictionary<string, object?> Combat,
+        Dictionary<string, object?> Run);
+
+    private static void AttachCardObservationContexts(Dictionary<string, object?> state, Player player, string? screen)
     {
         if (screen is not ("monster" or "elite" or "boss") || player.PlayerCombatState?.Hand is not { } hand)
             return;
         var jacks = hand.Cards.OfType<JackOfAllTrades>()
             .Where(card => card.IsUpgraded && card.UpgradePreviewType == CardUpgradePreviewType.None).ToArray();
-        if (jacks.Length == 0) return;
+        var abundances = hand.Cards.OfType<Abundance>()
+            .Where(card => card.IsMutable && card.IsUpgraded && card.UpgradePreviewType == CardUpgradePreviewType.None).ToArray();
 
+        CardObservationListeners? listeners = null;
+        if (jacks.Length != 0)
+            AttachCardObservationContext(state, JackObservationContextKey, player, hand, screen, jacks, ref listeners);
+        if (abundances.Length != 0)
+            AttachCardObservationContext(state, AbundanceObservationContextKey, player, hand, screen, abundances, ref listeners);
+    }
+
+    private static void AttachCardObservationContext(Dictionary<string, object?> state, string key, Player player,
+        CardPile hand, string screen, IReadOnlyList<CardModel> parents, ref CardObservationListeners? listeners)
+    {
         var context = new Dictionary<string, object?>
         {
             ["version"] = 1,
@@ -37,6 +54,12 @@ public static partial class McpMod
             ["combat"] = null,
             ["run"] = null
         };
+        if (parents is Abundance[])
+        {
+            context["parent_costs"] = null;
+            context["normal_selection_path"] = null;
+        }
+
         string readFailure = "settled_input_read_failed";
         try
         {
@@ -49,8 +72,8 @@ public static partial class McpMod
             context["attempt_id"] = attempt?.Id;
             string hash = GenerationAssemblySha256.Value;
             context["game_assembly_sha256"] = hash;
-            if (hash != AuditedJackObservationAssembly)
-                throw new JackObservationUnavailable("unaudited_game_assembly");
+            if (hash != AuditedCardObservationAssembly)
+                throw new CardObservationUnavailable("unaudited_game_assembly");
 
             // Same order as AttachChoicePotionContext. Without a living primary enemy,
             // CombatManager.IsCombatEnding can invoke Hook.ShouldStopCombatFromEnding.
@@ -58,20 +81,21 @@ public static partial class McpMod
             // Creature.IsSecondaryEnemy invokes the virtual PowerModel.OwnerIsSecondaryEnemy getter.
             if (combat.Enemies.Where(enemy => enemy is { IsAlive: true }).SelectMany(enemy => enemy.Powers)
                 .Any(power => power.GetType().Assembly != typeof(AbstractModel).Assembly))
-                throw new JackObservationUnavailable("external_listener_model");
+                throw new CardObservationUnavailable("external_listener_model");
             if (!combat.Enemies.Any(enemy => enemy is { IsAlive: true, IsPrimaryEnemy: true }))
-                throw new JackObservationUnavailable("no_living_primary_enemy");
+                throw new CardObservationUnavailable("no_living_primary_enemy");
             bool shouldSkip = CombatManager.Instance.ShouldSkipCombatEffect;
             if (shouldSkip) return;
             context["should_skip_combat_effect"] = shouldSkip;
-            if (attempt == null) throw new JackObservationUnavailable("combat_attempt_unavailable");
+            if (attempt == null || (listeners != null && !attempt.Matches(listeners.Attempt)))
+                throw new CardObservationUnavailable("combat_attempt_unavailable");
 
             readFailure = "owner_read_failed";
             if (player.RunState is not RunState run || !ReferenceEquals(combat.RunState, run)
                 || !ReferenceEquals(player.Creature.Player, player) || !player.IsActiveForHooks
-                || jacks.Any(card => !ReferenceEquals(card.Owner, player) || card.HasBeenRemovedFromState
+                || parents.Any(card => !ReferenceEquals(card.Owner, player) || card.HasBeenRemovedFromState
                     || !ReferenceEquals(card.Pile, hand)))
-                throw new JackObservationUnavailable("owner_or_hand_mismatch");
+                throw new CardObservationUnavailable("owner_or_hand_mismatch");
 
             var runPlayers = run.Players.ToDictionary(p => p.NetId);
             var combatPlayers = combat.Players;
@@ -80,31 +104,43 @@ public static partial class McpMod
                 || !runPlayers.TryGetValue(player.NetId, out var owner) || !ReferenceEquals(owner, player)
                 || combatPlayers.Any(p => !runPlayers.TryGetValue(p.NetId, out var member)
                     || !ReferenceEquals(member, p) || !ReferenceEquals(p.Creature.CombatState, combat)))
-                throw new JackObservationUnavailable("run_or_combat_players_mismatch");
+                throw new CardObservationUnavailable("run_or_combat_players_mismatch");
 
             readFailure = "mod_subscriber_read_failed";
             int runSubscribers = CountModHookSubscribers("_runHookSubscribers");
             int combatSubscribers = CountModHookSubscribers("_combatHookSubscribers");
             if (runSubscribers > 0 || combatSubscribers > 0)
-                throw new JackObservationUnavailable("external_hook_subscribers");
+                throw new CardObservationUnavailable("external_hook_subscribers");
 
-            readFailure = "combat_listener_read_failed";
-            var combatModels = combat.IterateHookListeners().ToList();
-            var combatScope = BuildJackListenerScope(combatModels);
-            readFailure = "run_listener_read_failed";
-            var runModels = run.IterateHookListeners(combat).ToList();
-            // RunState.IterateHookListeners(combat) appends the complete combat list.
-            if (runModels.Count < combatModels.Count
-                || !runModels.Skip(runModels.Count - combatModels.Count)
-                    .SequenceEqual(combatModels, ReferenceEqualityComparer.Instance))
-                throw new JackObservationUnavailable("run_combat_listeners_mismatch");
-            var runScope = BuildJackListenerScope(runModels);
+            if (listeners == null)
+            {
+                readFailure = "combat_listener_read_failed";
+                var combatModels = combat.IterateHookListeners().ToList();
+                var combatScope = BuildJackListenerScope(combatModels);
+                readFailure = "run_listener_read_failed";
+                var runModels = run.IterateHookListeners(combat).ToList();
+                // RunState.IterateHookListeners(combat) appends the complete combat list.
+                if (runModels.Count < combatModels.Count
+                    || !runModels.Skip(runModels.Count - combatModels.Count)
+                        .SequenceEqual(combatModels, ReferenceEqualityComparer.Instance))
+                    throw new CardObservationUnavailable("run_combat_listeners_mismatch");
+                listeners = new CardObservationListeners(attempt, combatModels, combatScope, BuildJackListenerScope(runModels));
+            }
 
-            context["combat"] = combatScope;
-            context["run"] = runScope;
+            if (parents is Abundance[] abundances)
+            {
+                readFailure = "parent_cost_read_failed";
+                var costs = ReadAbundanceParentCosts(abundances, hand, combat, listeners.CombatModels);
+                readFailure = "selection_path_read_failed";
+                bool normalSelectionPath = ReadAbundanceNormalSelectionPath(player);
+                context["parent_costs"] = costs;
+                context["normal_selection_path"] = normalSelectionPath;
+            }
+            context["combat"] = listeners.Combat;
+            context["run"] = listeners.Run;
             context["known"] = true;
         }
-        catch (JackObservationUnavailable ex)
+        catch (CardObservationUnavailable ex)
         {
             context["unavailable_reasons"] = new[] { ex.Message };
         }
@@ -112,12 +148,12 @@ public static partial class McpMod
         {
             context["unavailable_reasons"] = new[] { readFailure };
             // Engine exception messages can contain individual models or their positions.
-            Warn("player." + JackObservationContextKey, readFailure + ": " + ex.GetType().Name);
+            Warn("player." + key, readFailure + ": " + ex.GetType().Name);
         }
-        state[JackObservationContextKey] = context;
+        state[key] = context;
     }
 
-    private sealed class JackObservationUnavailable(string reason) : Exception(reason);
+    private sealed class CardObservationUnavailable(string reason) : Exception(reason);
 
     private static Dictionary<string, object?> BuildJackListenerScope(IReadOnlyList<AbstractModel> listeners)
     {
@@ -125,7 +161,7 @@ public static partial class McpMod
         {
             var (type, id) = group.Key;
             if (type.Assembly != typeof(AbstractModel).Assembly)
-                throw new JackObservationUnavailable("external_listener_model");
+                throw new CardObservationUnavailable("external_listener_model");
             string category = group.First() switch
             {
                 PowerModel => "power",
@@ -140,11 +176,11 @@ public static partial class McpMod
                 BadgeModel => "badge",
                 RunModel => "run_model",
                 DominionModel => "dominion",
-                _ => throw new JackObservationUnavailable("unclassified_listener_model")
+                _ => throw new CardObservationUnavailable("unclassified_listener_model")
             };
             if (type.FullName is not { } concreteType || id is null || id == ModelId.none
                 || string.IsNullOrWhiteSpace(id.Entry) || id != ModelDb.GetId(type))
-                throw new JackObservationUnavailable("listener_identity_mismatch");
+                throw new CardObservationUnavailable("listener_identity_mismatch");
             return (Category: category, Id: id.Entry, ConcreteType: concreteType, Count: group.Count());
         }).OrderBy(row => row.Category, StringComparer.Ordinal)
             .ThenBy(row => row.Id, StringComparer.Ordinal)

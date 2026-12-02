@@ -127,7 +127,9 @@ public static partial class McpMod
     private const string AncientDeckEnchantmentIdKey = "enchantment_id";
     // CardModel._lastStarsSpent（戦闘の手札・4 パイルの星 X 札の star_cost_state.last_stars_spent。CardModel.SpendStars と CardCmd.AutoPlay が保存した LastStarsSpent を読む。公開された個体の支払い・自動プレイ時の星から確定できる）
     private const string StarXLastStarsSpentKey = "last_stars_spent";
-    // CombatState.RunModels（ランに適用中のモデル。CombatState.IterateHookListeners と RunState.IterateHookListeners(combat) が列挙した型・ID・数を、安定入力で何でも屋+ が手札にあるとき player.jack_observation_context に出す。モード固有の効果そのものの監査は対象外。）
+    // CombatState.BadgeModels（参加バッジ。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。）
+    private const string AbundanceObservationContextKey = "abundance_observation_context";
+    // CombatState.RunModels（ランに適用中のモデル。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。）
     private const string JackObservationContextKey = "jack_observation_context";
     // Creature.IsAttacking（攻撃の進行は画面で見える。解決中に開いた選択でも読めるよう、ICombatState.Creatures に残る全個体に getter の実値を battle.creature_activity[].is_attacking として出す）
     private const string CreatureIsAttackingKey = "is_attacking";

@@ -278,23 +278,28 @@
   "effect": "AfterDowngraded"
  },
  "CombatState.BadgeModels": {
-  "class": "exposed",
-  "note": "参加バッジ。CombatState.IterateHookListeners と RunState.IterateHookListeners(combat) が列挙した型・ID・数を、安定入力で何でも屋+ が手札にあるとき player.jack_observation_context に出す。モード固有の効果そのものの監査は対象外。",
-  "json_key": "jack_observation_context"
+  "class": "public",
+  "note": "参加バッジ。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。",
+  "json_key": "abundance_observation_context",
+  "effect": "CombatState.IterateHookListeners・RunState.IterateHookListeners(combat)",
+  "reader_key": "AbundanceObservationContextKey",
+  "type_full": "MegaCrit.Sts2.Core.Combat.CombatState",
+  "cs_type": "IReadOnlyList<BadgeModel>",
+  "kind": "getonly_auto_property"
  },
  "CombatState.Dominion": {
   "class": "exposed",
-  "note": "適用中の支配。CombatState.IterateHookListeners と RunState.IterateHookListeners(combat) が列挙した型・ID・数を、安定入力で何でも屋+ が手札にあるとき player.jack_observation_context に出す。モード固有の効果そのものの監査は対象外。",
-  "json_key": "jack_observation_context"
+  "note": "適用中の支配。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。",
+  "json_key": "abundance_observation_context / jack_observation_context"
  },
  "CombatState.Modifiers": {
   "class": "exposed",
-  "note": "適用中の修飾子。CombatState.IterateHookListeners と RunState.IterateHookListeners(combat) が列挙した型・ID・数を、安定入力で何でも屋+ が手札にあるとき player.jack_observation_context に出す。モード固有の効果そのものの監査は対象外。",
-  "json_key": "jack_observation_context"
+  "note": "適用中の修飾子。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。",
+  "json_key": "abundance_observation_context / jack_observation_context"
  },
  "CombatState.RunModels": {
   "class": "public",
-  "note": "ランに適用中のモデル。CombatState.IterateHookListeners と RunState.IterateHookListeners(combat) が列挙した型・ID・数を、安定入力で何でも屋+ が手札にあるとき player.jack_observation_context に出す。モード固有の効果そのものの監査は対象外。",
+  "note": "ランに適用中のモデル。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+ または何でも屋+ が手札にあるとき、それぞれの observation_context に出す。",
   "json_key": "jack_observation_context",
   "effect": "CombatState.IterateHookListeners・RunState.IterateHookListeners(combat)",
   "reader_key": "JackObservationContextKey",

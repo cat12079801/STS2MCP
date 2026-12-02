@@ -88,7 +88,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.4.0",       // Contract version (semver) — see below
+  "schema": "2.5.0",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -116,13 +116,14 @@ the canonical statement of the rules; the other documents point here.
 - **PATCH** — a fix that does not change the contract: a value that was wrong per the documented meaning becomes right,
   or a docs / formatting fix.
 
-Partial contracts that carry their own version — `generation_pool.filter_version`, `choice_potion_context.version`, `jack_observation_context.version`, each value of
+Partial contracts that carry their own version — `generation_pool.filter_version`, `choice_potion_context.version`,
+`jack_observation_context.version`, `abundance_observation_context.version`, each value of
 `scenario_capabilities`, and the recorder's `sts2-mod-record/N` — are judged by that version, not by `schema`. A change
 to one of them still moves `schema` by the ordinary rules for what changed: adding fields or a new capability is MINOR,
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.4.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.5.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -207,6 +208,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   [連続する強化結果](#連続する強化結果upgrade_preview_followupsschema-230)を `upgrade_preview_followups` として出す（`cat12079801/sts2#1528`）。
 - **2.4.0** — 戦闘中、非溶融のあったか手袋を持つ本人の [パワー受取可否](#本人にパワーを付けられるかplayercan_receive_powersschema-240)を出す。
   あったか手袋の直接の手札選択も [連続する強化結果](#連続する強化結果upgrade_preview_followupsschema-230) の対象に加える（`cat12079801/sts2#1529`）。
+- **2.5.0** — 安定した戦闘入力で [豊穣+ の使用前の観測](#豊穣-の使用前の観測schema-250)を
+  `player.abundance_observation_context` として出す（`cat12079801/sts2#1553`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -518,6 +521,49 @@ Markdown は `Colorless generation pool: N cards` または unknown と理由の
 | `*_read_failed` | 読取中の例外。列挙は `combat_listener_read_failed` / `run_listener_read_failed` で区別する |
 
 ゲームの通知・生成・抽選を実行せず、個体順・位置・UID・山札順・将来の生成結果は公開しない。
+
+#### 豊穣+ の使用前の観測（schema 2.5.0）
+
+`player.abundance_observation_context` は `monster` / `elite` / `boss` の安定したプレイヤー入力で、
+実手札に強化済みの `Abundance` 個体があるときに出る。未強化札、プレビュー、手札外の札は対象外。
+本人のプレイ段階、行動キュー、実行中の行動、手札の操作・選択、オーバーレイを何でも屋+ と同じガードで確認する。
+入力待ちの条件を満たさないときや、`CombatManager.ShouldSkipCombatEffect` が true のときはキーを省略する。
+安定入力の判定やその後の照合・読取に失敗した場合は、理由付きの未観測を返す。
+
+| キー | 値 |
+|---|---|
+| `version` | `1` |
+| `known` / `unavailable_reasons` | 全項目を読めたときは `true` と空配列。読取・照合に失敗したときは `false` と理由コードの配列 |
+| `owner_player_id` | `player.player_id` と同じ所有者の NetId 文字列 |
+| `attempt_id` | 同じ戦闘の `battle.attempt_identity.attempt_id`。取得できなければ null |
+| `game_assembly_sha256` | ゲーム DLL の SHA-256。取得できなければ null |
+| `should_skip_combat_effect` | `false`、または未読なら null。生存中の主敵を確かめてから読む |
+| `combat` / `run` | 何でも屋+ と同じ `{listener_count, models}`。各行は `{category, id, concrete_type, count}` |
+| `parent_costs` | 実手札の UID をキーにした `{energy_to_spend, stars_to_spend}` の辞書。各費用は非負整数 |
+| `normal_selection_path` | 通常のローカル選択経路なら `true`、迂回する条件が確認できたときは `false` |
+
+`CombatState.IterateHookListeners()` が返す戦闘の列には、適用中の修飾子、バッジ、ランモデル、支配も含まれる。
+`RunState.IterateHookListeners(combat)` が返すランの列には、戦闘側の全個体と恒久デッキの札・エンチャントが入る。
+集計から個体の列挙順、恒久デッキ内の位置、山札順は分からない。`ModHelper._combatHookSubscribers` /
+`_runHookSubscribers` から外部購読数を検査してから列を読む。列にゲーム DLL 外の型があれば未観測になる。
+
+`parent_costs` は手札行の UID が付いた同一参照について、`CardEnergyCost.GetAmountToSpend()` と
+`CardModel.GetStarCostWithModifiers()` を読む。星支払いは 0 未満を 0 に丸める。
+エナジーの通常段・Late 段と星の補正は、ゲーム DLL と各実効実装を照合してから読む。
+値は超過エナジーの星払いへの換算前で、初版の先行判定に使えるのは非 X で両方 0 の場合に限る。
+使用や支払いの可否と通知の影響は、費用とは別に確認が要る。
+
+`normal_selection_path` は `LocalContext.IsMe(player)` が true、`RunManager.Instance.NetService.Type` が
+Singleplayer / Host / Client のいずれかで、`CardSelectorStack.GetSelector(player)` と
+`LocalSelector` がともに null、かつ `TestRngInjector._combatCardGenerationOverride` が null のときに true になる。
+override は有無だけを読み、内容・seed は公開しない。実際に開いた画面と提示札は使用後の `card_select` で確認する。
+
+`known=false` では `combat`、`run`、`parent_costs`、`normal_selection_path` がすべて null になり、
+部分的に読めた集計や費用は返さない。何でも屋+ と共通の理由コードに加え、
+`parent_uid_unavailable`（同一個体に登録済みの UID がない、または重複）、
+`x_cost_unsupported`（X 費用）、`unaudited_cost_modifier`（未監査の費用補正）、
+`parent_cost_read_failed`、`selection_path_read_failed`（各読取中の例外）がある。
+読取時に支払い、再演の計算や通知、札の作成・強化・選択・抽選は行わない。
 出典は `sts2-ae309f85` の上記列挙と `CombatManager.ShouldSkipCombatEffect / IsCombatEnding`、
 `AbstractModel.Id / ModelDb.GetId`、`JackOfAllTrades.OnPlay`、`CardPileCmd.AddGeneratedCardsToCombat / Add`。
 

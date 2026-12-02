@@ -29,7 +29,7 @@ static class JackObservationChecks
         ally.ResetCombatState();
         var hand = player.PlayerCombatState!.Hand;
         var draw = player.PlayerCombatState.DrawPile;
-        var attach = mod.GetMethod("AttachJackObservationContext", PrivateStatic)!;
+        var attach = mod.GetMethod("AttachCardObservationContexts", PrivateStatic)!;
         var scope = mod.GetMethod("BuildJackListenerScope", PrivateStatic)!;
         var manager = CombatManager.Instance;
         var turnField = typeof(CombatManager).GetField("_turnState", PrivateInstance)!;
@@ -168,6 +168,8 @@ static class JackObservationChecks
                 check(!externalPower.PrimaryGuardRead, "the primary-enemy guard does not call an external power getter");
             }
             finally { enemy.RemovePowerInternal(externalPower); }
+
+            AbundanceObservationChecks.Run(mod, check, player, ally, combat, settled => _settled = settled);
 
             combat.RemoveCreature(enemy);
             _endingHookCalls = 0;

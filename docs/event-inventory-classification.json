@@ -2214,8 +2214,8 @@
     "McpMod.JackObservationContext.cs: var combatModels = combat.IterateHookListeners().ToList();",
     "McpMod.JackObservationContext.cs: var runModels = run.IterateHookListeners(combat).ToList();"
    ],
-   "proposed_key": "<screen>.choice_source.hook.remaining_listeners / player.jack_observation_context.{combat,run}",
-   "reason": "選択画面と安定した三択瓶の飲用前には通知先の順を出し、山札の位置を隠す。何でも屋+ の使用前は CombatState.IterateHookListeners と RunState.IterateHookListeners(combat) の型・ID ごとの件数を出す。run 側は有効な Deck の札・エンチャントと戦闘側の全モデルを含む。"
+   "proposed_key": "<screen>.choice_source.hook.remaining_listeners / player.jack_observation_context.{combat,run} / player.abundance_observation_context.{combat,run}",
+   "reason": "選択画面と安定した三択瓶の飲用前には通知先の順を出し、山札の位置を隠す。何でも屋+ と豊穣+ の使用前は CombatState.IterateHookListeners と RunState.IterateHookListeners(combat) の型・ID ごとの件数を出す。run 側は有効な Deck の札・エンチャントと戦闘側の全モデルを含む。"
   },
   "manual:EntropyPower.selection_stage": {
    "class": "exposed",

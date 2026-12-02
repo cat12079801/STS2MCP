@@ -5,6 +5,9 @@ using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Badges;
+using MegaCrit.Sts2.Core.Models.Dread.Dominions;
+using MegaCrit.Sts2.Core.Models.Modifiers;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Monsters;
@@ -69,6 +72,8 @@ static class EntropicBrewChecks
             typeof(DefendIronclad), typeof(Sharp), typeof(Nibbit), typeof(StrikeIronclad), typeof(BodySlam),
             typeof(HardToKillPower), typeof(SlipperyPower), typeof(HardenedShellPower), typeof(TheBoot),
             typeof(Bully), typeof(IntangiblePower), typeof(VulnerablePower), typeof(Osty),
+            typeof(Abundance), typeof(BorrowedTimePower), typeof(FreeSkillPower), typeof(VeilpiercerPower),
+            typeof(Flight), typeof(DebufferModel), typeof(MultiplayerScalingModel), typeof(KinDominion),
             typeof(MegaCrit.Sts2.Core.Models.Monsters.Wuppy) }).ToArray());
         typeof(ModelDb).GetField("_allPotionPools", PrivateStatic)!.SetValue(null,
             new PotionPoolModel[] { ModelDb.PotionPool<IroncladPotionPool>(), ModelDb.PotionPool<SharedPotionPool>() });
