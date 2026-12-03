@@ -108,8 +108,9 @@ public static partial class McpMod
     /// 2.6.0: pre-play Discovery observations and optional choose action identity guard (sts2#1559).
     /// 2.6.1: explicit diagnostic for duplicate non-melted Wuppy relics on the same owner (sts2#1396).
     /// 2.7.0: read and write the auto-combat overlay (sts2#1583).
+    /// 2.7.1: stabilize and enlarge the auto-combat overlay in crowded fights (sts2#1597).
     /// </summary>
-    public const string StateSchema = "2.7.0";
+    public const string StateSchema = "2.7.1";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

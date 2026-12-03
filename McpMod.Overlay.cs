@@ -110,6 +110,7 @@ public static partial class McpMod
         OverlayDisplay? display = null;
         if (state != null && _combatOverlayEnabled && run != null && run.CombatRoom is { } room
             && !run.GlobalUi.CapstoneContainer.InUse && !IsMapScreenOpenOrVisible()
+            && GetOpenModalNode() == null
             && NOverlayStack.Instance?.Peek() == null && NPlayerHand.Instance?.IsInCardSelection != true)
         {
             _overlayPanel ??= new CombatOverlayPanel(run);
@@ -122,11 +123,7 @@ public static partial class McpMod
 
     private sealed class CombatOverlayPanel
     {
-        private const float Padding = 7;
-        private const float RowHeight = 19;
-        private const float HeadingHeight = 22;
         private const float Gap = 4;
-        private const float FallbackWidth = 159;
         private const float FallbackRight = 11;
         private const float FallbackTop = 96;
         private static readonly Color BodyColor = new("#eeeeee");
@@ -143,6 +140,8 @@ public static partial class McpMod
         private OverlayState? _state;
         private OverlayTiming _timing;
         private OverlayDisplay? _display;
+        private (NCombatRoom Room, OverlayBounds Area, float ButtonBottom, OverlayRows Rows)? _placementInputs;
+        private OverlayPlacement _placement;
 
         internal NRun Run { get; }
 
@@ -176,13 +175,13 @@ public static partial class McpMod
             // Use the game's Japanese fonts even when the game is set to another locale.
             var regular = ResourceLoader.Load<Font>("res://themes/fonts/jpn/noto_sans_cjkjp_regular_shared.tres");
             var bold = ResourceLoader.Load<Font>("res://themes/fonts/jpn/noto_sans_cjkjp_bold_shared.tres");
-            _heading = AddLabel(bold, 14);
-            _title = AddLabel(regular, 13);
+            _heading = AddLabel(bold, 20);
+            _title = AddLabel(regular, 18);
             _title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             _title.MaxLinesVisible = 2;
             for (int row = 0; row < _steps.Length; row++)
-                _steps[row] = AddLabel(regular, 13);
-            _omittedSteps = AddLabel(regular, 13);
+                _steps[row] = AddLabel(regular, 18);
+            _omittedSteps = AddLabel(regular, 18);
             _layer.AddChild(_panel);
             run.AddChild(_layer);
         }
@@ -204,20 +203,28 @@ public static partial class McpMod
             return label;
         }
 
-        internal OverlayDisplay? Update(OverlayState state, NCombatRoom room, double now)
+        internal OverlayDisplay Update(OverlayState state, NCombatRoom room, double now)
         {
             var timing = OverlayContract.GetTiming(state, now);
-            if (!ReferenceEquals(_state, state) || _timing != timing)
+            bool textChanged = !ReferenceEquals(_state, state) || _timing != timing;
+            if (textChanged)
             {
                 _state = state;
                 _timing = timing;
                 _display = OverlayContract.Describe(state, timing);
-                SetText(_display);
             }
-            return Place(room, _display!) ? _display : null;
+            var display = _display!;
+            var rows = OverlayRows.FromDisplay(display);
+            bool placementChanged = Place(room, rows);
+            if (textChanged || placementChanged)
+                SetText(display, _placement);
+            if (placementChanged)
+                PlaceRows(rows.TitleRows);
+            _panel.Show();
+            return display;
         }
 
-        private void SetText(OverlayDisplay display)
+        private void SetText(OverlayDisplay display, OverlayPlacement placement)
         {
             var accent = display.Phase switch
             {
@@ -231,11 +238,14 @@ public static partial class McpMod
             SetLabel(_title, display.Title, BodyColor);
             for (int row = 0; row < _steps.Length; row++)
             {
-                var step = row < display.Steps.Count ? display.Steps[row] : null;
+                var step = row < placement.VisibleSteps ? display.Steps[placement.FirstStep + row] : null;
                 string? text = step?.Style == "current" ? $"▶ {step.Text}" : step?.Text;
                 SetLabel(_steps[row], text, step?.Style is "completed" or "dimmed" ? DimmedColor : BodyColor);
             }
-            SetLabel(_omittedSteps, display.OmittedSteps, DimmedColor);
+            string? omitted = placement.OmittedSteps > 0
+                ? FormattableString.Invariant($"…ほか {placement.OmittedSteps} 手")
+                : null;
+            SetLabel(_omittedSteps, omitted, DimmedColor);
         }
 
         private static void SetLabel(Label label, string? text, Color color)
@@ -245,48 +255,45 @@ public static partial class McpMod
             label.Visible = text != null;
         }
 
-        private static Rect2 ViewportRect(Control control) =>
-            control.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, control.Size);
+        private static OverlayBounds Bounds(Rect2 rect) => new(rect.Position.X, rect.Position.Y, rect.End.X, rect.End.Y);
 
-        private bool Place(NCombatRoom room, OverlayDisplay display)
+        private static OverlayBounds ViewportBounds(Control control) =>
+            Bounds(control.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, control.Size));
+
+        private bool Place(NCombatRoom room, OverlayRows rows)
         {
-            var viewport = _panel.GetViewportRect();
-            float right = viewport.End.X - FallbackRight;
-            float width = FallbackWidth;
-            float top = viewport.Position.Y + FallbackTop;
-            Rect2? releaseLine = null;
+            var viewport = Bounds(_panel.GetViewportRect());
+            float? debugRight = null;
             float? debugBottom = null;
-            for (int i = 0; i < _debugLabels.Length; i++)
+            foreach (var label in _debugLabels)
             {
-                if (_debugLabels[i] is not { } label || !IsNodeVisible(label))
+                if (!IsNodeVisible(label))
                     continue;
-                var rect = ViewportRect(label);
-                if (rect.HasArea())
-                {
-                    // ReleaseInfo is first. If hidden, use the first visible debug line.
-                    releaseLine ??= rect;
-                    debugBottom = Math.Max(debugBottom ?? rect.End.Y, rect.End.Y);
-                }
+                var bounds = ViewportBounds(label!);
+                if (!bounds.HasArea)
+                    continue;
+                // ReleaseInfo is first. If hidden, align to the first visible debug line.
+                debugRight ??= bounds.Right;
+                debugBottom = Math.Max(debugBottom ?? bounds.Bottom, bounds.Bottom);
             }
-            if (releaseLine is { } line)
-            {
-                right = Math.Min(viewport.End.X, line.End.X);
-                width = line.Size.X;
-                top = debugBottom!.Value + Gap;
-            }
-            width = Math.Min(width, right - viewport.Position.X);
+            var area = OverlayLayout.PanelArea(viewport, debugRight ?? viewport.Right - FallbackRight,
+                debugBottom is { } bottom ? bottom + Gap : viewport.Top + FallbackTop);
 
             NTopBar topBar = Run.GlobalUi.TopBar;
-            top = BelowButton(topBar.Map, right, width, top);
-            top = BelowButton(topBar.Deck, right, width, top);
-            top = BelowButton(topBar.Pause, right, width, top);
-            float bottom = viewport.End.Y;
+            area = BelowButton(area, topBar.Map);
+            area = BelowButton(area, topBar.Deck);
+            area = BelowButton(area, topBar.Pause);
+            float buttonBottom = area.Bottom;
             if (room.Ui.EndTurnButton is { } endTurn && IsNodeVisible(endTurn))
-            {
-                var rect = ViewportRect(endTurn);
-                if (rect.Position.X < right && rect.End.X > right - width)
-                    bottom = Math.Min(bottom, rect.Position.Y - Gap);
-            }
+                buttonBottom = OverlayLayout.Above(area, ViewportBounds(endTurn), buttonBottom);
+
+            // Timer ticks and same-shape updates only change the text. Sample intent bounds when fitting again.
+            var inputs = (room, area, buttonBottom, rows);
+            if (_placementInputs == inputs)
+                return false;
+            _placementInputs = inputs;
+
+            float intentBottom = area.Bottom;
             foreach (var creature in room.CreatureNodes)
             {
                 if (!creature.Entity.IsEnemy || !IsNodeVisible(creature.IntentContainer))
@@ -295,49 +302,48 @@ public static partial class McpMod
                 {
                     if (child is not NIntent intent || !IsNodeVisible(intent))
                         continue;
-                    float intentTop = ViewportRect(intent).Position.Y;
-                    if (intent.GetNodeOrNull<Sprite2D>("%Intent") is { } sprite && sprite.Texture != null)
-                        intentTop = Math.Min(intentTop, (sprite.GetGlobalTransformWithCanvas() * sprite.GetRect()).Position.Y);
-                    bottom = Math.Min(bottom, intentTop - Gap);
+                    var local = OverlayLayout.IntentBounds(intent.Size.X, intent.Size.Y);
+                    var rect = new Rect2(local.Left, local.Top, local.Right - local.Left, local.Bottom - local.Top);
+                    var stableBounds = Bounds(intent.GetGlobalTransformWithCanvas() * rect);
+                    intentBottom = OverlayLayout.Above(area, stableBounds, intentBottom);
                 }
             }
-            if (width <= 2 * Padding || bottom <= top)
-                return false;
 
-            float y = Padding;
-            PlaceRow(_heading, width, HeadingHeight, ref y);
-            PlaceRow(_title, width, display.Phase == "waiting" ? 2 * RowHeight : RowHeight, ref y);
-            foreach (var step in _steps)
-                PlaceRow(step, width, RowHeight, ref y);
-            PlaceRow(_omittedSteps, width, RowHeight, ref y);
-
-            float height = y + Padding;
-            float scale = Math.Min(1, (bottom - top) / height);
-            _panel.Size = new Vector2(width, height);
-            _panel.Scale = new Vector2(scale, scale);
-            _panel.Position = new Vector2(right - width * scale, top);
-            _panel.Show();
+            _placement = OverlayLayout.Fit(area, buttonBottom, intentBottom, rows);
+            _panel.Size = new Vector2(_placement.Width, _placement.Height);
+            _panel.Scale = new Vector2(_placement.Scale, _placement.Scale);
+            _panel.Position = new Vector2(_placement.Left, _placement.Top);
             return true;
         }
 
-        private static float BelowButton(Control button, float right, float width, float top)
+        private static OverlayBounds BelowButton(OverlayBounds area, Control button) =>
+            IsNodeVisible(button) ? OverlayLayout.Below(area, ViewportBounds(button)) : area;
+
+        private void PlaceRows(int titleRows)
         {
-            if (!IsNodeVisible(button))
-                return top;
-            var rect = ViewportRect(button);
-            return rect.Position.X < right && rect.End.X > right - width ? Math.Max(top, rect.End.Y + Gap) : top;
+            float width = Math.Max(0, _placement.Width - 2 * OverlayLayout.Padding);
+            float y = OverlayLayout.Padding;
+            PlaceRow(_heading, width, OverlayLayout.HeadingHeight, ref y);
+            PlaceRow(_title, width, titleRows * OverlayLayout.RowHeight, ref y);
+            foreach (var step in _steps)
+                PlaceRow(step, width, OverlayLayout.RowHeight, ref y);
+            PlaceRow(_omittedSteps, width, OverlayLayout.RowHeight, ref y);
         }
 
         private static void PlaceRow(Label label, float width, float height, ref float y)
         {
             if (!label.Visible)
                 return;
-            label.Position = new Vector2(Padding, y);
-            label.Size = new Vector2(width - 2 * Padding, height);
+            label.Position = new Vector2(OverlayLayout.Padding, y);
+            label.Size = new Vector2(width, height);
             y += height;
         }
 
-        internal void Hide() => _panel.Hide();
+        internal void Hide()
+        {
+            _placementInputs = null;
+            _panel.Hide();
+        }
 
         internal void Remove()
         {

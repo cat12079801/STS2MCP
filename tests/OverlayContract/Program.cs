@@ -130,4 +130,6 @@ Check(display.Heading == "判断待ち 0 秒" && display.Title == "端末で入�
     "同じ phase でも phase_id が変われば省略時の 0 秒から数え直す");
 Check(OverlayContract.Apply(state, Parse(clearJson), 302) == null, "clear で計時と内容を消す");
 
+OverlayLayoutChecks.Run(Check);
+
 Console.WriteLine($"OverlayContract: {checks} checks passed");

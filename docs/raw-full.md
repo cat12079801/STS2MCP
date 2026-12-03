@@ -93,7 +93,7 @@ HTTP 400 と既存の JSON エラー形式を返し、表示内容と受信時�
 
 成功時は HTTP 200 と `{"status":"ok"}` を返す。受理した内容を主スレッドの次のフレームで反映する。
 戦闘の外で受け取った内容は破棄し、戦闘が終わるとその戦闘の内容を破棄する。パネルの表示対象は進行中の
-`monster`・`elite`・`boss` の戦闘画面。マップ、メニュー、カード選択などの画面を開いている間は非表示になる。
+`monster`・`elite`・`boss` の戦闘画面。マップ、メニュー、カード選択、確認ポップアップなどの画面を開いている間は非表示になる。
 
 表示秒数は、受信した `elapsed_s` に受信後の経過時間を足して小数点以下を切り捨てる。
 同じ `phase_id` で受信した値が現在の計時より小さい場合は現在の計時を引き継ぎ、ID が変わると新しい値から数える。
@@ -101,7 +101,8 @@ HTTP 400 と既存の JSON エラー形式を返し、表示内容と受信時�
 計時には単調時計を使い、送り手の更新がなくても表示は毎秒進む。
 
 右上の版・シード・MODDED の表示の実際の矩形の下にパネルを配置し、表示中のラベルがなければ右上の固定位置を使う。
-ウィンドウの大きさと敵のインテントの位置に合わせて収める。文字は平文で描画し、マウスやキーの入力はゲームに渡る。
+横幅は画面幅に比例し、1080p 相当で約 280 px。横に重なる敵のインテントの固定範囲を避け、縮尺は 0.85 を下限とする。
+文字は平文で描画し、マウスやキーの入力はゲームに渡る。
 一般設定の `Auto-Combat Overlay` は既定オンで、切り替えを保存する。
 
 | 状態 | 枠と見出し | 内容 |
@@ -112,7 +113,8 @@ HTTP 400 と既存の JSON エラー形式を返し、表示内容と受信時�
 | `stale` | 灰、`応答なし 8 秒` | 最後に表示対象だった手順を薄く出す。 |
 
 手順が 4 件を超える場合は先頭 4 件を表示する。実行中の手がそこに収まらなければ、その手までの連続する 4 件を表示する。
-枠の外にある件数を末尾の `…ほか N 手` で示す。収まらない長い行は画面で省略記号を付ける。
+枠の外にある件数を末尾の `…ほか N 手` で示す。画面の縦の空きが狭いときは実行中の手を残して表示行を減らし、
+省いた数を足す。見出しと省略行の高さも確保できないときはインテントに重ねて表示する。長い行は画面で省略記号を付ける。
 
 `GET /api/v1/overlay` は直近のフレームで確定した表示を JSON で返す。非表示時は
 `{"status":"ok","visible":false,"overlay":null}`。表示時は `visible: true` と次の `overlay` オブジェクトを返す。
@@ -133,9 +135,9 @@ HTTP 400 と既存の JSON エラー形式を返し、表示内容と受信時�
 }
 ```
 
-`steps` は表示対象の手だけを含み、`text` は画面幅による省略前の文字列。 `style` は `completed`（済み）、
+`steps` は最大 4 件で、画面上の縦の空きに応じて行を省く前の手順を返す。`text` は画面幅による省略前の文字列。 `style` は `completed`（済み）、
 `current`（▶）、`pending`（通常）、`dimmed`（応答なし）のいずれか。 `step_count` は省略分を含む合計。
-該当する場合は副見出しの `title`、探索中の `budget_s`、省略行の `omitted_steps` も返す。
+該当する場合は副見出しの `title`、探索中の `budget_s`、API の 4 件の上限を超えた件数を示す `omitted_steps` も返す。
 `current_step` は実行中に返し、`stale` の `elapsed_s` は応答なしに切り替わってからの表示秒数を返す。
 
 ## GET — Read Game State
@@ -168,7 +170,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.7.0",       // Contract version (semver) — see below
+  "schema": "2.7.1",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -182,7 +184,7 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.7.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.7.1"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -203,7 +205,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.7.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.7.1 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -294,6 +296,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   `select_card` / `cancel_selection` に任意の `expected_selection_id` を加える（`cat12079801/sts2#1559`）。
 - **2.6.1** — 同じ所有者に非溶解のワッピーのレリックが複数ある場合の [読取失敗理由](#戦闘中のワッピーschema-1160)に個数を出す（`cat12079801/sts2#1396`）。
 - **2.7.0** — [自動戦闘オーバーレイ](#自動戦闘オーバーレイ)の表示内容を `POST /api/v1/overlay` で受け取り、`GET /api/v1/overlay` で返す（`cat12079801/sts2#1583`）。
+- **2.7.1** — 自動戦闘オーバーレイを読みやすい幅と縮尺で表示し、敵のインテントの揺れを配置に反映しない（`cat12079801/sts2#1597`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as

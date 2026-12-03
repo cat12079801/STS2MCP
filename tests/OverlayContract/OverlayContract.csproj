@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../McpMod.OverlayContract.cs" Link="McpMod.OverlayContract.cs" />
+    <Compile Include="../../McpMod.OverlayLayout.cs" Link="McpMod.OverlayLayout.cs" />
   </ItemGroup>
 </Project>
