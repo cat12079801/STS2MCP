@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../McpMod.CardDetails.cs" Link="CardDetails.cs" />
+    <Compile Include="../../McpMod.ScenarioCardIds.cs" Link="ScenarioCardIds.cs" />
     <Compile Include="../../McpMod.CardDetailsFormatting.cs" Link="CardDetailsFormatting.cs" />
     <Compile Include="../../McpMod.StateAllowlistFormatting.cs" Link="StateAllowlistFormatting.cs" />
     <Compile Include="../../McpMod.StateAllowlist.Generated.cs" Link="StateAllowlist.Generated.cs" />

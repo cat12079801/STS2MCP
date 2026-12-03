@@ -62,6 +62,8 @@ namespace MegaCrit.Sts2.Core.Models
     public class CardModel
     {
         public HashSet<string> ThrowOn = [];
+        public ModelId ModelId = new("TEST");
+        public ModelId Id => Read("id", ModelId);
         public CardType CardType = CardType.Attack;
         public TargetType Target = TargetType.AnyEnemy;
         public AfflictionModel? Afflicted;

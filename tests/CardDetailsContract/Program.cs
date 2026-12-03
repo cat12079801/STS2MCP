@@ -469,6 +469,7 @@ namespace STS2_MCP
                 Check(!json.RootElement.TryGetProperty("local_ethereal", out _), "wire omits local_ethereal without Hexed");
 
             RunCardTurnStateContract(options);
+            RunScenarioCardIdsContract(options);
 
             BeginStateWarnings();
             var recovered = Details(new());
@@ -496,6 +497,10 @@ namespace STS2_MCP
             Check(!hand.Contains("card.TargetType.ToString()") && hand.Contains("state[\"target_type\"] != null ? BuildCardTargetPreviews(card) : []"), "failed target getter skips target preview");
             Check(Slice("private static List<Dictionary<string, object?>> BuildPileCardList", "private static List<Dictionary<string, object?>> BuildEnemyList").Contains("AttachCardDetails(state, card)"), "all pile rows share detail reader");
             string pileBuilder = Slice("private static List<Dictionary<string, object?>> BuildPileCardList", "private static List<Dictionary<string, object?>> BuildEnemyList");
+            Check(pileBuilder.Contains("AttachCardDetails(state, card);\n            AttachScenarioCardId(state, card);"),
+                "the ordered builder for all four piles adds the ID after initializing row details and reasons");
+            Check(Slice("private static Dictionary<string, object?> BuildCardInfo", "private static Dictionary<string, object?>? BuildUpgradePreviewInfo").Contains("[\"id\"] = card.Id.Entry"),
+                "hand card info continues to publish its own ID");
             int pileDetails = pileBuilder.IndexOf("AttachCardDetails(state, card)", StringComparison.Ordinal);
             Check(pileDetails >= 0 && pileBuilder.IndexOf("AttachCardPlayability(state, card)", StringComparison.Ordinal) > pileDetails, "all pile rows share hand playability reader after the reasons dictionary exists");
             // sts2#1133 (schema 1.12.0): pile rows carry the hand's rarity (CardModel.Rarity enum name) through the

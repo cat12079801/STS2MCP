@@ -2123,6 +2123,7 @@ public static partial class McpMod
             };
             AttachCombatStarXValues((Dictionary<string, object?>)state["star_cost_state"]!, card, pile);
             AttachCardDetails(state, card);
+            AttachScenarioCardId(state, card);
             // CardModel.Rarity, the enum name hand rows carry (BuildCardInfo). Shown on the card face, so it is
             // public; ThievingHopper.ThieveryMove picks from Draw + Discard by it (schema 1.12.0, sts2#1133).
             ReadCardDetailValue(state, (Dictionary<string, string>)state["unavailable_reasons"]!, "rarity",

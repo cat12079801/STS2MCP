@@ -27,6 +27,12 @@ public static partial class McpMod
         }
         sb.AppendLine();
 
+        if (state.GetValueOrDefault(ScenarioCardIdsKey) is 1)
+        {
+            sb.AppendLine("scenario_card_ids: 1");
+            sb.AppendLine();
+        }
+
         // Only on GET ?passive=1&scenario_setup_guard=1 (verification runs, sts2#1037).
         if (state.GetValueOrDefault(ScenarioSetupGuardKey) is Dictionary<string, object?> setupGuard)
         {

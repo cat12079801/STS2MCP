@@ -204,6 +204,11 @@ namespace STS2_MCP
             Check(getState.Contains("bool setupGuard = passive\n") && getState.Contains("ScenarioSetupGuardKey, false)")
                 && getState.Contains("built[ScenarioSetupGuardKey] = BuildScenarioSetupGuard(built);"),
                 "GET adds the guard only on a passive read, from the state built in the same main-thread call");
+            string mainThread = getState[getState.IndexOf("var state = RunOnMainThreadBlocking(() =>", StringComparison.Ordinal)..];
+            Check(getState.Contains("request.QueryString[ScenarioCardIdsKey]")
+                && mainThread.Contains("BuildStateWithScenarioCardIds(passive, scenarioCardIds,")
+                && mainThread.Contains("() => BuildStateMeasured(BuildGameState, perf));\n                    if (setupGuard)"),
+                "the GET applies the passive ID option only to the main-thread state build and allows the setup guard on the same response");
             Check(Slice(mod, "if (path == \"/\")", "else if (path == \"/api/v1/singleplayer\")").Contains("[\"scenario_capabilities\"] = BuildScenarioCapabilities()"),
                 "GET / reports the capabilities");
             Check(Source("McpMod.StateStamp.cs").Contains("[\"scenario_capabilities\"] = BuildScenarioCapabilities()"), "every state payload reports the capabilities");

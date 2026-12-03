@@ -109,8 +109,9 @@ public static partial class McpMod
     /// 2.6.1: explicit diagnostic for duplicate non-melted Wuppy relics on the same owner (sts2#1396).
     /// 2.7.0: read and write the auto-combat overlay (sts2#1583).
     /// 2.7.1: stabilize and enlarge the auto-combat overlay in crowded fights (sts2#1597).
+    /// 2.8.0: opt-in card model IDs on combat pile rows in passive scenario reads (sts2#1407).
     /// </summary>
-    public const string StateSchema = "2.7.1";
+    public const string StateSchema = "2.8.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -848,6 +849,7 @@ public static partial class McpMod
             // same frame as the state (sts2#1037). Verification only; never on a non-passive read.
             bool setupGuard = passive
                 && ReadFlagParam(new Dictionary<string, JsonElement>(), request, ScenarioSetupGuardKey, false);
+            string? scenarioCardIds = request.QueryString[ScenarioCardIdsKey];
             // ?combat_log_since=<seq>: battle.combat_log carries the rows from that seq on (default: the last window).
             long? combatLogSince = long.TryParse(request.QueryString["combat_log_since"], System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out long since) ? since : null;
@@ -857,7 +859,8 @@ public static partial class McpMod
                 _combatLogSince = combatLogSince;
                 try
                 {
-                    var built = BuildStateMeasured(BuildGameState, perf);
+                    var built = BuildStateWithScenarioCardIds(passive, scenarioCardIds,
+                        () => BuildStateMeasured(BuildGameState, perf));
                     if (setupGuard)
                     {
                         try { built[ScenarioSetupGuardKey] = BuildScenarioSetupGuard(built); }

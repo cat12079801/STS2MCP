@@ -150,6 +150,7 @@ HTTP 400 と既存の JSON エラー形式を返し、表示内容と受信時�
 | `pretty`  | `1`, `true`, `yes` (or present with no value) | off     | Indent the JSON. Off by default — compact output is ~32% smaller |
 | `passive` | `1`, `true`, `yes`                            | off     | Read without UI side effects (no auto-opened merchant inventory, no fake-merchant / chest press; `shop.sellable_potions` is answered without closing the inventory — schema 11) |
 | `scenario_setup_guard` | `1`, `true`, `yes`               | off     | With `passive` only: add [`scenario_setup_guard`](#戦闘外の準備の判定scenario_setup_guardschema-10) (verification runs) |
+| `scenario_card_ids` | `1` | off | 単独プレイの passive GET で [シナリオ用のパイルの品目 ID](#シナリオ用のパイルの品目-id) を返す |
 | `combat_log_since` | a `seq` (non-negative integer)               | —       | `battle.combat_log` carries every kept row from that `seq` on instead of the last `default_window` rows ([戦闘の出来事の通し列](#戦闘の出来事の通し列battlecombat_logschema-1100), schema 1.10.0) |
 
 JSON responses are compact by default; `pretty` opts into indentation for that one request. It works on
@@ -170,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.7.1",       // Contract version (semver) — see below
+  "schema": "2.8.0",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -184,7 +185,7 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.7.1"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.8.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -205,7 +206,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.7.1 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.8.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -297,6 +298,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.6.1** — 同じ所有者に非溶解のワッピーのレリックが複数ある場合の [読取失敗理由](#戦闘中のワッピーschema-1160)に個数を出す（`cat12079801/sts2#1396`）。
 - **2.7.0** — [自動戦闘オーバーレイ](#自動戦闘オーバーレイ)の表示内容を `POST /api/v1/overlay` で受け取り、`GET /api/v1/overlay` で返す（`cat12079801/sts2#1583`）。
 - **2.7.1** — 自動戦闘オーバーレイを読みやすい幅と縮尺で表示し、敵のインテントの揺れを配置に反映しない（`cat12079801/sts2#1597`）。
+- **2.8.0** — 単独プレイの passive GET に [シナリオ用のパイルの品目 ID](#シナリオ用のパイルの品目-id) の指定を追加する（`cat12079801/sts2#1407`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -2838,6 +2840,20 @@ Markdown は既定値（false・0・空・理由の無い null・`Normal`）を�
 ```
 
 ---
+
+### シナリオ用のパイルの品目 ID
+
+`GET /api/v1/singleplayer?passive=1&scenario_card_ids=1` の成功応答には、トップレベルに整数の
+`"scenario_card_ids": 1` が出る。パイルが空でも、準備画面で戦闘のパイルがなくても、受理の印は出る。
+`scenario_setup_guard=1` と併用できる。採取では前後の state を同じ指定で取得し、受理の印を確認する。
+
+戦闘のパイルが出る画面では、`player.draw_pile`・`player.discard_pile`・`player.exhaust_pile`・`player.play_pile` の
+各行に、その時点のカード実個体の品目 ID（`CardModel.Id.Entry`）を `id` として返す。
+読取に失敗した行は `"id": null` となり、同じ行の `unavailable_reasons.id` に理由が出る。
+手札は従来どおり行に `id` を持つ。UID とパイルの表示順は既存の方式を使い、山札は表示順で返す。
+
+指定を省略した場合、値が `1` 以外の場合、または passive でない場合は、受理の印と4パイルの行の `id` を省略する。
+Markdown では `scenario_card_ids: 1` を表示する。各行の `id` と読取失敗理由は JSON で取得する。
 
 ### 戦闘外の準備の判定（`scenario_setup_guard`、schema 10）
 

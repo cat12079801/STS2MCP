@@ -22,6 +22,10 @@ StringVar の除外、PreviewValue / EnchantedValue と区別した値の取得�
 パイルの行が手札と同じ `rarity`（`CardModel.Rarity` の enum 名、schema 1.12.0）を項目別の読取で出すこと・読取失敗の null と理由（sts2#1133）、
 パイルの Markdown の `can_play false (…)` 子行（出せる札には付かない）と `tags` の1行を検査する。
 
+シナリオ用の `scenario_card_ids=1`（schema 2.8.0）は、passive GET の指定で実個体の `id` と応答の印が付くこと、
+UID の接頭部と異なる ID、読取失敗の null と `unavailable_reasons.id`、準備画面・空パイルの印、続く読み取りへの漏れがないことを検査する。
+4 パイルの共通ビルダーへの配線と、`CardIdentityContract` で検査する表示順が使われることも確かめる。
+
 モメンタムの `extra_damage`（private の `_extraDamage`）は、未プレイの 0・プレイ後の伸び・
 `amount` と別の値であること・読取で値が変わらないこと・前の snapshot の独立・Disabled でも表示されること、
 フィールドの欠落・型違いで null・`enchantment.extra_damage` の理由・warnings と他項目の保持を検査する。
