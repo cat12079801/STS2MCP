@@ -2618,6 +2618,7 @@ public static partial class McpMod
             if (entry.CreationResult?.Card is { } card)
             {
                 var cardInfo = BuildCardInfo(card);
+                item["card"] = cardInfo;
                 item["card_id"] = cardInfo["id"];
                 item["card_name"] = cardInfo["name"];
                 item["card_type"] = cardInfo["type"];

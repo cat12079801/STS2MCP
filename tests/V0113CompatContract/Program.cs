@@ -10,7 +10,7 @@ namespace STS2_MCP
         private const string Version = "test-mod";
         private const string BuildCommit = "test-mod-commit";
         private const int StateSchemaVersion = 12;
-        private const string StateSchema = "2.8.0";
+        private const string StateSchema = "2.9.0";
         private static int Checks;
         private static void Check(bool condition, string message)
         {
@@ -191,6 +191,7 @@ namespace STS2_MCP
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains("public const int StateSchemaVersion = 12;"), "published schema is 12 (sts2#1020)");
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains($"public const string StateSchema = \"{StateSchema}\";"), $"published schema is semver {StateSchema} (schema_version 12 is frozen)");
             CheckSemverSchema(sources);
+            CheckShopCardState();
             Console.WriteLine($"Compatibility contract: {Checks} checks passed");
         }
     }

@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.8.0",       // Contract version (semver) — see below
+  "schema": "2.9.0",       // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -185,7 +185,7 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.8.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.9.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -206,7 +206,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.8.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.9.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -299,6 +299,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.7.0** — [自動戦闘オーバーレイ](#自動戦闘オーバーレイ)の表示内容を `POST /api/v1/overlay` で受け取り、`GET /api/v1/overlay` で返す（`cat12079801/sts2#1583`）。
 - **2.7.1** — 自動戦闘オーバーレイを読みやすい幅と縮尺で表示し、敵のインテントの揺れを配置に反映しない（`cat12079801/sts2#1597`）。
 - **2.8.0** — 単独プレイの passive GET に [シナリオ用のパイルの品目 ID](#シナリオ用のパイルの品目-id) の指定を追加する（`cat12079801/sts2#1407`）。
+- **2.9.0** — [通常ショップ](#shop--shop)の在庫札に、強化状態を含む共通の `card` オブジェクトを追加する（`cat12079801/sts2#1647`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3905,6 +3906,14 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 
 Shop inventory is auto-opened when state is queried.
 
+通常店の在庫が用意され、キャラクター札または無色札の枠に現物があると、`shop.items[].card` を返す（schema 2.9.0）。
+購入資金が足りない在庫札にも出る。値は `MerchantCardEntry.CreationResult.Card` の現在の個体から、報酬・デッキと同じ
+`BuildCardInfo` で組み立てる。`is_upgraded` は未強化でも `false` を明示し、`upgrade_level` は `0` を返す。
+`is_upgradable` と `max_upgrade_level` も個体の値を返す。星コストのない札では `star_cost` が `null` になる。
+既存の平坦な `card_*` と `keywords` は同じ辞書から取り、`index`・`price`・`is_stocked`・`can_afford`・`on_sale` は商品行に載る。
+`price` は店の割引を適用した表示価格。売り切れは枠を残し、`is_stocked: false` として `card` と平坦な札の表示欄を省略する。
+レリック・ポーション・除去の枠と `fake_merchant` も `card` を省略する。在庫の準備中は `items: []` と `shop.error` を返す。
+
 ```jsonc
 {
   "state_type": "shop",
@@ -3918,14 +3927,28 @@ Shop inventory is auto-opened when state is queried.
         "is_stocked": true,
         "can_afford": true,
         "on_sale": false,
-        "card_id": "OFFERING",
-        "card_name": "Offering",
-        "card_type": "Skill",
+        "card_id": "INFLAME",
+        "card_name": "Inflame",
+        "card_type": "Power",
         "card_cost": "1",          // Energy cost as string ("X" for X-cost)
         "card_star_cost": null,    // Regent star cost as string, null if N/A
-        "card_rarity": "Rare",
-        "card_description": "Lose 6 HP. Gain 2 Energy. Draw 3 cards.",
-        "keywords": [ /* Keyword Objects */ ]
+        "card_rarity": "Uncommon",
+        "card_description": "Gain 2 Strength.",
+        "keywords": [ /* Keyword Objects */ ],
+        "card": {
+          "id": "INFLAME",
+          "name": "Inflame",
+          "type": "Power",
+          "cost": "1",
+          "star_cost": null,
+          "rarity": "Uncommon",
+          "description": "Gain 2 Strength.",
+          "keywords": [ /* Keyword Objects */ ],
+          "is_upgraded": false,
+          "is_upgradable": true,
+          "upgrade_level": 0,
+          "max_upgrade_level": 1
+        }
       },
       // Relic entry
       {

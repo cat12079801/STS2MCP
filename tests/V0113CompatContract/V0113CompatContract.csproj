@@ -13,4 +13,18 @@
     <Content Include="../../McpMod.StateBuilder.cs;../../McpMod.Actions.cs;../../McpMod.cs;../../McpMod.MultiplayerState.cs;../../McpMod.Formatting.cs;../../Recorder/CombatRecorder.cs"
              Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- ゲームに接続せず、純粋な表示項目の組み立てを本番コードのまま試す。 -->
+  <Target Name="IncludeShopContractSource" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_ShopBuilderSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.StateBuilder.cs'))</_ShopBuilderSource>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ShopBuilderSource), '(?ms)^    private static string GetCostDisplay\(.*?^    private static Dictionary&lt;string, object\?&gt; BuildCardInfo\(.*?^    \}').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ShopBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildShopState\(.*?^    \}').Value)))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)ShopContractSource.g.cs" Lines="#nullable enable;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_ShopContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)ShopContractSource.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

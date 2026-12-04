@@ -15,6 +15,10 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 購入の成功・拒否・例外・キャンセル・未完了、
 未完了 Task の失敗観測を検証する。ソース文字列検査は state/action の配線だけに使う。
 
+ショップの表示試験では `McpMod.StateBuilder.cs` の `BuildShopState` と `BuildCardInfo`、コスト表示の補助メソッドを
+試験側に取り込んでコンパイルする。未強化と強化済みの現物を JSON にし、強化フラグと段階、新旧欄の一致、価格と index、
+予算外の在庫札、売り切れ・非カード枠での `card` の省略、在庫準備中の応答を検査する。
+
 ゲーム/Godot の型はダブルであり、ゲームや MOD API に接続しない。
 本体の DynamicVar プレビューは [PatchTargetsContract](../PatchTargetsContract/README.md) で照合する。
 ショップの通信同期・商品 ID・UI、ターン遷移、実際の release_info.json 読み込みの統合確認は調整役が実機で行う。
