@@ -1677,6 +1677,9 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "分類は `docs/state-inventory-classification.json` に書き、生成し直す。\n")
     out.append(f"- ゲームの版: **{version}**（デコンパイル `{decompile.name}`）")
     out.append(f"- 全候補の機械向けの表: [`state-inventory-members.tsv`](state-inventory-members.tsv)")
+    out.append("- イベント本文の `EventModel.Description` はこの表の分類対象外。"
+               "`event.body` はソロ・マルチとも `EventRoom.LocalMutableEvent.Description` から読む（schema 2.9.1）。"
+               "[イベントの契約](raw-full.md#event--event--ancient-encounter)")
     out.append("- 生成: `bin/sts2-python -B tools/state_inventory.py --decompile <dir> --mod . --game-version <版>`")
     out.append(f"- 許可リスト: `--write-allowlist` が public の項目から [`../{ALLOWLIST_FILE}`](../{ALLOWLIST_FILE}) を作る。"
                "`section` の項目は各行の `internal_state`、`reader_key` の項目は専用 reader が備考の公開パスに出す。"

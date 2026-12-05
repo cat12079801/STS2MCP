@@ -4,6 +4,7 @@
 
 - ゲームの版: **v0.114.0**（デコンパイル `sts2-ae309f85`）
 - 全候補の機械向けの表: [`state-inventory-members.tsv`](state-inventory-members.tsv)
+- イベント本文の `EventModel.Description` はこの表の分類対象外。`event.body` はソロ・マルチとも `EventRoom.LocalMutableEvent.Description` から読む（schema 2.9.1）。[イベントの契約](raw-full.md#event--event--ancient-encounter)
 - 生成: `bin/sts2-python -B tools/state_inventory.py --decompile <dir> --mod . --game-version <版>`
 - 許可リスト: `--write-allowlist` が public の項目から [`../McpMod.StateAllowlist.Generated.cs`](../McpMod.StateAllowlist.Generated.cs) を作る。`section` の項目は各行の `internal_state`、`reader_key` の項目は専用 reader が備考の公開パスに出す。`--check-allowlist` が分類表との一致を、棚卸しの実行が今の版の宣言との一致を確かめる
 

@@ -116,6 +116,8 @@ public static partial class McpMod
 
         CheckWiring();
         Console.WriteLine("Ancient deck targets contract checks passed.");
+        CheckEventBody();
+        Console.WriteLine("Event body contract checks passed (solo and multiplayer).");
     }
 
     private static Dictionary<string, object?> PublishDeck(IReadOnlyList<CardModel> cards) => new()

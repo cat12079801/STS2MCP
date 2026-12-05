@@ -12,4 +12,21 @@
     <None Include="../../McpMod.StateBuilder.cs;../../McpMod.MultiplayerState.cs;../../McpMod.Formatting.cs"
           Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- ゲームを起動せず、本番のイベントビルダーと本文の整形処理を試す。 -->
+  <Target Name="IncludeEventContractSource" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_EventBuilderSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.StateBuilder.cs'))</_EventBuilderSource>
+      <_MultiplayerEventSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.MultiplayerState.cs'))</_MultiplayerEventSource>
+      <_HelpersSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Helpers.cs'))</_HelpersSource>
+    </PropertyGroup>
+    <ItemGroup>
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_EventBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildEventState\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_MultiplayerEventSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildMultiplayerEventState\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    internal static string\? SafeGetText\(.*?^    internal static string StripRichTextTags\(.*?^    \}').Value)))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)EventContractSource.g.cs" Lines="#nullable enable;using System.Runtime.CompilerServices%3B;using System.Text%3B;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Models%3B;using MegaCrit.Sts2.Core.Nodes.Events%3B;using MegaCrit.Sts2.Core.Nodes.GodotExtensions%3B;using MegaCrit.Sts2.Core.Nodes.Rooms%3B;using MegaCrit.Sts2.Core.Rooms%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_EventContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)EventContractSource.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

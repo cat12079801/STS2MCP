@@ -2,14 +2,21 @@ using MegaCrit.Sts2.Core.Models;
 
 namespace MegaCrit.Sts2.Core.Entities.Players
 {
-    public sealed record Player(CardPile? Deck);
+    public sealed record Player(CardPile? Deck)
+    {
+        public CharacterModel Character { get; } = new();
+    }
     public sealed record CardPile(IReadOnlyList<CardModel> Cards);
 }
 
 namespace MegaCrit.Sts2.Core.Models
 {
     public sealed record ModelId(string Entry);
-    public abstract class RelicModel;
+    public abstract class RelicModel
+    {
+        public string Title => GetType().Name;
+        public string DynamicDescription => "";
+    }
     public enum CardType { Attack, Skill, Curse, Quest, Status }
     public enum CardTag { Strike, Defend }
 

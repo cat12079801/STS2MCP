@@ -2409,8 +2409,8 @@ public static partial class McpMod
         }
         state["in_dialogue"] = inDialogue;
 
-        // Event body text
-        state["body"] = SafeGetText(() => eventModel.Description);
+        // The local mutable event holds the current page; the canonical event is the template.
+        state["body"] = SafeGetText(() => eventRoom.LocalMutableEvent.Description);
 
         // Options from UI
         var options = new List<Dictionary<string, object?>>();
