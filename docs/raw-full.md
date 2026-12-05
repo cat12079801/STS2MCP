@@ -3844,7 +3844,8 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 
 `event.body` はローカルプレイヤーの現在のページの本文。ソロ・マルチとも
 `EventRoom.LocalMutableEvent.Description` の `LocString` を `GetFormattedText()` で整形し、リッチテキストのタグを除いて返す（schema 2.9.1）。
-本文が未設定、または取得・整形で例外が起きた場合は `null`。例外の詳細は状態の `warnings` に載る。
+部屋の移動中（`RunManager.IsChangingRooms`）、または入室の途中でローカル個体の作成元がこの部屋のテンプレートと一致しない間は、警告を出さずに本文を `null` とする。
+本文が未設定、または取得・整形で例外が起きた場合も `null`。例外の詳細は状態の `warnings` に載る。
 エンシェントの会話進行は `in_dialogue` で示す。`options[].index` は UI のボタンの列挙順で、終了ページの「続ける」も含む。
 
 #### エンシェントのデッキ対象（`deck_targets`、schema 1.17.0）

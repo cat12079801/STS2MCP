@@ -23,8 +23,11 @@ namespace MegaCrit.Sts2.Core.Models
 
     public class EventModel(ModelId id, LocString title)
     {
+        private readonly EventModel? _canonicalInstance;
+
         public ModelId Id { get; } = id;
         public LocString Title { get; } = title;
+        public EventModel CanonicalInstance { get => _canonicalInstance ?? this; init => _canonicalInstance = value; }
         public LocString InitialDescription { get; } = new("初期ページのテンプレート");
         public LocString? Description { get; set; }
         public IReadOnlyList<EventOption> CurrentOptions { get; } = [];
@@ -39,7 +42,8 @@ namespace MegaCrit.Sts2.Core.Rooms
     {
         public EventModel CanonicalEvent { get; } = canonical;
         public bool FailLocalRead { get; set; }
-        public EventModel LocalMutableEvent => FailLocalRead ? throw new InvalidOperationException("ローカル個体が未準備") : local;
+        public EventModel LocalEvent { get; set; } = local;
+        public EventModel LocalMutableEvent => FailLocalRead ? throw new InvalidOperationException("ローカル個体が未準備") : LocalEvent;
     }
 }
 
@@ -99,6 +103,7 @@ namespace MegaCrit.Sts2.Core.Runs
     public sealed class RunManager
     {
         public static RunManager Instance { get; } = new();
+        public bool IsChangingRooms { get; set; }
         public EventSynchronizer EventSynchronizer { get; } = new();
     }
 

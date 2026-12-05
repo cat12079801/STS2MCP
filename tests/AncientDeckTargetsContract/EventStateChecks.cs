@@ -17,7 +17,7 @@ public static partial class McpMod
         {
             // メタデータの出典も検証できるよう、ダブルの ID・タイトル・型を区別する。
             var canonical = new EventModel(new("EVENT"), new("イベント名"));
-            var local = new AncientEventModel(new("LOCAL"), new("ローカルの名前"));
+            var local = new AncientEventModel(new("LOCAL"), new("ローカルの名前")) { CanonicalInstance = canonical };
             var room = new EventRoom(canonical, local);
             var uiRoom = new NEventRoom();
             NEventRoom.Instance = uiRoom;
@@ -71,6 +71,31 @@ public static partial class McpMod
             CheckMissingBody(Read(), null);
             local.Description = new LocString("", FailFormatting: true);
             CheckMissingBody(Read(), "FormatException");
+
+            // 前の部屋のテンプレートには同じ ID を持たせ、参照の比較を検査する。
+            var previousCanonical = new EventModel(canonical.Id, canonical.Title);
+            room.LocalEvent = new EventModel(canonical.Id, canonical.Title)
+            {
+                CanonicalInstance = previousCanonical,
+                Description = new("別の部屋の終了ページ")
+            };
+            CheckMissingBody(Read(), null);
+
+            // 同じテンプレートを使う次の部屋では、移動が終わるまで本文を公開しない。
+            local.Description = new("前回の終了ページ");
+            room = new EventRoom(canonical, local);
+            RunManager.Instance.IsChangingRooms = true;
+            CheckMissingBody(Read(), null);
+            room.LocalEvent = new EventModel(local.Id, local.Title)
+            {
+                CanonicalInstance = canonical,
+                Description = new("今回の初期ページ")
+            };
+            CheckMissingBody(Read(), null);
+            RunManager.Instance.IsChangingRooms = false;
+            var (enteredEvent, enteredState) = Read();
+            Check(enteredEvent.GetProperty("body").GetString() == "今回の初期ページ"
+                && !enteredState.TryGetProperty("warnings", out _), "new body after room transition");
         }
         NEventRoom.Instance = null;
     }

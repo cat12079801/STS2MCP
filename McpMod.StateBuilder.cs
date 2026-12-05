@@ -2409,8 +2409,16 @@ public static partial class McpMod
         }
         state["in_dialogue"] = inDialogue;
 
-        // The local mutable event holds the current page; the canonical event is the template.
-        state["body"] = SafeGetText(() => eventRoom.LocalMutableEvent.Description);
+        // BeginEvent replaces the previous room's local model. The same template can be reused.
+        state["body"] = SafeGetText(() =>
+        {
+            if (RunManager.Instance.IsChangingRooms)
+                return null;
+
+            EventModel? localEvent = eventRoom.LocalMutableEvent;
+            return localEvent != null && ReferenceEquals(localEvent.CanonicalInstance, eventModel)
+                ? localEvent.Description : null;
+        });
 
         // Options from UI
         var options = new List<Dictionary<string, object?>>();

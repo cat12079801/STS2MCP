@@ -7,6 +7,7 @@
 本文の試験では、本番の `BuildEventState`、`BuildMultiplayerEventState` と `SafeGetText` を取り込んで実行する。
 テンプレートの本文が `null` のまま初期・中間・終了の本文が切り替わること、ボタン順と終了時の続行ボタン、
 本文の未設定・ローカル個体の取得例外・整形例外での `null` と警告、取得の復旧をソロとマルチで確認する。
+入室途中は、ID が同じでも作成元が別の個体の本文を `null` とし、同じテンプレートを使う部屋への移動中も警告なしで `null` にすることを確認する。
 
 ```fish
 dotnet run --project tests/AncientDeckTargetsContract -c Release
