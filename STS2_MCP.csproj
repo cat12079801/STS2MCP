@@ -19,6 +19,10 @@
     <STS2GameDataDir Condition="'$(STS2GameDataDir)' == '' and '$(OS)' != 'Windows_NT' and !$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::OSX)))">$(STS2GameDir)/data_sts2_linuxbsd_x86_64</STS2GameDataDir>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(RelicSelectVerification)' == 'true'">
+    <DefineConstants>$(DefineConstants);RELIC_SELECT_VERIFICATION</DefineConstants>
+  </PropertyGroup>
+
   <!-- Stamp the assembly with the commit it was built from, so a bug report can name the exact
        build instead of "some 0.4.0". Everything here is best-effort: with no git on PATH or a
        source drop that is not a repository, SourceRevisionId stays empty and the build still

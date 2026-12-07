@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Models.Dread.Dominions;
 using MegaCrit.Sts2.Core.Models.Modifiers;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Enchantments;
+using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.PotionPools;
 using MegaCrit.Sts2.Core.Models.Potions;
@@ -75,6 +76,8 @@ static class EntropicBrewChecks
             typeof(Abundance), typeof(Discovery), typeof(SlothPower),
             typeof(BorrowedTimePower), typeof(FreeSkillPower), typeof(VeilpiercerPower),
             typeof(Flight), typeof(DebufferModel), typeof(MultiplayerScalingModel), typeof(KinDominion),
+            typeof(Strawberry), typeof(Pear), typeof(Mango), typeof(NutritiousOyster),
+            typeof(LoomingFruit), typeof(Circlet), typeof(JeweledMask), typeof(Neow),
             typeof(MegaCrit.Sts2.Core.Models.Monsters.Wuppy) }).ToArray());
         typeof(ModelDb).GetField("_allPotionPools", PrivateStatic)!.SetValue(null,
             new PotionPoolModel[] { ModelDb.PotionPool<IroncladPotionPool>(), ModelDb.PotionPool<SharedPotionPool>() });
@@ -92,6 +95,7 @@ static class EntropicBrewChecks
             new RelicGrabBag(), 0 });
         owner.RunState = run;
         ally.RunState = run;
+        RelicSelectionChecks.Run(mod, check, run, owner);
         var combat = new CombatState(runState: run);
         owner.Creature.CombatState = combat;
         owner.Creature.CombatId = 1;

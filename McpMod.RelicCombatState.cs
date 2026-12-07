@@ -269,7 +269,7 @@ public static partial class McpMod
         ReadInternalStateValue(relicState, "vars", () =>
         {
             var values = new Dictionary<string, object?>();
-            foreach (var (name, dynamicVar) in ReadDeclaredStateField<DynamicVarSet>(relic, typeof(RelicModel), "_dynamicVars"))
+            foreach (var (name, dynamicVar) in ReadRelicDynamicVarSet(relic))
             {
                 if (dynamicVar is StringVar) continue;
                 try { values[name] = dynamicVar.BaseValue; }
@@ -282,6 +282,9 @@ public static partial class McpMod
             return values;
         }, context);
     }
+
+    private static DynamicVarSet ReadRelicDynamicVarSet(RelicModel relic)
+        => ReadDeclaredStateField<DynamicVarSet>(relic, typeof(RelicModel), "_dynamicVars");
 
     private static bool ReadFurCoatCurrentRoom(FurCoat coat)
     {

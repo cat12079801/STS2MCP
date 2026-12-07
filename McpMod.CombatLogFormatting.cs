@@ -75,7 +75,11 @@ public static partial class McpMod
         var parts = new List<string>();
         if (context.GetValueOrDefault("selector") is string selector) parts.Add(selector);
         if (context.GetValueOrDefault("opener") is Dictionary<string, object?> opener && opener.GetValueOrDefault("kind") is string kind)
-            parts.Add($"opener {kind} {opener.GetValueOrDefault("model_type")}.{opener.GetValueOrDefault("method")}");
+            parts.Add(kind == "verification_scenario" ? $"opener {kind} {opener.GetValueOrDefault("case")}"
+                : $"opener {kind} {opener.GetValueOrDefault("model_type")}.{opener.GetValueOrDefault("method")}");
+        if (context.GetValueOrDefault("origin_room") is Dictionary<string, object?> origin
+            && origin.GetValueOrDefault("room_type") is string room)
+            parts.Add(origin.GetValueOrDefault("event_id") is string id ? $"room {room} {id}" : $"room {room}");
         if (context.GetValueOrDefault("known") is not true)
             parts.Add($"unknown ({string.Join("; ", context.GetValueOrDefault("unavailable_reasons") as List<string> ?? new List<string>())})");
         sb.AppendLine("Decision context: " + string.Join("; ", parts));

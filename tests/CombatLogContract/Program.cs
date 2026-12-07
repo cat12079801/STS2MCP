@@ -208,7 +208,11 @@ namespace STS2_MCP
             string builder = Read("McpMod.StateBuilder.cs");
             Check(builder.Contains("battle[\"attempt_identity\"] = BuildBattleAttemptIdentity(attempt);")
                 && builder.Contains("battle[\"combat_log\"] = BuildCombatLogState(attempt);"), "battle の試行 ID と combat_log は同じ試行から読む");
-            Check(Regex.Matches(builder, "state\\[\"decision_context\"\\] = BuildDecisionContext\\(").Count == 4 && builder.Contains("state[\"decision_context\"] = decision;"), "5 つの選択画面に decision_context を付ける");
+            Check(Regex.Matches(builder, "state\\[\"decision_context\"\\] = BuildDecisionContext\\(").Count == 2
+                && builder.Contains("state[\"decision_context\"] = decision;")
+                && builder.Contains("state[\"decision_context\"] = shopDecision ?? BuildDecisionContext(")
+                && builder.Contains("var context = BuildDecisionContext(\"relic\", input.Shown, runState, null, relicSelection: input);")
+                && builder.Contains("[\"decision_context\"] = context"), "5 つの選択画面に decision_context を付ける");
             Check(builder.Contains("state[\"potion_generation_pool\"] = BuildPotionGenerationPool(player);"), "player.potion_generation_pool");
             Check(builder.Contains("AttachXValueIfPlayed((Dictionary<string, object?>)state[\"energy_cost\"]!, card);"), "手札の energy_cost に x_value_if_played");
             Check(Read("McpMod.AutoPlayReservationPatches.cs").Contains("capture[\"combat_log\"] = BuildCombatLogState(attempt, 0);"), "ended_combat に戦闘の残りの全行");

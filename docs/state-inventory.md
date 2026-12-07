@@ -222,7 +222,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | クラス.メンバー | 範囲 | MOD の箇所 | 判定 |
 |---|---|---|---|
 | `AfflictionModel._amount` | base | McpMod.CardDetails.cs:50, McpMod.CardEnergyCost.cs:114, McpMod.CardPreview.cs:100 … | mod-scan |
-| `AbstractModel.Id` | base | McpMod.Actions.cs:1014, McpMod.Actions.cs:1750, McpMod.Actions.cs:2628 … | mod-scan |
+| `AbstractModel.Id` | base | McpMod.Actions.cs:1017, McpMod.Actions.cs:1731, McpMod.Actions.cs:2609 … | mod-scan |
 | `CardModel.Affliction` | base | McpMod.CardDetails.cs:47, McpMod.ChoiceContinuationState.cs:183, McpMod.CombatHistory.cs:126 | mod-scan |
 | `CardModel.Enchantment` | base | McpMod.StateAllowlist.Generated.cs:127 | allowlist |
 | `CardModel._baseReplayCount` | base | McpMod.CardDetails.cs:110 | mod-scan |
@@ -306,7 +306,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `MonsterMoveStateMachine._currentState` | entity | McpMod.EnemyMoveState.cs:71 | mod-scan |
 | `MonsterMoveStateMachine._initialState` | entity | McpMod.EnemyMoveState.cs:76 | mod-scan |
 | `MonsterMoveStateMachine._performedFirstMove` | entity | McpMod.EnemyMoveState.cs:78 | mod-scan |
-| `Player.Character` | entity | McpMod.Actions.cs:2627, McpMod.Actions.cs:2628, McpMod.Actions.cs:2629 … | mod-scan |
+| `Player.Character` | entity | McpMod.Actions.cs:2608, McpMod.Actions.cs:2609, McpMod.Actions.cs:2610 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
 | `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:104, McpMod.CardSelection.cs:139 … | mod-scan |
 | `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:345, McpMod.Wiki.cs:74 | mod-scan |
@@ -323,10 +323,10 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `PlayerCombatState.DiscardPile` | entity | McpMod.StateBuilder.cs:1690, McpMod.StateBuilder.cs:1696 | mod-scan |
 | `PlayerCombatState.DrawPile` | entity | McpMod.ChoiceAwaitChain.cs:134, McpMod.ChoiceAwaitChain.cs:394, McpMod.StateBuilder.cs:1689 … | mod-scan |
 | `PlayerCombatState.ExhaustPile` | entity | McpMod.StateBuilder.cs:1691, McpMod.StateBuilder.cs:1697 | mod-scan |
-| `PlayerCombatState.Hand` | entity | McpMod.Actions.cs:189, McpMod.Actions.cs:261, McpMod.CardStarXValue.cs:22 … | mod-scan |
+| `PlayerCombatState.Hand` | entity | McpMod.Actions.cs:192, McpMod.Actions.cs:264, McpMod.CardStarXValue.cs:22 … | mod-scan |
 | `PlayerCombatState.OrbQueue` | entity | McpMod.StateBuilder.cs:1708 | mod-scan |
 | `PlayerCombatState.PlayPile` | entity | McpMod.StateBuilder.cs:1692, McpMod.StateBuilder.cs:1698 | mod-scan |
-| `PlayerCombatState.TurnNumber` | entity | McpMod.Actions.cs:271, McpMod.CombatHistory.cs:36, McpMod.EntropicBrew.cs:124 … | mod-scan |
+| `PlayerCombatState.TurnNumber` | entity | McpMod.Actions.cs:274, McpMod.CombatHistory.cs:36, McpMod.EntropicBrew.cs:124 … | mod-scan |
 | `PlayerCombatState._arrows` | entity | McpMod.StateAllowlist.Generated.cs:149 | allowlist |
 | `PlayerCombatState._energy` | entity | McpMod.CardStarXValue.cs:46, McpMod.CombatLogPatches.cs:306, McpMod.CombatLogPatches.cs:905 … | mod-scan |
 | `PlayerCombatState._pets` | entity | McpMod.StateAllowlist.Generated.cs:151 | allowlist |
@@ -360,8 +360,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `WaterfallGiant._currentPressureGunDamage` | monster | McpMod.EnemyCombatState.cs:39 | mod-scan |
 | `WaterfallGiant._isAboutToBlow` | monster | McpMod.EnemyCombatState.cs:34 | mod-scan |
 | `WaterfallGiant._steamEruptionDamage` | monster | McpMod.EnemyCombatState.cs:36 | mod-scan |
-| `OrbModel._owner` | base | McpMod.Actions.cs:321, McpMod.AutoPlayReservation.cs:162, McpMod.AutoPlayReservation.cs:223 … | mod-scan |
-| `PotionModel.IsQueued` | base | McpMod.Actions.cs:319, McpMod.PotionUsabilityLive.cs:154 | mod-scan |
+| `OrbModel._owner` | base | McpMod.Actions.cs:324, McpMod.AutoPlayReservation.cs:162, McpMod.AutoPlayReservation.cs:223 … | mod-scan |
+| `PotionModel.IsQueued` | base | McpMod.Actions.cs:322, McpMod.PotionUsabilityLive.cs:154 | mod-scan |
 | `AdaptablePower.Data.isReviving` | monster | McpMod.PowerInternalState.cs:159 | mod-scan |
 | `AutomationPower.Data.cardsLeft` | colorless | McpMod.PowerInternalState.cs:137 | mod-scan |
 | `BeaconOfHopePower._hasAlreadyBeenGivenBlock` | colorless | McpMod.PowerInternalState.cs:192 | mod-scan |
@@ -424,7 +424,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `BathRobes._wasUsed` | event-only | IsUsedUp => _wasUsed。レリックの used_up に出ている（McpMod.StateBuilder.cs:1722） | manual |
 | `BeatingRemnant._damageReceivedThisTurn` | shared | McpMod.RelicCombatState.cs:76 | mod-scan |
 | `BeltBuckle._dexterityApplied` | shared | McpMod.RelicCombatState.cs:57 | mod-scan |
-| `BoneTea.DynamicVars.Combats` | event-only | McpMod.RelicCombatState.cs:272（DynamicVars を丸ごと出す） | mod-scan |
+| `BoneTea.DynamicVars.Combats` | event-only | McpMod.RelicCombatState.cs:287（DynamicVars を丸ごと出す） | mod-scan |
 | `BoneTea._combatsLeft` | event-only | setter が DynamicVars["Combats"] に写す。レリックの vars.Combats に出ている（McpMod.RelicCombatState.cs:271） | manual |
 | `BookOfFiveRings._cardsAdded` | shared | McpMod.RelicCombatState.cs:195 | mod-scan |
 | `BrilliantScarf._cardsPlayedThisTurn` | ancient | McpMod.RelicCombatState.cs:98 | mod-scan |
@@ -432,16 +432,16 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Byrdpip[relic]._swoopsPlayed` | event-only | DisplayAmount = Math.Min(SwoopsPlayed, 6)。AfterCardPlayed は 6 以上なら数えないので値は 6 を超えず、counter と一致（McpMod.StateBuilder.cs:1721） | manual |
 | `CentennialPuzzle._usedThisCombat` | shared | McpMod.RelicCombatState.cs:23 | mod-scan |
 | `DemonTongue._triggeredThisTurn` | ironclad | McpMod.RelicCombatState.cs:45 | mod-scan |
-| `EmberTea.DynamicVars.Combats` | event-only | McpMod.RelicCombatState.cs:272（DynamicVars を丸ごと出す） | mod-scan |
+| `EmberTea.DynamicVars.Combats` | event-only | McpMod.RelicCombatState.cs:287（DynamicVars を丸ごと出す） | mod-scan |
 | `EmberTea._combatsLeft` | event-only | setter が DynamicVars["Combats"] に写す。レリックの vars.Combats に出ている（McpMod.RelicCombatState.cs:271） | manual |
 | `FakeHappyFlower._grantEnergyThisTurn` | event-only | McpMod.StateAllowlist.Generated.cs:49 | allowlist |
 | `FakeHappyFlower._turnsSeen` | event-only | McpMod.RelicCombatState.cs:181 | mod-scan |
 | `FakeOrichalcum._shouldTrigger` | event-only | McpMod.RelicCombatState.cs:131 | mod-scan |
 | `FakeVenerableTeaSet._gainEnergyInNextCombat` | event-only | McpMod.RelicCombatState.cs:200 | mod-scan |
 | `FishingRod._combatsSeen` | ancient | McpMod.RelicCombatState.cs:224 | mod-scan |
-| `FurCoat.FurCoatCoordCols` | ancient | McpMod.RelicCombatState.cs:297 | mod-scan |
-| `FurCoat.FurCoatCoordRows` | ancient | McpMod.RelicCombatState.cs:298 | mod-scan |
-| `FurCoat.FurCoatCoordsSet` | ancient | McpMod.RelicCombatState.cs:295 | mod-scan |
+| `FurCoat.FurCoatCoordCols` | ancient | McpMod.RelicCombatState.cs:300 | mod-scan |
+| `FurCoat.FurCoatCoordRows` | ancient | McpMod.RelicCombatState.cs:301 | mod-scan |
+| `FurCoat.FurCoatCoordsSet` | ancient | McpMod.RelicCombatState.cs:298 | mod-scan |
 | `FurCoat._furCoatActIndex` | ancient | FurCoatActIndex として地図の印の絞り込みに使い、印のある部屋が map に出る（McpMod.StateBuilder.cs:3012） | manual |
 | `Girya._timesLifted` | shared | McpMod.RelicCombatState.cs:186 | mod-scan |
 | `GoldenCompass._goldenPathAct` | ancient | McpMod.StateAllowlist.Generated.cs:52 | allowlist |
@@ -485,7 +485,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RainbowRing._skillsPlayedThisTurn` | shared | McpMod.RelicCombatState.cs:27 | mod-scan |
 | `RedSkull._strengthApplied` | ironclad | McpMod.RelicCombatState.cs:54 | mod-scan |
 | `Regalite._usedThisTurn` | other-character | McpMod.RelicCombatState.cs:82 | mod-scan |
-| `RelicModel._dynamicVars` | base | McpMod.RelicCombatState.cs:272 | mod-scan |
+| `RelicModel._dynamicVars` | base | McpMod.StateAllowlist.Generated.cs:153 | allowlist |
 | `RelicModel._floorAddedToDeck` | base | McpMod.StateAllowlist.Generated.cs:94 | allowlist |
 | `RelicModel._isMelted` | base | McpMod.PetsState.cs:66, McpMod.StateBuilder.cs:1758 | mod-scan |
 | `RelicModel._isWax` | base | McpMod.StateAllowlist.Generated.cs:97 | allowlist |
@@ -496,7 +496,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `SilverCrucible._timesUsed` | ancient | McpMod.RelicCombatState.cs:219 | mod-scan |
 | `SilverCrucible._treasureRoomsEntered` | ancient | McpMod.RelicCombatState.cs:220 | mod-scan |
 | `SwordOfStone._elitesDefeated` | event-only | McpMod.RelicCombatState.cs:213 | mod-scan |
-| `TeaOfDiscourtesy.DynamicVars.Combats` | event-only | McpMod.RelicCombatState.cs:272（DynamicVars を丸ごと出す） | mod-scan |
+| `TeaOfDiscourtesy.DynamicVars.Combats` | event-only | McpMod.RelicCombatState.cs:287（DynamicVars を丸ごと出す） | mod-scan |
 | `TeaOfDiscourtesy._combatsLeft` | event-only | setter が DynamicVars["Combats"] に写す。レリックの vars.Combats に出ている（McpMod.RelicCombatState.cs:271） | manual |
 | `ThrowingAxe._usedThisCombat` | ancient | McpMod.RelicCombatState.cs:70 | mod-scan |
 | `ToyBox._combatsSeen` | ancient | McpMod.RelicCombatState.cs:224 | mod-scan |
@@ -507,13 +507,13 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Vambrace._blockGainedThisCombat` | shared | McpMod.RelicCombatState.cs:42 | mod-scan |
 | `Vambrace._triggeringCard` | shared | McpMod.StateAllowlist.Generated.cs:121 | allowlist |
 | `VenerableTeaSet._gainEnergyInNextCombat` | shared | McpMod.RelicCombatState.cs:200 | mod-scan |
-| `WingedBoots.DynamicVars.Rooms` | ancient | McpMod.RelicCombatState.cs:272（DynamicVars を丸ごと出す） | mod-scan |
+| `WingedBoots.DynamicVars.Rooms` | ancient | McpMod.RelicCombatState.cs:287（DynamicVars を丸ごと出す） | mod-scan |
 | `WingedBoots._timesUsed` | ancient | McpMod.RelicCombatState.cs:216 | mod-scan |
-| `WongosMysteryTicket.DynamicVars.RemainingCombats` | event-only | McpMod.RelicCombatState.cs:272（DynamicVars を丸ごと出す） | mod-scan |
+| `WongosMysteryTicket.DynamicVars.RemainingCombats` | event-only | McpMod.RelicCombatState.cs:287（DynamicVars を丸ごと出す） | mod-scan |
 | `WongosMysteryTicket._combatsFinished` | event-only | McpMod.RelicCombatState.cs:227 | mod-scan |
 | `WongosMysteryTicket._gaveRelic` | event-only | IsUsedUp => GaveRelic。レリックの used_up に出ている（McpMod.StateBuilder.cs:1722） | manual |
-| `Wuppy[relic].DynamicVars.CurrentHp` | event-only | McpMod.RelicCombatState.cs:272（DynamicVars を丸ごと出す） | mod-scan |
-| `Wuppy[relic].DynamicVars.MaxHp` | event-only | McpMod.RelicCombatState.cs:272（DynamicVars を丸ごと出す） | mod-scan |
+| `Wuppy[relic].DynamicVars.CurrentHp` | event-only | McpMod.RelicCombatState.cs:287（DynamicVars を丸ごと出す） | mod-scan |
+| `Wuppy[relic].DynamicVars.MaxHp` | event-only | McpMod.RelicCombatState.cs:287（DynamicVars を丸ごと出す） | mod-scan |
 | `Wuppy[relic]._currentHp` | event-only | setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271） | manual |
 | `Wuppy[relic]._maxHp` | event-only | setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271） | manual |
 

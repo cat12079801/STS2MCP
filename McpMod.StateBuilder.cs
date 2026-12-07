@@ -3626,35 +3626,21 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> BuildRelicSelectState(NChooseARelicSelection screen, RunState runState)
     {
-        var state = new Dictionary<string, object?>();
-
-        state["prompt"] = "Choose a relic.";
-
-        var relicHolders = FindAll<NRelicBasicHolder>(screen);
-        var relics = new List<Dictionary<string, object?>>();
-        int index = 0;
-        foreach (var holder in relicHolders)
+        var input = ReadRelicSelection(screen);
+        var context = BuildDecisionContext("relic", input.Shown, runState, null, relicSelection: input);
+        var state = new Dictionary<string, object?>
         {
-            var relic = holder.Relic?.Model;
-            if (relic == null) continue;
-
-            relics.Add(new Dictionary<string, object?>
-            {
-                ["index"] = index,
-                ["id"] = relic.Id.Entry,
-                ["name"] = SafeGetText(() => relic.Title),
-                ["description"] = SafeGetText(() => relic.DynamicDescription),
-                ["rarity"] = relic.Rarity.ToString(),
-                ["keywords"] = BuildHoverTips(relic.HoverTipsExcludingRelic)
-            });
-            index++;
-        }
-        state["relics"] = relics;
-
-        var skipButton = screen.GetNodeOrNull<NClickableControl>("SkipButton");
-        state["can_skip"] = skipButton?.IsEnabled == true && skipButton.Visible;
-        state["decision_context"] = BuildDecisionContext("relic", null, runState, null);
-
+            ["prompt"] = "Choose a relic.",
+            ["relics"] = input.VisibleHolders.Select(entry => BuildRelicCandidate(entry.Model, entry.Index, "relic_select")).ToList(),
+            ["can_skip"] = input.CanSkip,
+            ["candidates_complete"] = input.CandidatesComplete,
+            ["decision_context"] = context
+        };
+        if (input.SkipReason != null) state["can_skip_unavailable_reason"] = input.SkipReason;
+        if (!input.CandidatesComplete)
+            state["candidates_unavailable_reason"] = input.CandidatesReason
+                ?? (context.GetValueOrDefault("unavailable_reasons") as List<string>)?.FirstOrDefault()
+                ?? "relic candidate correspondence was not verified";
         return state;
     }
 
@@ -3793,15 +3779,7 @@ public static partial class McpMod
             {
                 var relic = holder.Relic?.Model;
                 if (relic == null) continue;
-                relics.Add(new Dictionary<string, object?>
-                {
-                    ["index"] = index,
-                    ["id"] = relic.Id.Entry,
-                    ["name"] = SafeGetText(() => relic.Title),
-                    ["description"] = SafeGetText(() => relic.DynamicDescription),
-                    ["rarity"] = relic.Rarity.ToString(),
-                    ["keywords"] = BuildHoverTips(relic.HoverTipsExcludingRelic)
-                });
+                relics.Add(BuildRelicCandidate(relic, index, "treasure"));
                 index++;
             }
             state["relics"] = relics;

@@ -15,6 +15,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace STS2_MCP;
@@ -79,15 +80,22 @@ public static partial class McpMod
             var cards = Arg("cards") as IReadOnlyList<CardModel>;
             var player = Arg("player") as Player ?? cards?.FirstOrDefault()?.Owner;
             if (player == null) return;
-            IReadOnlyList<object?>? candidates = Arg("relics") is IReadOnlyList<RelicModel> relics ? relics.Cast<object?>().ToList()
-                : cards?.Cast<object?>().ToList();
+            var relics = Arg("relics") as IReadOnlyList<RelicModel>;
+            IReadOnlyList<object?>? candidates = (IReadOnlyList<object?>?)relics ?? cards;
             // The fight in progress, not player.Creature.CombatState: on the reward screen after a fight the creature still
             // points at the finished fight (CombatManager.DetachCreatures runs at CombatRoom.Exit) while no fight is live.
             var combat = GetLiveCombatStateForSelection();
+            bool isRelicSelection = OpenCardSelections.SelectorShowsScreen("relic", __originalMethod.Name);
             var record = OpenCardSelections.Add(__originalMethod.Name, player, player, combat,
-                candidates: candidates, attempt: CaptureCombatAttempt(combat, liveOnly: true));
-            AttachSelectionOpener(record);
+                candidates: candidates, attempt: CaptureCombatAttempt(combat, liveOnly: true),
+                chooserPlayerId: isRelicSelection ? player.NetId.ToString() : null);
             __state = record;
+            if (isRelicSelection) CaptureRelicSelectionOrigin(record, player);
+            AttachSelectionOpener(record);
+#if RELIC_SELECT_VERIFICATION
+            if (isRelicSelection && RelicSelectScenarioOpener(player, relics) is { } scenarioOpener)
+                record.Opener = scenarioOpener;
+#endif
         }
         catch (Exception ex) { GD.PrintErr($"[STS2 MCP] Decision context record failed: {ex.GetType().Name}: {ex.Message}"); }
     }
@@ -97,6 +105,35 @@ public static partial class McpMod
 
     private static void DecisionSelectionTaskRelic(Task<RelicModel?> __result, OpenCardSelection? __state)
         => CloseChoiceSelectionWhenDone(__result, __state);
+
+    private static void CaptureRelicSelectionOrigin(OpenCardSelection record, Player player)
+    {
+        try
+        {
+            var room = player.RunState.CurrentRoom ?? throw new InvalidOperationException("current room is unavailable");
+            var origin = new Dictionary<string, object?>();
+            switch (room)
+            {
+                case EventRoom eventRoom:
+                    string eventId = eventRoom.CanonicalEvent.Id.Entry;
+                    if (string.IsNullOrWhiteSpace(eventId)) throw new InvalidOperationException("canonical event ID is empty");
+                    origin["room_type"] = "event";
+                    origin["event_id"] = eventId;
+                    break;
+                case RestSiteRoom:
+                    origin["room_type"] = "rest_site";
+                    break;
+                default:
+                    if (room.RoomType is RoomType.Event or RoomType.RestSite or RoomType.Unassigned
+                        || !Enum.IsDefined(room.RoomType))
+                        throw new InvalidOperationException($"unrecognized current room: {room.GetType().Name}");
+                    origin["room_type"] = room.RoomType.ToString().ToLowerInvariant();
+                    break;
+            }
+            record.OriginRoom = origin;
+        }
+        catch (Exception ex) { record.OriginRoomUnavailableReason = $"{ex.GetType().Name}: {ex.Message}"; }
+    }
 
     // Who opened the selection and where in the fight's log it began. Called from both trackers' prefixes.
     private static void AttachSelectionOpener(OpenCardSelection record)
@@ -173,23 +210,30 @@ public static partial class McpMod
     /// </summary>
     private static Dictionary<string, object?> BuildDecisionContext(string screenKind, IReadOnlyList<object?>? shown,
         IRunState runState, Dictionary<string, object?>? choiceSource, OpenCardSelection? matchedChoose = null,
-        string? chooseReason = null)
+        string? chooseReason = null, RelicSelectionInput? relicSelection = null)
     {
         var result = new Dictionary<string, object?> { ["version"] = DecisionContextVersion, ["known"] = false, ["screen"] = screenKind };
         try
         {
             bool deckLike = screenKind is "deck" or "bundle" or "relic";
-            if (deckLike && _decisionContextTrackingError != null)
+            if (deckLike && screenKind != "relic" && _decisionContextTrackingError != null)
                 throw new InvalidOperationException($"decision context tracking unavailable: {_decisionContextTrackingError}");
             if (!deckLike && _choiceSourceTrackingError != null)
                 throw new InvalidOperationException($"choice source tracking unavailable: {_choiceSourceTrackingError}");
             var local = LocalContext.GetMe(runState) ?? throw new InvalidOperationException("local player not found");
             object? live = GetLiveCombatStateForSelection();
-            var record = (screenKind == "choose" && choiceSource != null ? matchedChoose : OpenCardSelections.Latest(s => ReferenceEquals(s.Player, local)
+            OpenCardSelection? record;
+            if (screenKind == "relic")
+                record = relicSelection != null && shown != null ? MatchRelicSelection(relicSelection, shown, local, live) : null;
+            else if (screenKind == "choose" && choiceSource != null)
+                record = matchedChoose;
+            else
+                record = OpenCardSelections.Latest(s => ReferenceEquals(s.Player, local)
                     && ReferenceEquals(s.CombatState, live)
                     && OpenCardSelections.SelectorShowsScreen(screenKind, s.Selector)
-                    && (shown == null || OpenCardSelections.ShowsCandidates(s, shown))))
-                ?? throw new InvalidOperationException(chooseReason ?? $"no open selection entry matches this {screenKind} screen");
+                    && (shown == null || OpenCardSelections.ShowsCandidates(s, shown)));
+            if (record == null) throw new InvalidOperationException(relicSelection?.CandidatesReason ?? chooseReason
+                    ?? $"no open selection entry matches this {screenKind} screen");
             result["in_combat"] = live != null;
             result["selector"] = record.Selector;
             result["outer_selectors"] = OpenCardSelections.OuterSelectors(record);
@@ -197,8 +241,17 @@ public static partial class McpMod
             result["opener"] = record.Opener;
             result["opened_at_combat_log_seq"] = record.OpenedAtLogSeq;
             result["choice_source"] = choiceSource;
-            result["known"] = record.Opener is Dictionary<string, object?> opener && opener.GetValueOrDefault("kind") != null;
-            if (result["known"] is false) result["unavailable_reasons"] = new List<string> { "opener not found on the call stack" };
+            var reasons = new List<string>();
+            if (record.Opener is not Dictionary<string, object?> opener || opener.GetValueOrDefault("kind") == null)
+                reasons.Add("opener not found on the call stack");
+            if (screenKind == "relic")
+            {
+                result["origin_room"] = record.OriginRoom;
+                if (record.OriginRoom == null)
+                    reasons.Add(record.OriginRoomUnavailableReason ?? "origin room was not recorded");
+            }
+            result["known"] = reasons.Count == 0;
+            if (reasons.Count > 0) result["unavailable_reasons"] = reasons;
         }
         catch (Exception ex)
         {

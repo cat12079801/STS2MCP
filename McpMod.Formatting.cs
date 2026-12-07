@@ -1063,8 +1063,12 @@ public static partial class McpMod
             sb.AppendLine();
         }
 
-        bool canSkip = relicSelect.TryGetValue("can_skip", out var cs) && cs is true;
-        sb.AppendLine($"Use `select_relic(index)` to choose. Can skip: {(canSkip ? "Yes" : "No")}");
+        if (relicSelect.GetValueOrDefault("candidates_complete") is false)
+            sb.AppendLine($"Relic input unavailable: {relicSelect.GetValueOrDefault("candidates_unavailable_reason")}");
+        else
+            sb.AppendLine("Use `select_relic(index)` to choose.");
+        string canSkip = relicSelect.GetValueOrDefault("can_skip") switch { true => "Yes", false => "No", _ => "Unknown" };
+        sb.AppendLine($"Can skip: {canSkip}");
         sb.AppendLine();
     }
 

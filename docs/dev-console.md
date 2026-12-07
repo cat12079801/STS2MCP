@@ -119,6 +119,37 @@ Task の例外時は、ゲームの `TaskHelper.LogTaskExceptions` がログを�
   `dev_console requires a non-empty string 'command'.` をそのまま返す（準備の前の設定確認に使う）。通らなければガードの拒否を返す。
   許可リスト外のコマンドは判定を読まずに従来どおり拒否する。
 
+## レリック選択の採取ケース
+
+`dotnet build` に `-p:RelicSelectVerification=true` を付けた検証 DLL だけが `setup_relic_select` を受け付ける。
+`scenario_capabilities.relic_select_setup: 1` が検証 DLL の印。プロファイル2・ソロ・開発コンソール有効の検証ランで使う。
+セットアップ時はケースと親画面を対応させ、メインスレッドの `scenario_setup_guard` と実際に押せる親入力を調べる。
+
+| ケース | 開始条件 | 提示順と採取する操作 |
+|---|---|---|
+| A | ネオーとの会話を終え、未選択の選択肢が有効。イチゴ・洋ナシが未所持 | `STRAWBERRY`、`PEAR`。標準値なら index 1 の洋ナシを選ぶ |
+| B | 同じ階の休憩所に有効な入力がある。宝飾の仮面が未所持でデッキに Power がない | `CIRCLET`、`JEWELED_MASK`。`can_skip: true` を確認してスキップする |
+
+採取するケースだけを実行する。セットアップは画面を開く処理を開始し、選択の答えを待つ前に応答を返す。
+以下の各 POST の前後で `bin/sts2-api state-passive` を使い、観測を別に保存する。
+親画面では `bin/sts2-api state-passive scenario-setup` でガードも保存できる。
+
+```fish
+# A
+env STS2_NOWAIT=1 bin/sts2-api act setup_relic_select case A
+# 提示と送信直前の state を保存してから実行
+env STS2_NOWAIT=1 bin/sts2-api act select_relic index 1
+
+# B
+env STS2_NOWAIT=1 bin/sts2-api act setup_relic_select case B
+# 提示と送信直前の state を保存してから実行
+env STS2_NOWAIT=1 bin/sts2-api act skip_relic_selection
+```
+
+ケース実行中の `decision_context.opener` は `kind: "verification_scenario"` と `case` を持つ。
+`RelicSelectCmd.FromChooseARelicScreen` が返した現物を `RelicCmd.Obtain` に渡す。スキップ時は元の親入力に戻る。
+取得した個数・HP・親入力の復帰は別の GET で確認する。状態と選択 action は配布版と共通。
+
 ## 許可リストと実名
 
 局面作成と、設計で指定された `dump` / `log` の診断用途に限定する。

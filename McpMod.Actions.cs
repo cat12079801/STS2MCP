@@ -94,8 +94,11 @@ public static partial class McpMod
             "cancel_bundle_selection" => ExecuteCancelBundleSelection(),
             "combat_select_card" => ExecuteCombatSelectCard(data),
             "combat_confirm_selection" => ExecuteCombatConfirmSelection(),
-            "select_relic" => ExecuteSelectRelic(data),
-            "skip_relic_selection" => ExecuteSkipRelicSelection(),
+            "select_relic" => ExecuteSelectRelic(runState, data),
+            "skip_relic_selection" => ExecuteSkipRelicSelection(runState),
+#if RELIC_SELECT_VERIFICATION
+            "setup_relic_select" => StartRelicSelectScenario(runState, player, data),
+#endif
             "claim_treasure_relic" => ExecuteClaimTreasureRelic(data),
             "crystal_sphere_set_tool" => ExecuteCrystalSphereSetTool(data),
             "crystal_sphere_click_cell" => ExecuteCrystalSphereClickCell(data),
@@ -1462,7 +1465,7 @@ public static partial class McpMod
         };
     }
 
-    private static Dictionary<string, object?> ExecuteSelectRelic(Dictionary<string, JsonElement> data)
+    private static Dictionary<string, object?> ExecuteSelectRelic(RunState runState, Dictionary<string, JsonElement> data)
     {
         var overlay = NOverlayStack.Instance?.Peek();
         if (overlay is not NChooseARelicSelection screen)
@@ -1471,38 +1474,16 @@ public static partial class McpMod
         if (!TryGetIntParam(data, out int index, "index", "relic_index"))
             return MissingIntParam("relic index", "index", "relic_index");
 
-        var holders = FindAll<NRelicBasicHolder>(screen);
-        if (index < 0 || index >= holders.Count)
-            return Error($"Relic index {index} out of range ({holders.Count} relics available)");
-
-        var holder = holders[index];
-        string relicName = SafeGetText(() => holder.Relic?.Model?.Title) ?? "unknown";
-        holder.ForceClick();
-
-        return new Dictionary<string, object?>
-        {
-            ["status"] = "ok",
-            ["message"] = $"Selecting relic: {relicName}"
-        };
+        return SubmitRelicSelection(screen, runState, index);
     }
 
-    private static Dictionary<string, object?> ExecuteSkipRelicSelection()
+    private static Dictionary<string, object?> ExecuteSkipRelicSelection(RunState runState)
     {
         var overlay = NOverlayStack.Instance?.Peek();
         if (overlay is not NChooseARelicSelection screen)
             return Error("No relic selection screen is open");
 
-        var skipButton = screen.GetNodeOrNull<NClickableControl>("SkipButton");
-        if (skipButton is not { IsEnabled: true })
-            return Error("No skip option available");
-
-        skipButton.ForceClick();
-
-        return new Dictionary<string, object?>
-        {
-            ["status"] = "ok",
-            ["message"] = "Skipping relic selection"
-        };
+        return SubmitRelicSelection(screen, runState, index: null);
     }
 
     private static Dictionary<string, object?> ExecuteClaimTreasureRelic(Dictionary<string, JsonElement> data)

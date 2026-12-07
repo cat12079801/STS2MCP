@@ -1148,6 +1148,15 @@
   "cs_type": "bool",
   "kind": "field"
  },
+ "RelicModel._dynamicVars": {
+  "class": "public",
+  "reader_key": "RelicCandidateMaxHpKey",
+  "json_key": "MaxHp",
+  "type_full": "MegaCrit.Sts2.Core.Models.RelicModel",
+  "cs_type": "DynamicVarSet?",
+  "kind": "field",
+  "note": "所持品の player.relics[].vars と同じ初期化済みの集合を読み、候補では表示中の Strawberry・Pear・Mango・NutritiousOyster・LoomingFruit に限り、取得時の MaxHpVar.BaseValue を relic_select.relics[].vars.MaxHp・treasure.relics[].vars.MaxHp に出す。各クラスの CanonicalVars / AfterObtained が説明と取得処理で共有する値。提示前の候補と他の変数は出さない（sts2#1764）"
+ },
  "RelicModel._owner": {
   "class": "static/derived",
   "note": "他のモデルへの参照（所属）。state では入れ子・id で表す"

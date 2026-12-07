@@ -28,7 +28,10 @@ public static partial class McpMod
         ["selection_uid"] = 1,
         // player.potions[].can_use_now / valid_target_entity_ids / can_use_now_reason and
         // use_potion's expected_potion_id (sts2#1012).
-        ["potion_availability"] = 1
+        ["potion_availability"] = 1,
+#if RELIC_SELECT_VERIFICATION
+        ["relic_select_setup"] = 1,
+#endif
     };
 
     // Screens a setup console command may run from, and the room each one has to be in.

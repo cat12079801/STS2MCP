@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.10.1",      // Contract version (semver) — see below
+  "schema": "2.11.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -184,8 +184,9 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 ([`player.potions[]`](#ポーションをいま使えるかplayerpotionsschema-11) and `use_potion`'s `expected_potion_id`, `cat12079801/sts2#1012`). It is a build constant on every state (and `GET /`). A client gates
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
+The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.10.1"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.11.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -206,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.10.1 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.11.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -303,6 +304,8 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.9.1** — [イベントの本文](#event--event--ancient-encounter)をローカルプレイヤーの現在のページから読む（`cat12079801/sts2#1697`）。
 - **2.10.0** — [通常店](#shop--shop)に購入ロック、退出経路、悪臭ポーションの売値を加え、[店の除去候補](#card_select--card-selection-overlay)に元のデッキ位置を加える（`cat12079801/sts2#1763`）。
 - **2.10.1** — 店で購入中に出る報酬の `proceed` を退店より先に処理し、[通常店](#shop--shop)の Markdown に退出経路・購入ロック・売値を表示する（`cat12079801/sts2#1763`）。
+- **2.11.0** — [レリック選択](#relic_select--relic-choice-overlay)に候補の完全性と選択開始時の部屋を出す。
+  レリック選択と[宝箱](#treasure--treasure-room)の表示中の最大 HP 型候補に `vars.MaxHp` を出す（`cat12079801/sts2#1764`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4077,6 +4080,8 @@ A relic-only shop disguised as an event. Uses `shop_purchase` and `proceed` acti
 ### `treasure` — Treasure Room
 
 Chest is auto-opened on first state query.
+Passive reads observe the chest in its current state. Visible maximum-HP offers use the same
+[`vars.MaxHp` contract](#最大-hp-型の候補値schema-2110) as the relic choice screen.
 
 ```jsonc
 {
@@ -4417,8 +4422,8 @@ A と S は等値比較に使う。ローカル chooser・試行・入口・候�
   入口（`FromDeckForUpgrade` / `FromDeckForTransformation` / `FromDeckForEnchantment`〔3 つの多重定義〕/ `FromDeckForRemoval` /
   `FromDeckGeneric` / `FromChooseABundleScreen` / `RelicSelectCmd.FromChooseARelicScreen`）は別の読むだけの prefix・postfix
   （Harmony ID `com.sts2mcp.decisioncontext`。player を context の代わりにする）。state を作るときは、ローカル player・
-  同じ戦闘（戦闘外なら戦闘の無い記録）・その画面を出す入口のうち、開いている最も新しい記録を使う。
-  戦闘中 choose は `choice_source` と同じ一意に照合した記録を使う。
+  同じ戦闘（戦闘外なら戦闘の無い記録）・その画面を出す入口で照合する。戦闘中 choose は `choice_source` と同じ一意に照合した記録を使う。
+  レリック選択も[表示中の候補参照を使って一意に照合する](#relic_select--relic-choice-overlay)。その他の画面は条件に合う最新の記録を使う。
 - `opener`: 入口が呼ばれたときの呼出し履歴（`System.Diagnostics.StackTrace`）でいちばん近いゲームのフレーム。async メソッドの
   同期の部分は呼んだ側のスタックで走るので、レリックの `AfterObtained`・イベントの選択肢・休憩所の `OnSelect`・札の `OnPlay`・
   パワーの通知がそこにある。コンパイラが作る状態機械・ラムダのフレームは元のメソッドの名前にする。MOD・Harmony・ランタイム・
@@ -4715,7 +4720,7 @@ Choose between bundles of cards (e.g. from Scroll Boxes relic).
 
 ### `relic_select` — Relic Choice Overlay
 
-Boss relic selection. Pick is immediate.
+The choice screen opened by `RelicSelectCmd.FromChooseARelicScreen`. A press submits a choice to the game.
 
 ```jsonc
 {
@@ -4725,19 +4730,52 @@ Boss relic selection. Pick is immediate.
     "relics": [
       {
         "index": 0,
-        "id": "BLACK_STAR",
-        "name": "Black Star",
-        "description": "Elites drop an additional relic.",
-        "rarity": "Rare",
-        "keywords": [ /* Keyword Objects */ ]
+        "id": "PEAR",
+        "name": "Pear",
+        "description": "Upon pickup, raise your Max HP by 10.",
+        "rarity": "Uncommon",
+        "keywords": [ /* Keyword Objects */ ],
+        "vars": { "MaxHp": 10 }
       }
     ],
-    "can_skip": true
+    "can_skip": true,
+    "candidates_complete": true,
+    "decision_context": {
+      "version": 1,
+      "screen": "relic",
+      "selector": "FromChooseARelicScreen",
+      "chooser_player_id": "1",
+      "in_combat": false,
+      "known": true,
+      "origin_room": { "room_type": "event", "event_id": "NEOW" },
+      "opener": { "kind": "verification_scenario", "case": "A", "method": "setup_relic_select" }
+    }
   },
   "run": { ... },
   "player": { ... }
 }
 ```
+
+- `relics[].index` は従来の `select_relic` が押す holder の 0 始まりの添字。非表示または model を欠く holder の行は省き、後続の index に欠番を残す。
+  `NChooseARelicSelection._Ready` が `RelicRow` に作る全 holder が表示中・有効で、列の順に `FromChooseARelicScreen` の未完了の候補と
+  同じ現物を指すとき、`candidates_complete: true`。照合は selector・ローカル選択者・同じ戦闘（戦闘外では双方なし）も確認する。
+  候補不足・不一致・複数の一致などは `candidates_complete: false` と `candidates_unavailable_reason` を返し、選択もスキップも拒否する。
+- `can_skip` は `SkipButton` がツリー上で表示中かつ有効なら true、非表示または無効なら false。
+  ボタンがないか読み取れないときは null と `can_skip_unavailable_reason`。スキップ時は押下直前に再確認する。
+- `decision_context.origin_room` は選択開始時の `RunState.CurrentRoom`。部屋種別を `room_type` に出し、実際の `EventRoom` なら
+  `CanonicalEvent.Id.Entry` を `event_id` に出す。実際の `RestSiteRoom` は `room_type: "rest_site"`。
+  `opener` は呼出元を示す別の値。未照合は `known: false` と `unavailable_reasons`、照合済みで部屋が読めないときはさらに `origin_room: null`。
+  [採取用の呼出元](dev-console.md#レリック選択の採取ケース)だけは `opener.kind: "verification_scenario"` とケースを出す。
+- `NChooseARelicSelection.SelectHolder` / `OnSkipButtonReleased` が結果を返し、`RelicsSelected` が画面を閉じる。`_ExitTree` は未完了の選択を取り消す。
+  取得は呼出元による `RelicCmd.Obtain` の処理。操作応答は押下の受付を示す。取得の成否と親画面の次入力は後続の独立した state で照合する。
+
+#### 最大 HP 型の候補値（schema 2.11.0）
+
+`STRAWBERRY`・`PEAR`・`MANGO`・`NUTRITIOUS_OYSTER`・`LOOMING_FRUIT` の提示中の行に `vars.MaxHp` を出す。
+出典（`sts2-ae309f85`）は各レリックの `CanonicalVars` / `AfterObtained`。取得時は候補個体の `DynamicVars.MaxHp.BaseValue` が
+`CreatureCmd.GainMaxHp` に渡る。MOD は所持品と共通の reader で `RelicModel._dynamicVars` の初期化済みの集合を読む。
+集合が読めない場合は `vars: null` と `unavailable_reasons.vars`、`MaxHpVar` が読めない場合は `vars.MaxHp: null` と
+`unavailable_reasons["vars.MaxHp"]`。他の ID では候補の `vars` を省く。[内部状態の棚卸し](state-inventory.md)
 
 ### `crystal_sphere` — Crystal Sphere Minigame
 
@@ -5532,7 +5570,7 @@ Cancel the bundle preview.
 
 ### `select_relic`
 
-Pick a relic from the relic choice screen. Selection is immediate.
+Press the relic holder at the provided index of a complete relic choice.
 
 ```json
 { "action": "select_relic", "index": 0 }
@@ -5544,7 +5582,7 @@ Pick a relic from the relic choice screen. Selection is immediate.
 
 ### `skip_relic_selection`
 
-Skip the relic choice.
+Press the visible, enabled skip button of a complete relic choice.
 
 ```json
 { "action": "skip_relic_selection" }

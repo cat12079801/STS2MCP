@@ -87,6 +87,8 @@ internal sealed class OpenCardSelection
     public bool Evicted { get; set; }
     /// <summary>decision_context.opener: the nearest game frame that called the entry point (McpMod.DecisionContext.cs).</summary>
     public object? Opener { get; set; }
+    public Dictionary<string, object?>? OriginRoom { get; set; }
+    public string? OriginRoomUnavailableReason { get; set; }
     /// <summary>combat_log.next_seq when the selection opened: the selection row says where in the fight it began.</summary>
     public long? OpenedAtLogSeq { get; set; }
     /// <summary>Another entry point opened the same selection inside this one (FromHandForDiscard → FromHand): only the
@@ -228,6 +230,27 @@ internal static class OpenCardSelections
                 1 => (matches[0], ""),
                 0 => (null, "no pending choose call matches this chooser, combat and ordered holders"),
                 _ => (null, "multiple pending choose calls match this chooser, combat and ordered holders")
+            };
+        }
+    }
+
+    internal static (OpenCardSelection? Record, string? Reason) MatchRelic(
+        object player, object? combat, IReadOnlyList<object?> shown)
+    {
+        if (shown.Count == 0 || shown.Any(relic => relic == null))
+            return (null, "relic holders are empty or missing a model");
+        if (shown.Distinct(ReferenceEqualityComparer.Instance).Count() != shown.Count)
+            return (null, "multiple holders reference the same relic instance");
+        lock (Gate)
+        {
+            var matches = Open.Where(record => SelectorShowsScreen("relic", record.Selector)
+                && ReferenceEquals(record.Player, player) && ReferenceEquals(record.CombatState, combat)
+                && Pending(record) && ShowsCandidates(record, shown)).Take(2).ToList();
+            return matches.Count switch
+            {
+                1 => (matches[0], null),
+                0 => (null, "no pending relic selection matches this chooser, combat and ordered holders"),
+                _ => (null, "multiple pending relic selections match this chooser, combat and ordered holders")
             };
         }
     }
