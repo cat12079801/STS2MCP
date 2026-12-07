@@ -317,5 +317,7 @@
 
 ## 試験
 
+- [`PlayCardResponseContract`](../tests/PlayCardResponseContract/README.md) は `play_card` の拒否理由と受付結果を本番コードが書き出す HTTP 本文で検証する。採取ディレクトリを渡すと、ハッシュで照合した原本から UID 拒否・標的拒否・正しい受付の前後 state とプレイ履歴を検証する（`cat12079801/sts2#1758`）。
+
 - `tests/*Contract/` に、ゲームの DLL を使わない契約試験を置いている（札の詳細・コスト・戦闘の強化結果・uid・カード選択・戦闘中の choose-a-card・敵に当てられるか・戦闘の履歴・戦闘の出来事の通し列と選択の文脈・開発コンソール・HTTP の要求の検査・パワーとレリックの内部状態・報酬・生成の候補・v0.113 対応・画面の遷移の解決中・検証用の採取の契約・ポーションの使用可否・ワッピーの戦闘中の状態）
 - `tests/PatchTargetsContract/` だけはゲームの DLL（`sts2.dll`・`0Harmony.dll`）を参照する。MOD の install のメソッドを本物の `sts2.dll` に対して呼び、すべての Harmony の patch の当て先が解決して当たること（群ごとの失敗が無いこと・ID ごとの patch の数・履歴の *Entry がすべて patch した記録メソッドから出ること・先に作られた置き換えに後から patch したメソッドがインライン化されうる呼出しが無いこと）を確かめる。ゲームは起動しない

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- V0113CompatContract と同じ方法で、巨大な partial クラスから本番の定義を取り込む。 -->
+  <Target Name="IncludePlayCardContractSource" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_Actions>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Actions.cs'))</_Actions>
+      <_Helpers>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Helpers.cs'))</_Helpers>
+      <_Mod>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.cs'))</_Mod>
+    </PropertyGroup>
+    <ItemGroup>
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Actions), '(?ms)^    private static [^\r\n]+ TryGetIntParam\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Actions), '(?ms)^    private static [^\r\n]+ TryReadStringParam\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Actions), '(?ms)^    private static [^\r\n]+ TryReadTargetId\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Actions), '(?ms)^    private static [^\r\n]+ ExecutePlayCard\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Actions), '(?ms)^    private static [^\r\n]+ ResolveTarget\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Helpers), '(?ms)^    internal static bool IsPlayPhase\([^\r\n]+Player\? player\).*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Helpers), '(?ms)^    private static bool IsPlayerSideTurn\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Helpers), '(?ms)^    internal static void SendJson\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Helpers), '(?ms)^    internal static void SendError\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Helpers), '(?ms)^    internal static void SendUnavailable\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Helpers), '(?ms)^    private static [^\r\n]+ Error\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Helpers), '(?ms)^    private static [^\r\n]+ EnsureStatus\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_Mod), '(?ms)^    internal static readonly JsonSerializerOptions _jsonOptions =.*?^    \};\s*?^    internal static readonly JsonSerializerOptions _jsonOptionsPretty =.*?^    \};').Value)))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)PlayCardContractSource.g.cs"
+                      Lines="#nullable enable;using System.Text%3B;using System.Text.Encodings.Web%3B;using System.Text.Json%3B;using System.Text.Json.Serialization%3B;using MegaCrit.Sts2.Core.Combat%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_Definition);}"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)PlayCardContractSource.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>
