@@ -25,6 +25,15 @@ public static partial class McpMod
             sb.AppendLine($"*{promptObj}*");
         }
 
+        if (cardSelect.TryGetValue("enchantment_id", out var enchantmentId))
+        {
+            string enchantment = enchantmentId is string id ? id : "unknown";
+            var amount = cardSelect.GetValueOrDefault("enchantment_amount")?.ToString() ?? "unknown";
+            sb.AppendLine($"**Enchantment: {enchantment} | Amount per card: {amount}**");
+            if (cardSelect.GetValueOrDefault("unavailable_reasons") is Dictionary<string, string> reasons)
+                sb.AppendLine($"Enchantment fields unavailable ({string.Join(", ", reasons.Keys)})");
+        }
+
         // How many are picked out of how many the screen wants. Without this line a caller
         // on a multi-card screen cannot tell whether confirming will do anything.
         if (cardSelect.TryGetValue("selected_count", out var selCountObj) && selCountObj is int selCount)
@@ -61,6 +70,8 @@ public static partial class McpMod
                 string uid = card.TryGetValue("uid", out var u) && u != null ? $" `{u}`" : "";
                 string exhaustNext = card.GetValueOrDefault("exhaust_on_next_play") is true ? " [exhaust-next]" : "";
                 sb.AppendLine($"- {selected}[{card["index"]}]{uid} **{card["name"]}** ({card["cost"]} energy{starCost}) [{card["type"]}] {card["rarity"]}{exhaustNext} - {card["description"]}");
+                if (screenType == "enchant" && card.TryGetValue("deck_index", out var deckIndex))
+                    sb.AppendLine(deckIndex is int index ? $"  - Deck index: {index}" : "  - Deck index unavailable (deck_index)");
                 AppendUpgradePreviewLine(sb, card);
                 AppendCardEnergyCostMarkdown(sb, card);
                 AppendCombatInstanceMarkdown(sb, card);

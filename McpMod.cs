@@ -119,8 +119,9 @@ public static partial class McpMod
     /// 2.13.0: matched Crystal Sphere board inputs and custom reward sessions (sts2#1767).
     /// 2.14.0: initial option keys and deck-bound enchantment targets for two events (sts2#1774).
     /// 2.15.0: selected character ID on the standard solo character-select screen (sts2#1787).
+    /// 2.16.0: normal event enchantment candidates and open enchantment selections (sts2#1791).
     /// </summary>
-    public const string StateSchema = "2.15.0";
+    public const string StateSchema = "2.16.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

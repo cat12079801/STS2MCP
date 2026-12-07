@@ -15,7 +15,20 @@
     <Compile Include="../../McpMod.RewardFormatting.cs" Link="RewardFormatting.cs" />
     <Compile Include="../../McpMod.SelectionCandidateFormatting.cs" Link="SelectionCandidateFormatting.cs" />
     <Compile Include="../../McpMod.UpgradePreviewFormatting.cs" Link="UpgradePreviewFormatting.cs" />
+    <Compile Include="../../McpMod.StateAllowlist.Generated.cs" Link="StateAllowlist.Generated.cs" />
     <None Include="../../McpMod.cs;../../McpMod.StateBuilder.cs;../../McpMod.Actions.cs"
           Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="IncludeCardSelectContractSource" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_StateBuilderSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.StateBuilder.cs'))</_StateBuilderSource>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_StateBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildCardSelectState\(.*?^    \}').Value)))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)CardSelectContractSource.g.cs" Lines="#nullable enable;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Nodes.CommonUi%3B;using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection%3B;using MegaCrit.Sts2.Core.Rooms%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_CardSelectContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)CardSelectContractSource.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

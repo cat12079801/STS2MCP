@@ -137,7 +137,7 @@ public static partial class McpMod
     private const string PetPowerIdsKey = "power_ids";
     // Discovery._mockSelectedCard（個体ごとのテスト用上書き。安定入力で実手札の親 UID ごとに有無だけを通常選択経路の判定に使う。指定された札は公開しない。）
     private const string DiscoveryObservationContextKey = "discovery_observation_context";
-    // EventOption.TextKey（event.options[].text_key は表示中のらせんの渦巻き・水浸しの写字室の初期ボタンを現在の選択肢と参照照合して公開する。）
+    // EventOption.TextKey（event.options[].text_key は通常イベント9件の表示中の初期ボタンを現在の選択肢と参照照合して公開する。）
     private const string EventOptionTextKey = "text_key";
     // ImpaledPower.Data.arrowSources（戦闘中の player.arrow_state.impalements[].slot_indices。ImpaledPower.Applier が所有者の Creature と一致する行だけ、公開された射撃・刺突から確定する矢の列を ImpaledPower.Arrows の順で所有者の枠添字に変換する。#1296（親指締め具の多段の入力）のため範囲に入れる。付与はフールのカード）
     private const string ArrowImpalementsKey = "impalements";
@@ -145,6 +145,10 @@ public static partial class McpMod
     private const string ShopPurchaseInFlightKey = "purchase_in_flight";
     // MonsterModel._isPerformingMove（行動の進行は画面で見える。読取は公開 getter IsPerformingMove。Monster を持つ戦闘個体に実値を battle.creature_activity[].is_performing_move として出す。解決中に開いた選択にも付く）
     private const string MonsterIsPerformingMoveKey = "is_performing_move";
+    // NDeckEnchantSelectScreen._enchantment（ShowScreen が保持するモデルの Id.Entry を card_select.enchantment_id に公開する。プレビュー中も同じ画面から読む。）
+    private const string CardSelectEnchantmentIdKey = "enchantment_id";
+    // NDeckEnchantSelectScreen._enchantmentAmount（ShowScreen が保持する1枚あたりの量を card_select.enchantment_amount に公開する。プレビュー中も同じ画面から読む。）
+    private const string CardSelectEnchantmentAmountKey = "enchantment_amount";
     // NTreasureRoomRelicCollection._isEmptyChest（InitializeRelics が立てる空箱の印。開封演出で画面に現れた後と選択完了後に treasure.empty_chest へ出す。）
     private const string TreasureEmptyChestKey = "empty_chest";
     // Player._potionSlots（所持行は player.potions。安定した戦闘入力で三択瓶に既存の介入源があるときは同じ物理 slot を choice_potion_context に出す。PotionModel.RemoveBeforeUse で消える個体だけを通知の列から除く（sts2#1353）。）

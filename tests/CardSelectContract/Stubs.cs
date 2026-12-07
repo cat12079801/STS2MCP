@@ -26,6 +26,8 @@ namespace MegaCrit.Sts2.Core.Models
         public bool IsUpgradable = true;
         public int CurrentUpgradeLevel;
         public int MaxUpgradeLevel = 1;
+        public Player? Owner;
+        public MegaCrit.Sts2.Core.Entities.Cards.CardPile? Pile;
     }
 }
 
@@ -48,6 +50,7 @@ namespace MegaCrit.Sts2.Core.Entities.Players
 {
     public class Player
     {
+        public ulong NetId { get; init; }
         public MegaCrit.Sts2.Core.Entities.Cards.CardPile? Deck { get; set; }
     }
 }
@@ -97,6 +100,10 @@ namespace MegaCrit.Sts2.Core.Nodes.Cards
         public bool Visible = true;
         public bool InTree = true;
         public bool IsInsideTree() => InTree;
+        public bool IsVisibleInTree() => Visible && InTree;
+        public TestNode? GetNodeOrNull(string path) => null;
+        public T? GetNodeOrNull<T>(string path) where T : class => null;
+        public Godot.Variant Get(string name) => default;
     }
 
     public class NCardGrid(object? cards) : TestNode
@@ -166,6 +173,11 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.CardSelection
     // No declared override here: resolution must walk to the concrete parent.
     public class NDeckUpgradeSelectScreen(NCardGrid? grid) : TestSelectScreen(grid);
     public class NDeckCardSelectScreen(NCardGrid? grid) : TestSelectScreen(grid);
+    public class NDeckTransformSelectScreen(NCardGrid? grid) : TestSelectScreen(grid);
+    public class NSimpleCardSelectScreen(NCardGrid? grid) : TestSelectScreen(grid);
+
+    // The concrete test shapes let the real reader encounter changed and missing fields.
+    public class NDeckEnchantSelectScreen(NCardGrid? grid) : TestSelectScreen(grid);
 
     public sealed class NCombatPileCardSelectScreen(NCardGrid? grid, MegaCrit.Sts2.Core.Entities.Cards.CardPile? pile) : TestSelectScreen(grid)
     {

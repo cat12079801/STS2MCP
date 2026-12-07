@@ -573,6 +573,10 @@
   "class": "static/derived",
   "note": "SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避けて既存リストを読み、表示中のボタンと参照を照合する。"
  },
+ "EventModel._dynamicVars": {
+  "class": "static/derived",
+  "note": "DeepCloneFields が所有イベント用に複製した変数集合。選択肢の照合後、PushVigorousAmount と Cards の IntValue を付与量と要求枚数に使う。"
+ },
  "EventModel._isFinished": {
   "class": "static/derived",
   "note": "IsFinished が立つと NEventRoom.SetOptions が続行ボタンを作る。付与先の読み取りは初期ページに限る。"
@@ -594,7 +598,7 @@
   "type_full": "MegaCrit.Sts2.Core.Events.EventOption",
   "cs_type": "string",
   "kind": "auto_property",
-  "note": "event.options[].text_key は表示中のらせんの渦巻き・水浸しの写字室の初期ボタンを現在の選択肢と参照照合して公開する。"
+  "note": "event.options[].text_key は通常イベント9件の表示中の初期ボタンを現在の選択肢と参照照合して公開する。"
  },
  "EventOption.WasChosen": {
   "class": "exposed",
@@ -935,6 +939,24 @@
  "NCrystalSphereScreen._itemsContainer": {
   "class": "hidden",
   "note": "_Ready が全品のノードを作る。配置の読み取りには使わない。"
+ },
+ "NDeckEnchantSelectScreen._enchantment": {
+  "class": "public",
+  "reader_key": "CardSelectEnchantmentIdKey",
+  "json_key": "enchantment_id",
+  "type_full": "MegaCrit.Sts2.Core.Nodes.Screens.CardSelection.NDeckEnchantSelectScreen",
+  "cs_type": "EnchantmentModel",
+  "kind": "field",
+  "note": "ShowScreen が保持するモデルの Id.Entry を card_select.enchantment_id に公開する。プレビュー中も同じ画面から読む。"
+ },
+ "NDeckEnchantSelectScreen._enchantmentAmount": {
+  "class": "public",
+  "reader_key": "CardSelectEnchantmentAmountKey",
+  "json_key": "enchantment_amount",
+  "type_full": "MegaCrit.Sts2.Core.Nodes.Screens.CardSelection.NDeckEnchantSelectScreen",
+  "cs_type": "int",
+  "kind": "field",
+  "note": "ShowScreen が保持する1枚あたりの量を card_select.enchantment_amount に公開する。プレビュー中も同じ画面から読む。"
  },
  "NEventOptionButton.Event": {
   "class": "static/derived",

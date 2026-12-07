@@ -100,6 +100,7 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Events", "EventOption", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "EventRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Events", "NEventOptionButton", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Screens.CardSelection", "NDeckEnchantSelectScreen", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "TreasureRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Rooms", "NTreasureRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.CommonUi", "NProceedButton", "entity"),
@@ -118,10 +119,11 @@ BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
 BASE_MEMBER_SCOPE = {
     "RunState": {"Modifiers", "GameMode"},
     "MerchantInventory": {"_purchaseInFlight"},
-    "EventModel": {"_canonicalInstance", "Owner", "_currentOptions", "_isFinished"},
+    "EventModel": {"_canonicalInstance", "Owner", "_currentOptions", "_dynamicVars", "_isFinished"},
     "EventOption": {"TextKey", "IsLocked", "IsProceed", "WasChosen"},
     "EventRoom": {"CanonicalEvent"},
     "NEventOptionButton": {"Event", "Option"},
+    "NDeckEnchantSelectScreen": {"_enchantment", "_enchantmentAmount"},
     "TreasureRoom": {"_runState"},
     "NTreasureRoom": {"_room", "_isRelicCollectionOpen"},
     "NProceedButton": {"IsSkip"},
@@ -1793,10 +1795,11 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "`NOverlayStack.Push/Remove` の直下関係で、球と報酬の最終盤・消費履歴を結ぶ。"
                "[クリスタル球の契約](raw-full.md#crystal_sphere--crystal-sphere-minigame)を参照。\n")
 
-    out.append("らせんの渦巻き・水浸しの写字室の専用 reader は、表示中のボタンをローカルイベントの現在の選択肢と照合し、"
-               "`EventOption.TextKey` と、公開済みの本人のデッキに対する `EnchantmentModel.CanEnchant` の適格集合を出す。"
-               "選択肢の内部リストやモデル参照は照合に使う。"
-               "[通常イベントの付与先の契約](raw-full.md#通常イベントの付与先enchantment_targetsschema-2140)を参照。\n")
+    out.append("通常イベント9件の専用 reader は、表示中のボタンを本人の現在の選択肢と照合し、"
+               "`EventOption.TextKey`、付与量・要求枚数、本人の公開デッキからゲームの述語で絞った適格集合を出す。"
+               "開いた付与画面の専用 reader は `NDeckEnchantSelectScreen.ShowScreen` が保持したモデルの ID と量を読み、"
+               "グリッドの候補を本人のデッキ内の実札と参照照合する。"
+               "[通常イベントと付与画面の契約](raw-full.md#通常イベントの付与先enchantment_targetsschema-2160)を参照。\n")
 
     def table(title, sel, cols, intro=""):
         rs = [r for r in rows if sel(r)]

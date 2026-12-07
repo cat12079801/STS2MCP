@@ -3332,14 +3332,21 @@ public static partial class McpMod
             Warn("card_select.selected", "screen has no readable _selectedCards field");
 
         Dictionary<string, object?>? shopDecision = null;
-        Player? shopRemovalPlayer = null;
+        Player? deckPlayer = null;
+        bool enchantSelection = false;
         if (screen is NDeckCardSelectScreen && runState.CurrentRoom is MerchantRoom && runState.GameMode != GameMode.Blitz)
         {
             shopDecision = BuildDecisionContext("deck", null, runState, null);
             if (LocalContext.GetMe(runState) is { } local && IsShopRemovalSelection(shopDecision, local.NetId.ToString()))
-                shopRemovalPlayer = local;
+                deckPlayer = local;
         }
-        state["cards"] = BuildCardSelectCardRows(screen, selection, shopRemovalPlayer);
+        else if (screen is NDeckEnchantSelectScreen enchantScreen && runState.GameMode != GameMode.Blitz)
+        {
+            enchantSelection = true;
+            AttachCardSelectEnchantment(state, enchantScreen);
+            deckPlayer = LocalContext.GetMe(runState.Players);
+        }
+        state["cards"] = BuildCardSelectCardRows(screen, selection, deckPlayer, enchantSelection);
 
         // Counts come from the game's set; all candidates now appear in cards[].
         // required_count is null for a range, described by min_select/max_select.

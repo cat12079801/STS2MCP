@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -23,8 +24,10 @@ namespace MegaCrit.Sts2.Core.Models
 
     public class EventModel(ModelId id, LocString title)
     {
+        public const int RngSeed = 1791;
         private readonly EventModel? _canonicalInstance;
         private IReadOnlyList<EventOption>? _currentOptions;
+        private DynamicVarSet? _dynamicVars;
 
         public ModelId Id { get; } = id;
         public LocString Title { get; } = title;
@@ -32,8 +35,12 @@ namespace MegaCrit.Sts2.Core.Models
         public LocString InitialDescription { get; } = new("初期ページのテンプレート");
         public LocString? Description { get; set; }
         public Player? Owner { get; set; }
+        public Random Rng { get; } = new(RngSeed);
         public bool IsFinished { get; set; }
         public bool HasInitializedOptions => _currentOptions != null;
+        public bool HasInitializedVars => _dynamicVars != null;
+        public DynamicVarSet DynamicVars => _dynamicVars ??= new() { ["PushVigorousAmount"] = new(8), ["Cards"] = new(2) };
+        public void SetDynamicVars(DynamicVarSet vars) => _dynamicVars = vars;
         public IReadOnlyList<EventOption> CurrentOptions
         {
             get => _currentOptions ??= [];
@@ -44,10 +51,27 @@ namespace MegaCrit.Sts2.Core.Models
     public sealed class AncientEventModel(ModelId id, LocString title) : EventModel(id, title);
 }
 
+namespace MegaCrit.Sts2.Core.Localization.DynamicVars
+{
+    public sealed record DynamicVar(int IntValue);
+
+    public sealed class DynamicVarSet : Dictionary<string, DynamicVar>
+    {
+        public DynamicVar Cards => this["Cards"];
+    }
+}
+
 namespace MegaCrit.Sts2.Core.Models.Events
 {
+    public sealed class SelfHelpBook() : EventModel(new("SELF_HELP_BOOK"), new("自己啓発本"));
+    public sealed class StoneOfAllTime() : EventModel(new("STONE_OF_ALL_TIME"), new("万古の石"));
+    public sealed class Symbiote() : EventModel(new("SYMBIOTE"), new("共生体"));
+    public sealed class SapphireSeed() : EventModel(new("SAPPHIRE_SEED"), new("サファイアの種"));
+    public sealed class WoodCarvings() : EventModel(new("WOOD_CARVINGS"), new("木彫り"));
     public sealed class SpiralingWhirlpool() : EventModel(new("SPIRALING_WHIRLPOOL"), new("らせんの渦巻き"));
     public sealed class WaterloggedScriptorium() : EventModel(new("WATERLOGGED_SCRIPTORIUM"), new("水浸しの写字室"));
+    public sealed class FieldOfManSizedHoles() : EventModel(new("FIELD_OF_MAN_SIZED_HOLES"), new("人型の穴"));
+    public sealed class GraveOfTheForgotten() : EventModel(new("GRAVE_OF_THE_FORGOTTEN"), new("忘れられし者の墓"));
 }
 
 namespace MegaCrit.Sts2.Core.Rooms

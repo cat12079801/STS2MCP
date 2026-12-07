@@ -134,7 +134,19 @@ public static partial class McpMod
             && opener.GetValueOrDefault("method") is nameof(MerchantCardRemovalEntry.DoCardRemoval);
     }
 
-    private static Dictionary<CardModel, int?> ReadShopRemovalDeckIndices(Player player)
+    // NDeckEnchantSelectScreen.ShowScreen stores the model and the amount separately.
+    private static void AttachCardSelectEnchantment(Dictionary<string, object?> state, NDeckEnchantSelectScreen screen)
+    {
+        ReadInternalStateValue(state, CardSelectEnchantmentIdKey,
+            () => GetInstanceFieldValue(screen, "_enchantment") is EnchantmentModel enchantment
+                && enchantment.Id.Entry is { } id && !string.IsNullOrWhiteSpace(id) ? id
+                : throw new InvalidOperationException("Screen has no readable _enchantment model ID"), "card_select");
+        ReadInternalStateValue(state, CardSelectEnchantmentAmountKey,
+            () => GetInstanceFieldValue(screen, "_enchantmentAmount") is int amount ? amount
+                : throw new InvalidOperationException("Screen has no readable int _enchantmentAmount"), "card_select");
+    }
+
+    private static Dictionary<CardModel, int?> ReadDeckIndices(Player player)
     {
         var cards = PileType.Deck.GetPile(player).Cards;
         var indices = new Dictionary<CardModel, int?>(ReferenceEqualityComparer.Instance);
@@ -148,7 +160,8 @@ public static partial class McpMod
     }
 
     private static List<Dictionary<string, object?>>? BuildCardSelectCardRows(
-        NCardGridSelectionScreen screen, HashSet<CardModel>? selection, Player? shopRemovalPlayer = null)
+        NCardGridSelectionScreen screen, HashSet<CardModel>? selection, Player? deckPlayer = null,
+        bool enchantSelection = false)
     {
         if (!TryGetCardSelectCandidates(screen, out _, out var candidates, out var reason))
         {
@@ -164,9 +177,9 @@ public static partial class McpMod
 
         Dictionary<CardModel, int?>? deckIndices = null;
         Exception? deckReadError = null;
-        if (shopRemovalPlayer != null)
+        if (deckPlayer != null)
         {
-            try { deckIndices = ReadShopRemovalDeckIndices(shopRemovalPlayer); }
+            try { deckIndices = ReadDeckIndices(deckPlayer); }
             catch (Exception ex) { deckReadError = ex; }
         }
 
@@ -177,12 +190,21 @@ public static partial class McpMod
             var card = candidates[i];
             var row = BuildCardInfo(card);
             row["index"] = i;
-            if (shopRemovalPlayer != null)
-                ReadInternalStateValue(row, "deck_index",
-                    () => deckReadError != null ? throw deckReadError
-                        : deckIndices!.GetValueOrDefault(card)
-                            ?? throw new InvalidOperationException("Candidate does not identify a unique card in the local deck"),
-                    $"card_select.cards[{i}]");
+            if (deckPlayer != null || enchantSelection)
+            {
+                ReadInternalStateValue(row, "deck_index", () =>
+                {
+                    if (deckPlayer == null)
+                        throw new InvalidOperationException("Local player is unavailable");
+                    if (deckReadError != null)
+                        throw deckReadError;
+                    if (enchantSelection && (!ReferenceEquals(card.Owner, deckPlayer)
+                        || !ReferenceEquals(card.Pile, deckPlayer.Deck)))
+                        throw new InvalidOperationException("Candidate does not belong to the local deck");
+                    return deckIndices!.GetValueOrDefault(card)
+                        ?? throw new InvalidOperationException("Candidate does not identify a unique card in the local deck");
+                }, $"card_select.cards[{i}]");
+            }
             if (combatState != null)
             {
                 row["uid"] = GetStableCardUid(card);

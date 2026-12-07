@@ -1,10 +1,18 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
+
+namespace MegaCrit.Sts2.Core.Entities.Cards
+{
+    public enum CardType { Attack, Skill, Power, Curse, Quest, Status }
+}
 
 namespace MegaCrit.Sts2.Core.Entities.Players
 {
     public sealed record Player(CardPile? Deck)
     {
         public CharacterModel Character { get; } = new();
+        public int Gold { get; set; } = 120;
+        public int HitPoints { get; set; } = 45;
         public MegaCrit.Sts2.Core.Runs.RunState? RunState { get; set; }
     }
     public sealed record CardPile(IReadOnlyList<CardModel> Cards);
@@ -18,7 +26,6 @@ namespace MegaCrit.Sts2.Core.Models
         public string Title => GetType().Name;
         public string DynamicDescription => "";
     }
-    public enum CardType { Attack, Skill, Curse, Quest, Status }
     public enum CardTag { Strike, Defend }
 
     public sealed class CardModel(string id, CardType type)
@@ -30,6 +37,10 @@ namespace MegaCrit.Sts2.Core.Models
         public int UpgradeLevel { get; init; }
         public bool Eternal { get; init; }
         public bool Unplayable { get; init; }
+        public bool GainsBlock { get; init; }
+        public bool CostsX { get; init; }
+        public bool LocalExhaust { get; init; }
+        public bool ExternalExhaust { get; init; }
         public EnchantmentModel? Attached { get; set; }
         public bool FailEnchantmentRead { get; set; }
         public bool FailTagsRead { get; set; }
@@ -89,12 +100,38 @@ namespace MegaCrit.Sts2.Core.Models
 
 namespace MegaCrit.Sts2.Core.Models.Enchantments
 {
+    public sealed class Sharp() : EnchantmentModel("SHARP")
+    {
+        protected override bool CanEnchantCardType(CardType type) => type == CardType.Attack;
+    }
+    public sealed class Nimble() : EnchantmentModel("NIMBLE")
+    {
+        protected override bool AcceptsCard(CardModel card) => card.GainsBlock;
+    }
     public sealed class Swift() : EnchantmentModel("SWIFT");
+    public sealed class Vigorous() : EnchantmentModel("VIGOROUS")
+    {
+        protected override bool CanEnchantCardType(CardType type) => type == CardType.Attack;
+    }
+    public sealed class Corrupted() : EnchantmentModel("CORRUPTED")
+    {
+        protected override bool CanEnchantCardType(CardType type) => type == CardType.Attack;
+    }
+    public sealed class Sown() : EnchantmentModel("SOWN");
+    public sealed class Slither() : EnchantmentModel("SLITHER")
+    {
+        protected override bool AcceptsCard(CardModel card) => !card.CostsX;
+    }
     public sealed class Spiral() : EnchantmentModel("SPIRAL")
     {
         protected override bool AcceptsCard(CardModel card) => card.IsBasicStrikeOrDefend;
     }
     public sealed class Steady() : EnchantmentModel("STEADY");
+    public sealed class PerfectFit() : EnchantmentModel("PERFECT_FIT");
+    public sealed class SoulsPower() : EnchantmentModel("SOULS_POWER")
+    {
+        protected override bool AcceptsCard(CardModel card) => card.LocalExhaust;
+    }
     public sealed class Imbued() : EnchantmentModel("IMBUED")
     {
         protected override bool CanEnchantCardType(CardType type) => type == CardType.Skill;
