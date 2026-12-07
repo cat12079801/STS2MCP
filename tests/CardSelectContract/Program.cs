@@ -1,6 +1,8 @@
 using System.Text;
+using System.Text.Json;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
@@ -435,13 +437,17 @@ namespace STS2_MCP
                 NMapScreen.Instance = null;
             }
 
+            CheckShopRemovalRows();
+
             // Lightweight integration assertions for entry points not linked into this
             // small boundary project (the entire state/action builders depend on Godot).
             var sources = Path.Combine(AppContext.BaseDirectory, "Sources");
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains("public const int StateSchemaVersion = 12;"), "published schema is 12 (sts2#1020)");
             Check(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(sources, "McpMod.cs")), @"public const string StateSchema = ""2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 2 (the exact version is checked in V0113CompatContract)");
             var stateSource = File.ReadAllText(Path.Combine(sources, "McpMod.StateBuilder.cs"));
-            Check(stateSource.Contains("state[\"cards\"] = BuildCardSelectCardRows(screen, selection);") && !stateSource.Contains("selected_outside_grid"), "state uses linked rows and removes old field");
+            Check(stateSource.Contains("state[\"cards\"] = BuildCardSelectCardRows(screen, selection, shopRemovalPlayer);")
+                && stateSource.Contains("IsShopRemovalSelection(shopDecision, local.NetId.ToString())")
+                && !stateSource.Contains("selected_outside_grid"), "state supplies the local deck for shop removal only");
             var actionSource = File.ReadAllText(Path.Combine(sources, "McpMod.Actions.cs"));
             Check(actionSource.Contains("return ExecuteSelectGridCard(gridScreen, index, expectedUid);"), "action dispatches linked implementation with expected_uid");
             Check(actionSource.Contains("RevealCardSelectScreen(chooseScreen, revealed)")
@@ -449,6 +455,81 @@ namespace STS2_MCP
                 && actionSource.Contains("return WithRevealed(CancelVisibleCardSelection(overlay), revealed);"), "choose select, confirm and cancel reveal a hidden screen first");
             Check(System.Text.RegularExpressions.Regex.Matches(stateSource, @"AddCardSelectVisibilityFields\(state, GetCardSelectVisibility\(screen\)\);").Count == 2, "grid and choose state expose visibility");
             Console.WriteLine($"CardSelectContract: {Checks} checks passed");
+        }
+
+        private static void CheckShopRemovalRows()
+        {
+            var opener = new Dictionary<string, object?>
+            {
+                ["kind"] = "other", ["model_type"] = "MerchantCardRemovalEntry", ["method"] = "DoCardRemoval"
+            };
+            var decision = new Dictionary<string, object?>
+            {
+                ["known"] = true, ["screen"] = "deck", ["in_combat"] = false,
+                ["chooser_player_id"] = "1", ["selector"] = "FromDeckForRemoval", ["opener"] = opener
+            };
+            Check(IsShopRemovalSelection(decision, "1") && !IsShopRemovalSelection(decision, "2"),
+                "only the local chooser has shop removal indices");
+            decision["selector"] = "FromDeckGeneric";
+            Check(!IsShopRemovalSelection(decision, "1"), "generic deck selection alone does not identify removal");
+            decision["outer_selectors"] = new List<string> { "FromDeckForRemoval" };
+            Check(IsShopRemovalSelection(decision, "1"), "inner generic selection can identify its outer removal entry point");
+            decision["selector"] = "FromDeckForUpgrade";
+            Check(!IsShopRemovalSelection(decision, "1"), "upgrade has no shop removal indices");
+            decision["selector"] = "FromDeckForRemoval";
+            opener["model_type"] = "EmptyCage";
+            Check(!IsShopRemovalSelection(decision, "1"), "removal from another opener has no shop removal indices");
+            opener["model_type"] = "MerchantCardRemovalEntry";
+            decision["in_combat"] = true;
+            Check(!IsShopRemovalSelection(decision, "1"), "combat selection has no shop removal indices");
+            decision["in_combat"] = false;
+            decision["known"] = false;
+            Check(!IsShopRemovalSelection(decision, "1"), "unknown source has no shop removal indices");
+
+            var first = new CardModel("STRIKE_IRONCLAD");
+            var second = new CardModel("STRIKE_IRONCLAD");
+            var curse = new CardModel("CURSE");
+            var unremovable = new CardModel("ETERNAL");
+            var detached = new CardModel("STRIKE_IRONCLAD");
+            var deck = new CardModel[] { first, unremovable, second, curse };
+            var player = new Player { Deck = new(PileType.Deck) { Cards = deck } };
+            var grid = new NCardGrid(new[] { curse, second, first, detached });
+            var screen = new NDeckCardSelectScreen(grid) { PreviewAtLimit = true };
+            screen.SetPrefs(1, 1);
+            NOverlayStack.Instance!.Top = screen;
+            CombatManager.Instance = new();
+            Warnings.Clear();
+
+            var before = BuildCardSelectCardRows(screen, GetCardSelectSelection(screen), player)!;
+            Check(before.Select(row => row["index"]).SequenceEqual(new object[] { 0, 1, 2, 3 }),
+                "shop removal preserves the current action indices");
+            Check(before.Select(row => row["deck_index"]).SequenceEqual(new object?[] { 3, 2, 0, null }),
+                "match same-ID instances by reference across reordered and filtered candidates");
+            var json = JsonSerializer.SerializeToElement(before);
+            Check(json[3].GetProperty("deck_index").ValueKind == JsonValueKind.Null
+                && json[3].GetProperty("unavailable_reasons").TryGetProperty("deck_index", out _)
+                && Warnings.Single().StartsWith("card_select.cards[3].deck_index:"),
+                "a detached same-ID candidate has a null index and a reason");
+            Check(JsonElement.DeepEquals(json, JsonSerializer.SerializeToElement(BuildCardSelectCardRows(screen,
+                GetCardSelectSelection(screen), player))) && screen.Calls == 0 && deck.SequenceEqual(new[] { first, unremovable, second, curse }),
+                "repeated observations leave deck, grid and selection alone");
+
+            Check(Equals(ExecuteSelectGridCard(screen, 1)["status"], "ok") && ReferenceEquals(screen.LastCard, second)
+                && screen.Preview, "screen index selects the intended duplicate and opens its preview");
+            var preview = BuildCardSelectCardRows(screen, GetCardSelectSelection(screen), player)!;
+            Check(preview[1]["selected"] is true && Equals(preview[1]["deck_index"], 2) && preview[2]["selected"] is false,
+                "preview keeps the selected instance's original deck position");
+            Check(BuildCardSelectCardRows(screen, GetCardSelectSelection(screen))!.All(row => !row.ContainsKey("deck_index")),
+                "other selection rows omit deck_index");
+
+            player.Deck = new(PileType.Deck) { Cards = [first, second, second, curse] };
+            var ambiguous = BuildCardSelectCardRows(screen, GetCardSelectSelection(screen), player)!;
+            Check(ambiguous[1]["deck_index"] == null && ambiguous[1].ContainsKey("unavailable_reasons")
+                && Equals(ambiguous[0]["deck_index"], 3), "a repeated reference yields a reason only for unresolved rows");
+            player.Deck = null;
+            Check(BuildCardSelectCardRows(screen, GetCardSelectSelection(screen), player)!
+                .All(row => row["deck_index"] == null && row.ContainsKey("unavailable_reasons")),
+                "unreadable local deck leaves the candidate list and reports each unresolved index");
         }
     }
 }

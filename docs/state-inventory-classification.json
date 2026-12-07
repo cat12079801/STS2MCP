@@ -755,6 +755,15 @@
   "class": "cosmetic",
   "note": "アニメーション（GenerateAnimator の遷移条件）・効果音だけが読む。行動の選択・数値に効かない"
  },
+ "MerchantInventory._purchaseInFlight": {
+  "class": "public",
+  "reader_key": "ShopPurchaseInFlightKey",
+  "json_key": "purchase_in_flight",
+  "type_full": "MegaCrit.Sts2.Core.Entities.Merchant.MerchantInventory",
+  "cs_type": "bool",
+  "kind": "field",
+  "note": "本人の通常店で、操作した取引が終わり次の購入を受け付けられるかを示す。MerchantSynchronizer.PurchaseLocalEntry が MerchantInventory.TryBeginPurchase で保持し、finally の EndPurchase で解除する。shop.purchase_in_flight に出す。商品の未公開情報は含まない（sts2#1763）"
+ },
  "Metronome._isActivating": {
   "class": "cosmetic",
   "note": "DoActivateVisuals の発動演出の間だけ true で、DisplayAmount を満了の値で見せる表示用"

@@ -4,8 +4,11 @@ using System.Linq;
 using System.Reflection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
@@ -115,8 +118,37 @@ public static partial class McpMod
         }
     }
 
+    private static bool IsShopRemovalSelection(Dictionary<string, object?> decision, string localPlayerId)
+    {
+        const string removal = nameof(CardSelectCmd.FromDeckForRemoval);
+        return decision.GetValueOrDefault("known") is true
+            && decision.GetValueOrDefault("screen") is "deck"
+            && decision.GetValueOrDefault("in_combat") is false
+            && decision.GetValueOrDefault("chooser_player_id") is string chooser && chooser == localPlayerId
+            && (decision.GetValueOrDefault("selector") is removal
+                || (decision.GetValueOrDefault("selector") is nameof(CardSelectCmd.FromDeckGeneric)
+                    && decision.GetValueOrDefault("outer_selectors") is List<string> outer && outer.Contains(removal)))
+            && decision.GetValueOrDefault("opener") is Dictionary<string, object?> opener
+            && opener.GetValueOrDefault("kind") is "other"
+            && opener.GetValueOrDefault("model_type") is nameof(MerchantCardRemovalEntry)
+            && opener.GetValueOrDefault("method") is nameof(MerchantCardRemovalEntry.DoCardRemoval);
+    }
+
+    private static Dictionary<CardModel, int?> ReadShopRemovalDeckIndices(Player player)
+    {
+        var cards = PileType.Deck.GetPile(player).Cards;
+        var indices = new Dictionary<CardModel, int?>(ReferenceEqualityComparer.Instance);
+        for (int i = 0; i < cards.Count; i++)
+        {
+            var card = cards[i];
+            if (!indices.TryAdd(card, i))
+                indices[card] = null;
+        }
+        return indices;
+    }
+
     private static List<Dictionary<string, object?>>? BuildCardSelectCardRows(
-        NCardGridSelectionScreen screen, HashSet<CardModel>? selection)
+        NCardGridSelectionScreen screen, HashSet<CardModel>? selection, Player? shopRemovalPlayer = null)
     {
         if (!TryGetCardSelectCandidates(screen, out _, out var candidates, out var reason))
         {
@@ -130,6 +162,14 @@ public static partial class McpMod
         var combatState = combatManager is { IsInProgress: true } ? combatManager.DebugOnlyGetState() : null;
         if (combatState != null) RefreshCardUidRegistry(combatState);
 
+        Dictionary<CardModel, int?>? deckIndices = null;
+        Exception? deckReadError = null;
+        if (shopRemovalPlayer != null)
+        {
+            try { deckIndices = ReadShopRemovalDeckIndices(shopRemovalPlayer); }
+            catch (Exception ex) { deckReadError = ex; }
+        }
+
         var rows = new List<Dictionary<string, object?>>(candidates.Length);
         int selectedCount = 0;
         for (int i = 0; i < candidates.Length; i++)
@@ -137,6 +177,12 @@ public static partial class McpMod
             var card = candidates[i];
             var row = BuildCardInfo(card);
             row["index"] = i;
+            if (shopRemovalPlayer != null)
+                ReadInternalStateValue(row, "deck_index",
+                    () => deckReadError != null ? throw deckReadError
+                        : deckIndices!.GetValueOrDefault(card)
+                            ?? throw new InvalidOperationException("Candidate does not identify a unique card in the local deck"),
+                    $"card_select.cards[{i}]");
             if (combatState != null)
             {
                 row["uid"] = GetStableCardUid(card);

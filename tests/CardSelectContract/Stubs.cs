@@ -1,5 +1,6 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
@@ -31,7 +32,41 @@ namespace MegaCrit.Sts2.Core.Models
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
     public enum PileType { Deck, Draw, Discard, Exhaust, Play }
-    public class CardPile(PileType type) { public PileType Type = type; }
+    public class CardPile(PileType type)
+    {
+        public PileType Type = type;
+        public IReadOnlyList<CardModel> Cards { get; init; } = [];
+    }
+    public static class PileTypeExtensions
+    {
+        public static CardPile GetPile(this PileType type, Player player)
+            => type == PileType.Deck && player.Deck != null ? player.Deck : throw new InvalidOperationException("No deck");
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Entities.Players
+{
+    public class Player
+    {
+        public MegaCrit.Sts2.Core.Entities.Cards.CardPile? Deck { get; set; }
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Commands
+{
+    internal static class CardSelectCmd
+    {
+        public static void FromDeckForRemoval() { }
+        public static void FromDeckGeneric() { }
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Entities.Merchant
+{
+    internal class MerchantCardRemovalEntry
+    {
+        public static void DoCardRemoval() { }
+    }
 }
 
 namespace MegaCrit.Sts2.Core.CardSelection
@@ -130,6 +165,7 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.CardSelection
 
     // No declared override here: resolution must walk to the concrete parent.
     public class NDeckUpgradeSelectScreen(NCardGrid? grid) : TestSelectScreen(grid);
+    public class NDeckCardSelectScreen(NCardGrid? grid) : TestSelectScreen(grid);
 
     public sealed class NCombatPileCardSelectScreen(NCardGrid? grid, MegaCrit.Sts2.Core.Entities.Cards.CardPile? pile) : TestSelectScreen(grid)
     {
@@ -221,6 +257,7 @@ namespace STS2_MCP
         private static int RefreshCalls;
         private static int ClosedReads;
         private static void Warn(string field, string message) => Warnings.Add($"{field}: {message}");
+        private static void Warn(string field, Exception ex) => Warn(field, ex.Message);
         private static bool IsLiveNode(TestNode? node) => node?.Live == true;
         private static bool IsNodeVisible(TestNode? node) => node is { Live: true, Visible: true, InTree: true };
         private static object? FindVisibleCardSelectPreview(NCardGridSelectionScreen screen)

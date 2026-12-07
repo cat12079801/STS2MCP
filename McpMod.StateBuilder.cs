@@ -2598,13 +2598,20 @@ public static partial class McpMod
     {
         var state = new Dictionary<string, object?>();
 
-        var inventory = RunManager.Instance.MerchantSynchronizer.GetLocalInventory();
+        bool normalShop = runState.GameMode != GameMode.Blitz;
+        MerchantInventory? inventory = null;
+        Exception? inventoryError = null;
+        try { inventory = RunManager.Instance.MerchantSynchronizer.GetLocalInventory(); }
+        catch (Exception ex) { inventoryError = ex; }
         if (inventory == null)
         {
             state["items"] = new List<Dictionary<string, object?>>();
-            state["can_proceed"] = NMerchantRoom.Instance?.ProceedButton?.IsEnabled ?? false;
-            state["error"] =
-                "Shop inventory is not ready yet (null). Often happens right after entering the merchant from the map; retry in a moment.";
+            var room = NMerchantRoom.Instance;
+            state["can_proceed"] = room?.ProceedButton?.IsEnabled ?? false;
+            state["error"] = inventoryError == null
+                ? "Shop inventory is not ready yet (null). Often happens right after entering the merchant from the map; retry in a moment."
+                : $"Could not read the local shop inventory: {inventoryError.GetType().Name}: {inventoryError.Message}";
+            if (normalShop) AttachShopTransactionState(state, room, inventory, inventoryError);
             return state;
         }
 
@@ -2714,20 +2721,24 @@ public static partial class McpMod
                         ? CanSellPotionToMerchantNow(localPlayer, held)
                         : CanSellPotionToMerchant(localPlayer, held)))
                     continue;
-                sellable.Add(new Dictionary<string, object?>
+                var sale = new Dictionary<string, object?>
                 {
                     ["slot"] = slot,
                     ["potion_id"] = held.Id.Entry,
                     ["potion_name"] = SafeGetText(() => held.Title),
                     ["action"] = "sell_potion"
-                });
+                };
+                if (normalShop && held is FoulPotion foulPotion)
+                    AttachFoulPotionGoldGain(sale, localPlayer, foulPotion);
+                sellable.Add(sale);
             }
             if (sellable.Count > 0)
                 state["sellable_potions"] = sellable;
         }
 
-        var proceedButton = NMerchantRoom.Instance?.ProceedButton;
-        state["can_proceed"] = proceedButton?.IsEnabled ?? false;
+        var shopRoom = NMerchantRoom.Instance;
+        state["can_proceed"] = shopRoom?.ProceedButton?.IsEnabled ?? false;
+        if (normalShop) AttachShopTransactionState(state, shopRoom, inventory);
 
         return state;
     }
@@ -3298,7 +3309,15 @@ public static partial class McpMod
         if (selection == null)
             Warn("card_select.selected", "screen has no readable _selectedCards field");
 
-        state["cards"] = BuildCardSelectCardRows(screen, selection);
+        Dictionary<string, object?>? shopDecision = null;
+        Player? shopRemovalPlayer = null;
+        if (screen is NDeckCardSelectScreen && runState.CurrentRoom is MerchantRoom && runState.GameMode != GameMode.Blitz)
+        {
+            shopDecision = BuildDecisionContext("deck", null, runState, null);
+            if (LocalContext.GetMe(runState) is { } local && IsShopRemovalSelection(shopDecision, local.NetId.ToString()))
+                shopRemovalPlayer = local;
+        }
+        state["cards"] = BuildCardSelectCardRows(screen, selection, shopRemovalPlayer);
 
         // Counts come from the game's set; all candidates now appear in cards[].
         // required_count is null for a range, described by min_select/max_select.
@@ -3383,7 +3402,7 @@ public static partial class McpMod
             NDeckCardSelectScreen or NDeckUpgradeSelectScreen or NDeckTransformSelectScreen or NDeckEnchantSelectScreen => "deck",
             _ => "unknown"
         };
-        state["decision_context"] = BuildDecisionContext(decisionScreen, null, runState,
+        state["decision_context"] = shopDecision ?? BuildDecisionContext(decisionScreen, null, runState,
             state.GetValueOrDefault("choice_source") as Dictionary<string, object?>);
 
         return state;

@@ -1,0 +1,150 @@
+global using MegaCrit.Sts2.Core.Entities.Merchant;
+global using MegaCrit.Sts2.Core.Entities.Players;
+global using MegaCrit.Sts2.Core.Models.Potions;
+global using MegaCrit.Sts2.Core.Nodes.CommonUi;
+global using MegaCrit.Sts2.Core.Nodes.Rooms;
+global using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+global using MegaCrit.Sts2.Core.Runs;
+
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using STS2_MCP;
+
+namespace MegaCrit.Sts2.Core.Entities.Merchant
+{
+    internal sealed record MerchantInventory(McpMod.MerchantEntry[] CardEntries, McpMod.MerchantEntry[] RelicEntries,
+        McpMod.MerchantEntry[] PotionEntries, McpMod.MerchantEntry? CardRemovalEntry)
+    {
+#if SHOP_LOCK_WRONG_TYPE
+        private int _purchaseInFlight;
+        public bool PurchaseActive { get => _purchaseInFlight != 0; set => _purchaseInFlight = value ? 1 : 0; }
+#else
+        private bool _purchaseInFlight;
+        public bool PurchaseActive { get => _purchaseInFlight; set => _purchaseInFlight = value; }
+#endif
+    }
+
+    internal sealed class MerchantSynchronizer
+    {
+        public MerchantInventory? Inventory { get; set; }
+        public bool FailRead { get; set; }
+        public MerchantInventory? GetLocalInventory()
+            => FailRead ? throw new InvalidOperationException("Inventory lookup failed") : Inventory;
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Runs
+{
+    internal enum GameMode { Standard, Blitz }
+    internal sealed class RunState
+    {
+        public GameMode GameMode { get; init; }
+        public Player? LocalPlayer { get; set; }
+    }
+    internal sealed class RunManager
+    {
+        public static RunManager Instance { get; } = new();
+        public MerchantSynchronizer MerchantSynchronizer { get; } = new();
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Entities.Players
+{
+    internal sealed class Player(RunState runState)
+    {
+        public RunState RunState { get; } = runState;
+        public ShopCreature Creature { get; } = new();
+        public List<McpMod.ShopModel?> PotionSlots { get; } = [];
+        public McpMod.ShopModel? GetPotionAtSlotIndex(int slot) => PotionSlots[slot];
+        public int Gold { get; set; } = 70;
+    }
+    internal sealed class ShopCreature
+    {
+        public object? CombatState => null;
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Models.Potions
+{
+    internal sealed record FoulPotion(decimal BaseAmount = 100) : McpMod.ShopModel("FOUL_POTION")
+    {
+        private GoldVars? _vars;
+        public bool VarsInitialized => _vars != null;
+        public GoldVars DynamicVars => _vars ??= new(new(BaseAmount));
+        public object MutableClone() => MemberwiseClone();
+    }
+    internal sealed record GoldVars(GoldVar Gold);
+    internal sealed record GoldVar(decimal BaseValue);
+}
+
+namespace MegaCrit.Sts2.Core.Hooks
+{
+    internal static class Hook
+    {
+        public static decimal Multiplier { get; set; } = 1m;
+        public static bool FailRead { get; set; }
+        public static int Reads { get; set; }
+        public static decimal ModifyGoldGained(RunState runState, object? combatState, decimal amount, Player player,
+            out IEnumerable<object> modifiers)
+        {
+            if (!ReferenceEquals(runState.LocalPlayer, player) || combatState != null)
+                throw new InvalidOperationException("Wrong hook owner or combat state");
+            Reads++;
+            if (FailRead) throw new InvalidOperationException("Gold hook unreadable");
+            modifiers = [];
+            return amount * Multiplier;
+        }
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions
+{
+    internal class NButton : ShopNode
+    {
+        public bool IsEnabled { get; set; }
+        public int Presses { get; private set; }
+        public Action? OnPressed { get; set; }
+        public void ForceClick()
+        {
+            Presses++;
+            OnPressed?.Invoke();
+        }
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Nodes.CommonUi
+{
+    internal sealed class NBackButton : NButton;
+    internal sealed class NProceedButton : NButton;
+}
+
+namespace MegaCrit.Sts2.Core.Nodes.Rooms
+{
+    internal class ShopNode
+    {
+        public bool Live { get; set; } = true;
+    }
+    internal sealed class NMerchantRoom : ShopNode
+    {
+        public static NMerchantRoom? Instance { get; set; }
+        public NProceedButton ProceedButton { get; } = new();
+        public NMerchantInventory? Inventory { get; set; }
+    }
+    internal sealed class NMerchantInventory : ShopNode
+    {
+        public MerchantInventory? Inventory { get; set; }
+        public bool IsOpen { get; set; }
+        public NBackButton? BackButton { get; set; } = new();
+        public T? GetNodeOrNull<T>(string path) where T : ShopNode
+            => path == "%BackButton" ? BackButton as T : null;
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext
+{
+    internal sealed class ActiveScreenContext
+    {
+        public static ActiveScreenContext Instance { get; } = new();
+        public ShopNode? Current { get; set; }
+        public bool IsCurrent(ShopNode screen) => ReferenceEquals(Current, screen);
+    }
+}

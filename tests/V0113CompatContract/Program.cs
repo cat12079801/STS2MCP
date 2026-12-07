@@ -10,7 +10,8 @@ namespace STS2_MCP
         private const string Version = "test-mod";
         private const string BuildCommit = "test-mod-commit";
         private const int StateSchemaVersion = 12;
-        private const string StateSchema = "2.9.1";
+        private const string StateSchema = "2.10.0";
+        private static readonly List<string> ShopWarnings = [];
         private static int Checks;
         private static void Check(bool condition, string message)
         {
@@ -18,7 +19,12 @@ namespace STS2_MCP
             if (!condition) throw new Exception(message);
         }
         private static string? SafeGetText(Func<string?> read) => read();
-        private static void Warn(string context, Exception ex) => throw new Exception(context, ex);
+        private static void Warn(string context, Exception ex)
+        {
+            if (!context.StartsWith("shop.", StringComparison.Ordinal)) throw new Exception(context, ex);
+            ShopWarnings.Add($"{context}: {ex.Message}");
+        }
+        private static void Warn(string context, string message) => Warn(context, new InvalidOperationException(message));
         private static Dictionary<string, object?> Error(string message)
             => new() { ["status"] = "error", ["message"] = message };
 
@@ -186,12 +192,14 @@ namespace STS2_MCP
             Check(stateSource.Contains("AddCardPreviewValues(preview, values, enemy, card.Id.Entry,"), "production previews use linked calculation");
             Check(stateSource.Contains("RunManager.Instance.MerchantSynchronizer.GetLocalInventory()")
                 && actionSource.Contains("RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry)"), "new merchant API wired");
+            Check(actionSource.Contains("return ExecuteShopProceed();"), "normal shop proceed uses the transaction route");
             Check(stateSource.Contains("var result = NewStateResult();") &&
                 File.ReadAllText(Path.Combine(sources, "McpMod.MultiplayerState.cs")).Contains("var result = NewStateResult();"), "both state builders stamped");
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains("public const int StateSchemaVersion = 12;"), "published schema is 12 (sts2#1020)");
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains($"public const string StateSchema = \"{StateSchema}\";"), $"published schema is semver {StateSchema} (schema_version 12 is frozen)");
             CheckSemverSchema(sources);
             CheckShopCardState();
+            CheckShopTransactions();
             Console.WriteLine($"Compatibility contract: {Checks} checks passed");
         }
     }

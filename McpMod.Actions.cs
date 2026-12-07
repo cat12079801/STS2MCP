@@ -85,7 +85,7 @@ public static partial class McpMod
             "select_card_reward" => ExecuteSelectCardReward(data),
             "skip_card_reward" => ExecuteSkipCardReward(),
             "select_card_reward_alternative" => ExecuteSelectCardRewardAlternative(data),
-            "proceed" => ExecuteProceed(),
+            "proceed" => ExecuteProceed(player),
             "select_card" => ExecuteSelectCard(data),
             "confirm_selection" => ExecuteConfirmSelection(),
             "cancel_selection" => ExecuteCancelSelection(data),
@@ -1022,8 +1022,11 @@ public static partial class McpMod
     private static string DescribeAlternatives(List<Dictionary<string, object?>> alternatives)
         => string.Join(", ", alternatives.Select(a => $"[{a.GetValueOrDefault("index")}] {a.GetValueOrDefault("option_id")}"));
 
-    private static Dictionary<string, object?> ExecuteProceed()
+    private static Dictionary<string, object?> ExecuteProceed(Player player)
     {
+        if (player.RunState.CurrentRoom is MerchantRoom && player.RunState.GameMode != GameMode.Blitz)
+            return ExecuteShopProceed();
+
         // Try rewards overlay
         var overlay = NOverlayStack.Instance?.Peek();
         if (overlay is NRewardsScreen rewardsScreen)
@@ -1043,8 +1046,8 @@ public static partial class McpMod
             return new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Proceeding from rest site" };
         }
 
-        // Try merchant - close inventory first if open, then proceed
-        if (NMerchantRoom.Instance is { } merchRoom)
+        // Blitz merchant keeps its own flow.
+        if (NMerchantRoom.Instance is NBlitzMerchantRoom merchRoom)
         {
             if (merchRoom.Inventory?.IsOpen == true)
             {

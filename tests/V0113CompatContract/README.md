@@ -19,6 +19,11 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 試験側に取り込んでコンパイルする。未強化と強化済みの現物を JSON にし、強化フラグと段階、新旧欄の一致、価格と index、
 予算外の在庫札、売り切れ・非カード枠での `card` の省略、在庫準備中の応答を検査する。
 
+通常店では `McpMod.ShopState.cs` もリンクし、購入中・在庫未準備・在庫照会失敗、直接とパネル経由の退出、
+前景・ボタンの無効化、パネルを閉じた直後の再判定を検査する。売値は 100G・125G・0G、端数の切り捨て、
+未取得と 0G の区別を検査する。連続した passive 読み取りで、ボタン・所持金・ベルト・ポーション実体が変わらないことを確認する。
+購入ロックの型の異常は同じプロジェクトを `-p:DefineConstants=SHOP_LOCK_WRONG_TYPE` 付きで実行して照合する。
+
 ゲーム/Godot の型はダブルであり、ゲームや MOD API に接続しない。
 本体の DynamicVar プレビューは [PatchTargetsContract](../PatchTargetsContract/README.md) で照合する。
 ショップの通信同期・商品 ID・UI、ターン遷移、実際の release_info.json 読み込みの統合確認は調整役が実機で行う。

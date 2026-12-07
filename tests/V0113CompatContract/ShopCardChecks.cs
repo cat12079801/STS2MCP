@@ -71,13 +71,13 @@ public static partial class McpMod
     }
 
     // 本番の表示コードをコンパイルするためのゲーム側のダブル。
-    private sealed record ModelId(string Entry);
+    internal sealed record ModelId(string Entry);
     private enum PileType { None }
-    private sealed record CardCost(bool CostsX, int Amount)
+    internal sealed record CardCost(bool CostsX, int Amount)
     {
         public int GetAmountToSpend() => Amount;
     }
-    private sealed record CardModel(string Description, int CurrentUpgradeLevel, int MaxUpgradeLevel,
+    internal sealed record CardModel(string Description, int CurrentUpgradeLevel, int MaxUpgradeLevel,
         CardCost EnergyCost, int CurrentStarCost)
     {
         public ModelId Id => new("INFLAME");
@@ -99,46 +99,29 @@ public static partial class McpMod
     private static List<Dictionary<string, object?>> BuildHoverTips(string[] tips)
         => tips.Select(tip => new Dictionary<string, object?> { ["title"] = tip }).ToList();
 
-    private sealed record CardCreationResult(CardModel Card);
-    private sealed record ShopModel(string Title)
+    internal sealed record CardCreationResult(CardModel Card);
+    internal record ShopModel(string Title)
     {
         public ModelId Id => new(Title);
         public string DynamicDescription => "説明";
         public string[] HoverTipsExcludingRelic => [];
         public string[] ExtraHoverTips => [];
     }
-    private sealed record MerchantEntry(int Cost, CardModel? Card = null, ShopModel? Model = null, bool IsOnSale = false)
+    internal sealed record MerchantEntry(int Cost, CardModel? Card = null, ShopModel? Model = null, bool IsOnSale = false)
     {
         public CardCreationResult? CreationResult => Card == null ? null : new(Card);
         public bool IsStocked => Card != null || Model != null;
         public bool EnoughGold => Cost <= 75;
     }
-    private sealed record MerchantInventory(MerchantEntry[] CardEntries, MerchantEntry[] RelicEntries,
-        MerchantEntry[] PotionEntries, MerchantEntry? CardRemovalEntry);
-    private sealed class MerchantSynchronizer
-    {
-        public MerchantInventory? Inventory { get; set; }
-        public MerchantInventory? GetLocalInventory() => Inventory;
-    }
-    private sealed class RunManager
-    {
-        public static RunManager Instance { get; } = new();
-        public MerchantSynchronizer MerchantSynchronizer { get; } = new();
-    }
     private sealed class MerchantRoom;
-    private sealed class RunState;
-    private sealed record ProceedButton(bool IsEnabled);
-    private sealed record NMerchantRoom(ProceedButton ProceedButton)
-    {
-        public static NMerchantRoom? Instance => null;
-    }
     private sealed class LocalContext
     {
-        public static LocalContext? GetMe(RunState runState) => null;
-        public List<ShopModel> PotionSlots => [];
-        public ShopModel? GetPotionAtSlotIndex(int slot) => null;
+        public static Player? GetMe(RunState runState) => runState.LocalPlayer;
     }
-    private static bool _passiveRead = false;
-    private static bool CanSellPotionToMerchantNow(LocalContext player, ShopModel potion) => false;
-    private static bool CanSellPotionToMerchant(LocalContext player, ShopModel potion) => false;
+    private static bool _passiveRead = true;
+    private static bool CanSellPotionToMerchantNow(Player player, ShopModel potion)
+        => potion is FoulPotion && NMerchantRoom.Instance?.Inventory?.IsOpen == false;
+    private static bool CanSellPotionToMerchant(Player player, ShopModel potion)
+        => throw new InvalidOperationException("A passive read tried to close the inventory");
+    private static bool IsLiveNode(ShopNode? node) => node?.Live == true;
 }

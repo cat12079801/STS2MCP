@@ -39,6 +39,10 @@ action は画面外の index 30、具体 override への一回のモデル引き
 戦闘中の grid の全行に、その候補の `combat_instance`（`cat12079801/sts2#1019`。中身は CombatUpgradePreviewContract）が付き、
 Markdown に `instance:` の 1 行が出ること、戦闘外の行には付かないことも確認する。
 
+通常店の除去では本人・入口・呼出元を確認し、同名同強化の基本札を実体参照でデッキに対応づける。
+除去不可札が抜け、呪いが先に並ぶ候補順、プレビュー中の選択行、デッキの欠測と参照の不一致・重複、
+鍛冶・他の除去・別の chooser の除外を検査する。画面の送信用 `index` と候補の `deck_index` を別々に照合する。
+
 ゲームのモデル・ノード・combat registry・カード情報作成・強化プレビュー作成は境界ダブル。
 実ゲームのソート、描画、ハイライト、シグナル、効果適用、uid の registry 本体を動かした証拠にはならない。
 schema 12、旧 `selected_outside_grid` の削除、state/action からリンク対象への配線は、

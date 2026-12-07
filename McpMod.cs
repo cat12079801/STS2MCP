@@ -112,8 +112,9 @@ public static partial class McpMod
     /// 2.8.0: opt-in card model IDs on combat pile rows in passive scenario reads (sts2#1407).
     /// 2.9.0: common card info for stocked cards in the regular shop (sts2#1647).
     /// 2.9.1: event.body reads the current local event page (sts2#1697).
+    /// 2.10.0: normal shop purchase lock, exit route, Foul Potion sale value and removal deck indices (sts2#1763).
     /// </summary>
-    public const string StateSchema = "2.9.1";
+    public const string StateSchema = "2.10.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

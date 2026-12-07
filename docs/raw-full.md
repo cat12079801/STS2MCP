@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.9.1",       // Contract version (semver) — see below
+  "schema": "2.10.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -185,7 +185,7 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.9.1"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.10.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -206,7 +206,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.9.1 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.10.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -301,6 +301,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.8.0** — 単独プレイの passive GET に [シナリオ用のパイルの品目 ID](#シナリオ用のパイルの品目-id) の指定を追加する（`cat12079801/sts2#1407`）。
 - **2.9.0** — [通常ショップ](#shop--shop)の在庫札に、強化状態を含む共通の `card` オブジェクトを追加する（`cat12079801/sts2#1647`）。
 - **2.9.1** — [イベントの本文](#event--event--ancient-encounter)をローカルプレイヤーの現在のページから読む（`cat12079801/sts2#1697`）。
+- **2.10.0** — [通常店](#shop--shop)に購入ロック、退出経路、悪臭ポーションの売値を加え、[店の除去候補](#card_select--card-selection-overlay)に元のデッキ位置を加える（`cat12079801/sts2#1763`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3911,7 +3912,7 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 
 ### `shop` — Shop
 
-Shop inventory is auto-opened when state is queried.
+通常の GET は在庫パネルを自動で開く。画面をそのまま観測する場合は `?passive=1` を使う。
 
 通常店の在庫が用意され、キャラクター札または無色札の枠に現物があると、`shop.items[].card` を返す（schema 2.9.0）。
 購入資金が足りない在庫札にも出る。値は `MerchantCardEntry.CreationResult.Card` の現在の個体から、報酬・デッキと同じ
@@ -3920,6 +3921,27 @@ Shop inventory is auto-opened when state is queried.
 既存の平坦な `card_*` と `keywords` は同じ辞書から取り、`index`・`price`・`is_stocked`・`can_afford`・`on_sale` は商品行に載る。
 `price` は店の割引を適用した表示価格。売り切れは枠を残し、`is_stocked: false` として `card` と平坦な札の表示欄を省略する。
 レリック・ポーション・除去の枠と `fake_merchant` も `card` を省略する。在庫の準備中は `items: []` と `shop.error` を返す。
+
+schema 2.10.0 の通常店では、取引のたびに次の状態を取得して在庫・所持金・デッキを照合できる。
+
+| 欄 | 値と条件 |
+|---|---|
+| `purchase_in_flight` | 本人の在庫の購入ロック。購入開始から処理終了まで `true` で、除去候補の選択中も保持される。在庫未準備と読取失敗では `null`。 |
+| `can_proceed` | 部屋の退出ボタン単体の有効状態。 |
+| `proceed_route` | `direct` は部屋が前景で退出ボタンが有効。 `close_inventory_then_proceed` は本人の在庫パネルが開いて前景にあり、そのパネルの `%BackButton` が有効。購入中、別画面が前景、該当ボタンが無効の場合は `unavailable`。読取失敗では `null`。 |
+| `sellable_potions[].gold_gain` | 売却可能と判定された悪臭ポーションの現在の売値（整数）。標準は 100G、山高帽では 125G、エクトプラズムでは 0G。読取失敗では `null`。 |
+
+`purchase_in_flight` と `proceed_route` の欠測理由は `shop.unavailable_reasons` に、`gold_gain` の欠測理由は売却行の
+`unavailable_reasons` に出し、`warnings` にも記録する。passive GET の `sellable_potions` は現在の画面で売れる品だけを
+列挙し、対象がなければ省略する。通常店の `proceed` は同じ画面条件で判定し、パネル経由ではその戻るボタンを一度押してから、
+退出ボタンを押せることを再確認する。初回案内が割り込む場合があるため、退出完了は次の状態の `map.travel_enabled` で確認する。
+
+出典（v0.114.0、`sts2-ae309f85`）は `MerchantSynchronizer.GetLocalInventory/PurchaseLocalEntry` と
+`MerchantInventory.TryBeginPurchase/EndPurchase`、`ActiveScreenContext.IsCurrent`、`NMerchantInventory._Ready/Open/Close`、
+`NMerchantRoom.OnActiveScreenUpdated/OnProceedButtonReleased/MerchantFtueCheck`。売値は `FoulPotion.OnUse` と同じ実体の
+`DynamicVars.Gold.BaseValue` に `Hook.ModifyGoldGained` を適用し、`PlayerCmd.GainGold` と同じ正値判定と整数化を行う。
+この版の修正元は `BowlerHat.ModifyGoldGained` と `Ectoplasm.ModifyGoldGained`。ポーションの遅延初期化は複製側で行い、
+照会からは入金や `Hook.AfterModifyingGoldGained` を呼ばない。
 
 ```jsonc
 {
@@ -3990,7 +4012,12 @@ Shop inventory is auto-opened when state is queried.
         "can_afford": true
       }
     ],
+    "purchase_in_flight": false,
     "can_proceed": true,
+    "proceed_route": "direct",
+    "sellable_potions": [
+      { "slot": 1, "potion_id": "FOUL_POTION", "potion_name": "Foul Potion", "action": "sell_potion", "gold_gain": 100 }
+    ],
     "error": "..."             // Only present if inventory isn't ready; retry in a moment
   },
   "run": { ... },
@@ -4078,6 +4105,16 @@ list could not be read; do not select using a partial or stale list. Schema 4 re
 `selected_outside_grid`: selection marks now cover the full list. A mismatch with `selected_count`
 produces a `card_select.selected` warning without rewriting the game's selection.
 Combat-pile screens retain their game class name as `screen_type` (e.g. `NCombatPileCardSelectScreen`).
+
+通常店で本人が除去サービスを開いた `screen_type: "select"` の候補には `deck_index` が付く（schema 2.10.0）。
+戦闘外の `decision_context` が本人の `FromDeckForRemoval`（転送先が記録された場合は `outer_selectors` に入る）
+と `MerchantCardRemovalEntry.DoCardRemoval` を示すとき、候補の実体参照を
+`PileType.Deck.GetPile(player).Cards` と照合して、`player.deck[].index` に対応する 0 始まりの位置を返す。
+同名・同強化の札も個別に対応する。読めないデッキや一意に対応しない候補には `deck_index: null` と
+行の `unavailable_reasons.deck_index` および `warnings` を返す。`select_card` の引数には引き続き候補行の `index` を使う。
+プレビュー中は `cards[].selected` から選択済みの行を識別し、`preview_cards` の表示と照合する。
+出典（`sts2-ae309f85`）は `MerchantCardRemovalEntry.DoCardRemoval`、`CardSelectCmd.FromDeckForRemoval/FromDeckGeneric`、
+`NDeckCardSelectScreen.OnCardClicked/PreviewSelection/ConfirmSelection`。
 
 #### 戦闘中の選択画面の battle（schema 1.4.0）
 

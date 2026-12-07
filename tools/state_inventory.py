@@ -95,11 +95,12 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Combat", "CombatState", "entity"),
     ("MegaCrit.Sts2.Core.Runs", "RunState", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Cards", "CardEnergyCost", "entity"),
+    ("MegaCrit.Sts2.Core.Entities.Merchant", "MerchantInventory", "entity"),
     ("MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine", "MonsterMoveStateMachine", "entity"),
 ]
 BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
-# ランの棚卸しは、パエルの歯の Deck 追加通知に関わる修飾子列を対象とする。
-BASE_MEMBER_SCOPE = {"RunState": {"Modifiers"}}
+# ランは Deck 追加通知に関わる修飾子列、商人の在庫は通常店の購入ロックだけを対象とする。
+BASE_MEMBER_SCOPE = {"RunState": {"Modifiers"}, "MerchantInventory": {"_purchaseInFlight"}}
 
 POOL_NAMESPACES = {
     "card": "MegaCrit.Sts2.Core.Models.CardPools",

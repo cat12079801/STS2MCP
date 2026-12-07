@@ -10,6 +10,10 @@
     <Compile Include="../../McpMod.StateStamp.cs" Link="StateStamp.cs" />
     <Compile Include="../../McpMod.ScenarioGuard.cs" Link="ScenarioGuard.cs" />
     <Compile Include="../../McpMod.ShopPurchase.cs" Link="ShopPurchase.cs" />
+    <Compile Include="../../McpMod.ShopState.cs" Link="ShopState.cs" />
+    <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
+    <Compile Include="../../McpMod.StateAllowlist.Generated.cs" Link="StateAllowlist.Generated.cs" />
+    <Compile Include="../../McpMod.StateAllowlistFormatting.cs" Link="StateAllowlistFormatting.cs" />
     <Content Include="../../McpMod.StateBuilder.cs;../../McpMod.Actions.cs;../../McpMod.cs;../../McpMod.MultiplayerState.cs;../../McpMod.Formatting.cs;../../Recorder/CombatRecorder.cs"
              Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
