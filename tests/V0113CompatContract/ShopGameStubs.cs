@@ -2,8 +2,12 @@ global using MegaCrit.Sts2.Core.Entities.Merchant;
 global using MegaCrit.Sts2.Core.Entities.Players;
 global using MegaCrit.Sts2.Core.Models.Potions;
 global using MegaCrit.Sts2.Core.Nodes.CommonUi;
+global using MegaCrit.Sts2.Core.Nodes.Events.Custom;
 global using MegaCrit.Sts2.Core.Nodes.Rooms;
+global using MegaCrit.Sts2.Core.Nodes.Screens;
+global using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 global using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+global using MegaCrit.Sts2.Core.Rooms;
 global using MegaCrit.Sts2.Core.Runs;
 
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
@@ -39,6 +43,7 @@ namespace MegaCrit.Sts2.Core.Runs
     {
         public GameMode GameMode { get; init; }
         public Player? LocalPlayer { get; set; }
+        public object? CurrentRoom { get; init; }
     }
     internal sealed class RunManager
     {
@@ -122,12 +127,27 @@ namespace MegaCrit.Sts2.Core.Nodes.Rooms
     internal class ShopNode
     {
         public bool Live { get; set; } = true;
+        public List<ShopNode> Children { get; } = [];
     }
-    internal sealed class NMerchantRoom : ShopNode
+    internal class NMerchantRoom : ShopNode
     {
         public static NMerchantRoom? Instance { get; set; }
         public NProceedButton ProceedButton { get; } = new();
         public NMerchantInventory? Inventory { get; set; }
+    }
+    internal sealed class NBlitzMerchantRoom : NMerchantRoom;
+    internal sealed class NRestSiteRoom : ShopNode
+    {
+        public static NRestSiteRoom? Instance { get; set; }
+        public NProceedButton ProceedButton { get; } = new();
+    }
+    internal sealed class NEventRoom : ShopNode
+    {
+        public static NEventRoom? Instance { get; set; }
+    }
+    internal sealed class NTreasureRoom : ShopNode
+    {
+        public NProceedButton ProceedButton { get; } = new();
     }
     internal sealed class NMerchantInventory : ShopNode
     {
@@ -139,6 +159,31 @@ namespace MegaCrit.Sts2.Core.Nodes.Rooms
     }
 }
 
+namespace MegaCrit.Sts2.Core.Rooms
+{
+    internal sealed class MerchantRoom;
+}
+
+namespace MegaCrit.Sts2.Core.Nodes.Events.Custom
+{
+    internal sealed class NFakeMerchant : ShopNode;
+}
+
+namespace MegaCrit.Sts2.Core.Nodes.Screens
+{
+    internal sealed class NRewardsScreen : ShopNode;
+}
+
+namespace MegaCrit.Sts2.Core.Nodes.Screens.Overlays
+{
+    internal sealed class NOverlayStack
+    {
+        public static NOverlayStack Instance { get; } = new();
+        public ShopNode? Top { get; set; }
+        public ShopNode? Peek() => Top;
+    }
+}
+
 namespace MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext
 {
     internal sealed class ActiveScreenContext
@@ -146,5 +191,17 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext
         public static ActiveScreenContext Instance { get; } = new();
         public ShopNode? Current { get; set; }
         public bool IsCurrent(ShopNode screen) => ReferenceEquals(Current, screen);
+    }
+}
+
+namespace Godot
+{
+    internal static class Engine
+    {
+        public static SceneTree GetMainLoop() => new();
+    }
+    internal sealed class SceneTree
+    {
+        public ShopNode Root { get; } = new();
     }
 }

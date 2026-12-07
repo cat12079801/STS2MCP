@@ -1024,10 +1024,7 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> ExecuteProceed(Player player)
     {
-        if (player.RunState.CurrentRoom is MerchantRoom && player.RunState.GameMode != GameMode.Blitz)
-            return ExecuteShopProceed();
-
-        // Try rewards overlay
+        // Relics such as Orrery can keep the shop purchase in flight until rewards are closed.
         var overlay = NOverlayStack.Instance?.Peek();
         if (overlay is NRewardsScreen rewardsScreen)
         {
@@ -1038,6 +1035,9 @@ public static partial class McpMod
                 return new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Proceeding from rewards" };
             }
         }
+
+        if (player.RunState.CurrentRoom is MerchantRoom && player.RunState.GameMode != GameMode.Blitz)
+            return ExecuteShopProceed();
 
         // Try rest site
         if (NRestSiteRoom.Instance is { } restRoom && restRoom.ProceedButton.IsEnabled)

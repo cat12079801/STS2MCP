@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.10.0",      // Contract version (semver) — see below
+  "schema": "2.10.1",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -185,7 +185,7 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.10.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.10.1"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -206,7 +206,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.10.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.10.1 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -302,6 +302,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.9.0** — [通常ショップ](#shop--shop)の在庫札に、強化状態を含む共通の `card` オブジェクトを追加する（`cat12079801/sts2#1647`）。
 - **2.9.1** — [イベントの本文](#event--event--ancient-encounter)をローカルプレイヤーの現在のページから読む（`cat12079801/sts2#1697`）。
 - **2.10.0** — [通常店](#shop--shop)に購入ロック、退出経路、悪臭ポーションの売値を加え、[店の除去候補](#card_select--card-selection-overlay)に元のデッキ位置を加える（`cat12079801/sts2#1763`）。
+- **2.10.1** — 店で購入中に出る報酬の `proceed` を退店より先に処理し、[通常店](#shop--shop)の Markdown に退出経路・購入ロック・売値を表示する（`cat12079801/sts2#1763`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3935,6 +3936,15 @@ schema 2.10.0 の通常店では、取引のたびに次の状態を取得して
 `unavailable_reasons` に出し、`warnings` にも記録する。passive GET の `sellable_potions` は現在の画面で売れる品だけを
 列挙し、対象がなければ省略する。通常店の `proceed` は同じ画面条件で判定し、パネル経由ではその戻るボタンを一度押してから、
 退出ボタンを押せることを再確認する。初回案内が割り込む場合があるため、退出完了は次の状態の `map.travel_enabled` で確認する。
+
+店で Orrery や Cauldron を買って `state_type: "rewards"` が出ると、報酬の処理が終わるまで購入ロックを保持する。
+ソロ・マルチプレイともに、オーバーレイの先頭が報酬画面で進むボタンが有効なら、`proceed` はそのボタンを押す。
+ゲーム側では `MerchantRelicEntry.OnTryPurchaseInternal` が `RelicCmd.Obtain` を待つ。
+`Orrery.AfterObtained` と `Cauldron.AfterObtained` は `RewardsCmd.OfferCustom` を通じて `RewardsSet.Offer` の完了を待ち、
+`NRewardsScreen.OnProceedButtonPressed` が `RewardsSetSynchronizer.SkipLocalRewardsSet` を呼んで報酬を閉じる。
+
+Markdown では `Can proceed` に加え、`Proceed route` と `Purchase in flight` を表示し、売却行に `Gold gain` を添える。
+取得できなかった欄は `Unknown` と表示する。
 
 出典（v0.114.0、`sts2-ae309f85`）は `MerchantSynchronizer.GetLocalInventory/PurchaseLocalEntry` と
 `MerchantInventory.TryBeginPurchase/EndPurchase`、`ActiveScreenContext.IsCurrent`、`NMerchantInventory._Ready/Open/Close`、

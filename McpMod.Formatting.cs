@@ -749,7 +749,12 @@ public static partial class McpMod
         {
             sb.AppendLine("### Potions this merchant will buy");
             foreach (var p in sellable)
-                sb.AppendLine($"- [slot {p["slot"]}] **{p["potion_name"]}** — `sell_potion slot {p["slot"]}`");
+            {
+                sb.Append($"- [slot {p["slot"]}] **{p["potion_name"]}** — `sell_potion slot {p["slot"]}`");
+                if (p.TryGetValue("gold_gain", out var gain))
+                    sb.Append($" | Gold gain: {(gain is int gold ? $"{gold}g" : "Unknown")}");
+                sb.AppendLine();
+            }
             sb.AppendLine();
         }
 
@@ -791,6 +796,10 @@ public static partial class McpMod
 
         bool canProceed = shop.TryGetValue("can_proceed", out var cp) && cp is true;
         sb.AppendLine($"**Can proceed:** {(canProceed ? "Yes" : "No")}");
+        if (shop.TryGetValue("proceed_route", out var route))
+            sb.AppendLine($"**Proceed route:** {route as string ?? "Unknown"}");
+        if (shop.TryGetValue("purchase_in_flight", out var purchase))
+            sb.AppendLine($"**Purchase in flight:** {(purchase is bool inFlight ? (inFlight ? "Yes" : "No") : "Unknown")}");
         sb.AppendLine();
     }
 

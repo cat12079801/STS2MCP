@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MegaCrit.Sts2.Core.Hooks;
@@ -6,9 +7,12 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    private static T? FindFirst<T>(ShopNode node) where T : ShopNode
+        => node.Children.OfType<T>().FirstOrDefault();
+
     private static void CheckShopTransactions()
     {
-        var run = new RunState();
+        var run = new RunState { CurrentRoom = new MerchantRoom() };
         var player = new Player(run);
         run.LocalPlayer = player;
         var inventory = new MerchantInventory([], [], [], null);
@@ -23,16 +27,47 @@ public static partial class McpMod
         var back = panel.BackButton!;
 
         var jsonOptions = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
-        JsonElement Read() => JsonSerializer.SerializeToElement(BuildShopState(new(), run), jsonOptions);
-        bool Proceed() => Equals(ExecuteShopProceed()["status"], "ok");
+        Dictionary<string, object?> ReadShop() => BuildShopState(new(), run);
+        JsonElement Read() => JsonSerializer.SerializeToElement(ReadShop(), jsonOptions);
+        bool Proceed() => Equals(ExecuteProceed(player)["status"], "ok");
+        static string Markdown(Dictionary<string, object?> shop)
+        {
+            var sb = new StringBuilder();
+            FormatShopMarkdown(sb, shop);
+            return sb.ToString();
+        }
         static bool IsUnknown(JsonElement row, string key) => row.GetProperty(key).ValueKind == JsonValueKind.Null
             && !string.IsNullOrWhiteSpace(row.GetProperty("unavailable_reasons").GetProperty(key).GetString());
+
+        var rewards = new NRewardsScreen();
+        var rewardsButton = new NProceedButton();
+        rewards.Children.Add(rewardsButton);
+        NOverlayStack.Instance.Top = rewards;
+        active.Current = rewards;
+        inventory.PurchaseActive = true;
+        panel.IsOpen = true;
+        back.IsEnabled = true;
+        Check(!Proceed() && rewardsButton.Presses == 0 && back.Presses == 0 && room.ProceedButton.Presses == 0,
+            "disabled rewards button falls through to the shop guard without clicking");
+        rewardsButton.IsEnabled = true;
+        var proceededFromRewards = ExecuteProceed(player);
+        Check(Equals(proceededFromRewards["status"], "ok")
+            && Equals(proceededFromRewards["message"], "Proceeding from rewards")
+            && rewardsButton.Presses == 1 && back.Presses == 0 && room.ProceedButton.Presses == 0,
+            "enabled rewards button takes priority over the shop purchase lock");
+        NOverlayStack.Instance.Top = null;
+        active.Current = room;
+        panel.IsOpen = false;
+        inventory.PurchaseActive = false;
 
 #if SHOP_LOCK_WRONG_TYPE
         var unknown = Read();
         Check(IsUnknown(unknown, "purchase_in_flight") && IsUnknown(unknown, "proceed_route")
             && unknown.GetProperty("can_proceed").GetBoolean(), "non-bool lock leaves the old button field readable");
         Check(!Proceed() && room.ProceedButton.Presses == 0 && back.Presses == 0, "unknown lock refuses all shop clicks");
+        var unknownMarkdown = Markdown(ReadShop());
+        Check(unknownMarkdown.Contains("**Proceed route:** Unknown") &&
+            unknownMarkdown.Contains("**Purchase in flight:** Unknown"), "Markdown distinguishes unknown shop transaction state");
 #else
         JsonElement Sale(JsonElement shop) => shop.GetProperty("sellable_potions").EnumerateArray().Single();
         string? Route(JsonElement shop) => shop.GetProperty("proceed_route").GetString();
@@ -52,6 +87,9 @@ public static partial class McpMod
         var locked = Read();
         Check(locked.GetProperty("purchase_in_flight").GetBoolean() && locked.GetProperty("can_proceed").GetBoolean()
             && Route(locked) == "unavailable" && !Proceed(), "pending purchase blocks direct proceed without changing can_proceed");
+        var lockedMarkdown = Markdown(ReadShop());
+        Check(lockedMarkdown.Contains("**Proceed route:** unavailable") &&
+            lockedMarkdown.Contains("**Purchase in flight:** Yes"), "Markdown shows the purchase lock and unavailable route");
         inventory.PurchaseActive = false;
 
         var potion = new FoulPotion();
@@ -63,6 +101,9 @@ public static partial class McpMod
         var open = Read();
         Check(Route(open) == "close_inventory_then_proceed" && !open.GetProperty("can_proceed").GetBoolean(),
             "open active inventory offers its own enabled back button");
+        var openMarkdown = Markdown(ReadShop());
+        Check(openMarkdown.Contains("**Can proceed:** No") && openMarkdown.Contains("**Proceed route:** close_inventory_then_proceed")
+            && openMarkdown.Contains("**Purchase in flight:** No"), "Markdown shows the panel route beside the disabled room button");
         Check(!open.TryGetProperty("sellable_potions", out _) && JsonElement.DeepEquals(Read(), open)
             && panel.IsOpen && back.Presses == 0 && room.ProceedButton.Presses == 1,
             "two passive reads neither close the panel nor expose a sale");
@@ -122,6 +163,8 @@ public static partial class McpMod
             Check(JsonElement.DeepEquals(first, second) && Hook.Reads == before + 2 && player.Gold == 70
                 && ReferenceEquals(player.PotionSlots[1], potion) && !potion.VarsInitialized && back.Presses == 4
                 && room.ProceedButton.Presses == 2, "repeated sale quote leaves the held instance, slots, gold and UI intact");
+            Check(Markdown(ReadShop()).Contains($"`sell_potion slot 1` | Gold gain: {expected}g"),
+                $"Markdown shows the sale action with its {expected}g quote");
         }
         player.PotionSlots[1] = new FoulPotion(99);
         Hook.Multiplier = 1.25m;
@@ -130,6 +173,8 @@ public static partial class McpMod
         ShopWarnings.Clear();
         Check(IsUnknown(Sale(Read()), "gold_gain") && ShopWarnings.Single().StartsWith("shop.sellable_potions.gold_gain:"),
             "gold hook read failure differs from zero gain");
+        Check(Markdown(ReadShop()).Contains("`sell_potion slot 1` | Gold gain: Unknown"),
+            "Markdown distinguishes unreadable gold gain from a zero-gold sale");
         Hook.FailRead = false;
 
         sync.Inventory = null;
@@ -145,6 +190,9 @@ public static partial class McpMod
         sync.FailRead = false;
         var blitz = BuildShopState(new(), new() { GameMode = GameMode.Blitz });
         Check(!blitz.ContainsKey("purchase_in_flight") && !blitz.ContainsKey("proceed_route"), "new route is scoped to normal shops");
+        var blitzMarkdown = Markdown(blitz);
+        Check(!blitzMarkdown.Contains("**Proceed route:**") && !blitzMarkdown.Contains("**Purchase in flight:**"),
+            "Markdown omits transaction fields when absent from shop state");
 #endif
     }
 }

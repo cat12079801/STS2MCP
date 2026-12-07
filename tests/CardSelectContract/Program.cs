@@ -530,6 +530,21 @@ namespace STS2_MCP
             Check(BuildCardSelectCardRows(screen, GetCardSelectSelection(screen), player)!
                 .All(row => row["deck_index"] == null && row.ContainsKey("unavailable_reasons")),
                 "unreadable local deck leaves the candidate list and reports each unresolved index");
+
+            var equalFirst = new ValueEqualCard("STRIKE_IRONCLAD");
+            var equalSecond = new ValueEqualCard("STRIKE_IRONCLAD");
+            var equalDetached = new ValueEqualCard("STRIKE_IRONCLAD");
+            player.Deck = new(PileType.Deck) { Cards = [equalFirst, equalSecond] };
+            var indices = ReadShopRemovalDeckIndices(player);
+            Check(equalFirst.Equals(equalSecond) && equalFirst.Equals(equalDetached)
+                && indices[equalFirst] == 0 && indices[equalSecond] == 1 && !indices.ContainsKey(equalDetached),
+                "deck indices distinguish distinct references even when the models compare equal");
+        }
+
+        private sealed class ValueEqualCard(string id) : CardModel(id)
+        {
+            public override bool Equals(object? obj) => obj is ValueEqualCard card && StringComparer.Ordinal.Equals(Id, card.Id);
+            public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Id);
         }
     }
 }

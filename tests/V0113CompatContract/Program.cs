@@ -10,7 +10,7 @@ namespace STS2_MCP
         private const string Version = "test-mod";
         private const string BuildCommit = "test-mod-commit";
         private const int StateSchemaVersion = 12;
-        private const string StateSchema = "2.10.0";
+        private const string StateSchema = "2.10.1";
         private static readonly List<string> ShopWarnings = [];
         private static int Checks;
         private static void Check(bool condition, string message)
@@ -192,7 +192,10 @@ namespace STS2_MCP
             Check(stateSource.Contains("AddCardPreviewValues(preview, values, enemy, card.Id.Entry,"), "production previews use linked calculation");
             Check(stateSource.Contains("RunManager.Instance.MerchantSynchronizer.GetLocalInventory()")
                 && actionSource.Contains("RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry)"), "new merchant API wired");
-            Check(actionSource.Contains("return ExecuteShopProceed();"), "normal shop proceed uses the transaction route");
+            const string proceedDispatch = "\"proceed\" => ExecuteProceed(player),";
+            Check(actionSource.Contains(proceedDispatch) &&
+                File.ReadAllText(Path.Combine(sources, "McpMod.MultiplayerActions.cs")).Contains(proceedDispatch),
+                "solo and multiplayer proceed dispatch to the same tested handler");
             Check(stateSource.Contains("var result = NewStateResult();") &&
                 File.ReadAllText(Path.Combine(sources, "McpMod.MultiplayerState.cs")).Contains("var result = NewStateResult();"), "both state builders stamped");
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains("public const int StateSchemaVersion = 12;"), "published schema is 12 (sts2#1020)");
