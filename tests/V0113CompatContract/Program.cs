@@ -10,7 +10,7 @@ namespace STS2_MCP
         private const string Version = "test-mod";
         private const string BuildCommit = "test-mod-commit";
         private const int StateSchemaVersion = 12;
-        private const string StateSchema = "2.12.0";
+        private const string StateSchema = "2.13.0";
         private static readonly List<string> ShopWarnings = [];
         private static int Checks;
         private static void Check(bool condition, string message)
@@ -205,6 +205,15 @@ namespace STS2_MCP
             CheckShopCardState();
             CheckShopTransactions();
             CheckTreasure();
+
+            var sphere = new Dictionary<string, object?> { ["sphere_id"] = "sphere", ["input_id"] = "big" };
+            var sphereState = new Dictionary<string, object?> { ["state_type"] = "crystal_sphere", ["crystal_sphere"] = sphere };
+            var beforeToolChange = StateFingerprint(sphereState);
+            sphere["divinations_left_text"] = "localized label";
+            Check(StateFingerprint(sphereState) == beforeToolChange, "sphere display-only changes do not advance the wait fingerprint");
+            sphere["input_id"] = "small";
+            Check(StateFingerprint(sphereState) != beforeToolChange, "sphere tool-only change advances the wait fingerprint");
+
             Console.WriteLine($"Compatibility contract: {Checks} checks passed");
         }
     }

@@ -54,11 +54,20 @@ public static partial class McpMod
         return entry;
     }
 
-    private static void CloseRewardSession(NRewardsScreen screen)
+    private static void CloseRewardSession(NRewardsScreen screen, bool preserveSphereOutcome)
     {
+        RefreshRewardRun();
         if (!_rewardSession.IsScreen(screen)) return;
-        _rewardSession.Clear();
-        _cardRewardParents.Clear();
+        try
+        {
+            if (preserveSphereOutcome && _rewardTrackingAvailable)
+                SaveClosedCrystalSphereRewards(screen, RunManager.Instance.DebugOnlyGetState());
+        }
+        finally
+        {
+            _rewardSession.Clear();
+            _cardRewardParents.Clear();
+        }
     }
 
     private static void ObserveRewardResult(NRewardsScreen screen, Control button, bool consumed)
@@ -95,7 +104,8 @@ public static partial class McpMod
             Patch(typeof(NRewardsScreen), "RewardCollectedFrom", prefix: nameof(RewardCollected));
             Patch(typeof(NRewardsScreen), "RewardSkippedFrom", prefix: nameof(RewardNotConsumed));
             Patch(typeof(NRewardsScreen), "AfterOverlayClosed", prefix: nameof(RewardScreenClosed));
-            Patch(typeof(NRewardsScreen), "BeforeRoomExit", prefix: nameof(RewardScreenClosed));
+            Patch(typeof(NRewardsScreen), "AfterOverlayOpened", postfix: nameof(RewardScreenOpened));
+            Patch(typeof(NRewardsScreen), "BeforeRoomExit", prefix: nameof(RewardRoomExited));
             Patch(typeof(NMapScreen), "Open", postfix: nameof(RewardMapOpened));
             Patch(typeof(NRewardButton), "GetReward", prefix: nameof(RewardStarted), postfix: nameof(RewardExecutionTask));
             Patch(typeof(NCardRewardSelectionScreen), "OptionSelected", postfix: nameof(RewardChoiceTask));
@@ -112,11 +122,21 @@ public static partial class McpMod
 
     private static void RewardMapOpened() => RewardObservation(() =>
     {
+        RefreshRewardRun();
+        // A temporary map view can cover the sphere reward list or its card selection.
+        // That list stays open on the stack and keeps the same session.
+        var overlays = GetLiveOverlayOrder();
+        if (overlays != null && overlays.Any(overlay => overlay is NRewardsScreen rewards
+                && GetCrystalSphereRewardSessionId(rewards) != null))
+            return;
         _rewardSession.Clear();
         _cardRewardParents.Clear();
     });
     private static void RewardScreenReady(NRewardsScreen __instance) => RewardObservation(() => GetRewardButtons(__instance, fresh: true));
-    private static void RewardScreenClosed(NRewardsScreen __instance) => RewardObservation(() => CloseRewardSession(__instance));
+    private static void RewardScreenOpened(NRewardsScreen __instance) => RewardObservation(() =>
+        BindCrystalSphereRewardOrigin(__instance, RunManager.Instance.DebugOnlyGetState()));
+    private static void RewardScreenClosed(NRewardsScreen __instance) => RewardObservation(() => CloseRewardSession(__instance, preserveSphereOutcome: true));
+    private static void RewardRoomExited(NRewardsScreen __instance) => RewardObservation(() => CloseRewardSession(__instance, preserveSphereOutcome: false));
     // NRewardsScreen handlers receive the public RewardClaimed / RewardSkipped UI signals.
     private static void RewardCollected(NRewardsScreen __instance, Control button) => RewardObservation(() => ObserveRewardResult(__instance, button, true));
     private static void RewardNotConsumed(NRewardsScreen __instance, Control button) => RewardObservation(() => ObserveRewardResult(__instance, button, false));

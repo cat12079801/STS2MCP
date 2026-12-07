@@ -1183,11 +1183,15 @@ public static partial class McpMod
             sb.AppendLine(descObj.ToString());
         sb.AppendLine();
 
-        string tool = crystalSphere.TryGetValue("tool", out var toolObj) ? toolObj?.ToString() ?? "none" : "none";
-        string divinationsLeft = crystalSphere.TryGetValue("divinations_left_text", out var dlObj) && dlObj != null
-            ? dlObj.ToString()!
-            : "Unknown";
-        sb.AppendLine($"**Tool:** {tool} | **Divinations:** {divinationsLeft}");
+        var tool = crystalSphere.GetValueOrDefault("active_tool")
+            ?? (crystalSphere.ContainsKey("active_tool") ? "Unknown" : crystalSphere.GetValueOrDefault("tool"));
+        var divinationsLeft = crystalSphere.GetValueOrDefault("divinations_left")
+            ?? crystalSphere.GetValueOrDefault("divinations_left_text");
+        sb.AppendLine($"**Tool:** {tool ?? "Unknown"} | **Divinations:** {divinationsLeft ?? "Unknown"}");
+        if (crystalSphere.GetValueOrDefault("enabled_tools") is List<string> tools && tools.Count > 0)
+            sb.AppendLine($"**Enabled tools:** {string.Join(", ", tools)}");
+        if (crystalSphere.GetValueOrDefault("input_id") is string inputId)
+            sb.AppendLine($"**Input ID:** `{inputId}`");
         sb.AppendLine();
 
         if (crystalSphere.TryGetValue("clickable_cells", out var cellsObj) && cellsObj is List<Dictionary<string, object?>> clickableCells && clickableCells.Count > 0)
@@ -1211,9 +1215,13 @@ public static partial class McpMod
         {
             sb.AppendLine("Use `crystal_sphere_proceed()` to continue.");
         }
-        else
+        else if (crystalSphere.GetValueOrDefault("is_resolving") is true)
         {
-            sb.AppendLine("Use `crystal_sphere_set_tool(tool)` with `big` or `small`, then `crystal_sphere_click_cell(x, y)`.");
+            sb.AppendLine("Waiting for the Crystal Sphere to resolve.");
+        }
+        else if (cellsObj is List<Dictionary<string, object?>> { Count: > 0 })
+        {
+            sb.AppendLine("Use `crystal_sphere_click_cell(x, y)` with the active tool, or select an enabled tool with `crystal_sphere_set_tool(tool)`.");
         }
         sb.AppendLine();
     }

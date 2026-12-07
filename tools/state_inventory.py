@@ -99,19 +99,30 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Rooms", "TreasureRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Rooms", "NTreasureRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.CommonUi", "NProceedButton", "entity"),
+    ("MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent", "CrystalSphereMinigame", "entity"),
+    ("MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent", "CrystalSphereCell", "entity"),
+    ("MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent", "CrystalSphereItem", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Events.Custom.CrystalSphere", "NCrystalSphereScreen", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Screens.Overlays", "NOverlayStack", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic", "NTreasureRoomRelicCollection", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic", "NTreasureRoomRelicHolder", "entity"),
     ("MegaCrit.Sts2.Core.Multiplayer.Game", "TreasureRoomRelicSynchronizer", "entity"),
     ("MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine", "MonsterMoveStateMachine", "entity"),
 ]
 BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
-# ラン、商人の在庫、宝箱の UI と同期器は専用 reader に関係するメンバーを対象とする。
+# ラン、商人、宝箱とクリスタル球では専用 reader に関係するメンバーを対象とする。
 BASE_MEMBER_SCOPE = {
     "RunState": {"Modifiers", "GameMode"},
     "MerchantInventory": {"_purchaseInFlight"},
     "TreasureRoom": {"_runState"},
     "NTreasureRoom": {"_room", "_isRelicCollectionOpen"},
     "NProceedButton": {"IsSkip"},
+    "CrystalSphereMinigame": {"_divinationCount", "CrystalSphereTool", "cells", "_items", "_revealed",
+                              "Rng", "_owner", "_completionSource", "PlacedAllItems", "HoveredCell", "HighlightedCells"},
+    "CrystalSphereCell": {"X", "Y", "_isHidden", "Item", "_isHighlighted", "_isHovered"},
+    "CrystalSphereItem": {"Position"},
+    "NCrystalSphereScreen": {"_entity", "_itemsContainer"},
+    "NOverlayStack": {"_overlays"},
     "NTreasureRoomRelicCollection": {"_holdersInUse", "_isEmptyChest", "_openedTicks", "_relicPickingCompleteTaskCompletionSource"},
     "NTreasureRoomRelicHolder": {"Index", "Relic"},
     "TreasureRoomRelicSynchronizer": {"_currentRelics", "_currentRound", "_rounds", "_sharedGrabBag", "_rng", "_votes", "_predictedVote"},
@@ -1766,6 +1777,13 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "`NTreasureRoomRelicCollection.PickRelic` の時刻条件は操作可否にだけ反映する。"
                "候補は提示中の holder を選択列と照合したものに限り、開封前の抽選結果、袋、乱数は出さない。"
                "空箱・回・Skip と退出の判定は [宝箱の契約](raw-full.md#treasure--treasure-room) を参照。\n")
+
+    out.append("クリスタル球の専用 reader は `NCrystalSphereScreen.UpdateDivinationsLeft` と "
+               "`CrystalSphereMinigame.CellClicked` が使う残数と実効道具を読む。"
+               "セルは UI に結び付いた個体から読み、品は開いたセルを根拠に型・矩形・善悪だけを出す。"
+               "全配置・未開示セルの中身・乱数や報酬の抽選は公開しない。"
+               "`NOverlayStack.Push/Remove` の直下関係で、球と報酬の最終盤・消費履歴を結ぶ。"
+               "[クリスタル球の契約](raw-full.md#crystal_sphere--crystal-sphere-minigame)を参照。\n")
 
     def table(title, sel, cols, intro=""):
         rs = [r for r in rows if sel(r)]

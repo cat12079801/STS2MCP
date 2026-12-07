@@ -411,6 +411,84 @@
   "class": "cosmetic",
   "note": "アニメーション（GenerateAnimator の遷移条件）・効果音だけが読む。行動の選択・数値に効かない"
  },
+ "CrystalSphereCell.Item": {
+  "class": "hidden",
+  "note": "参照は霧の下の中身も指す。霧が開いたセルだけ型・善悪・矩形を投影する。"
+ },
+ "CrystalSphereCell.X": {
+  "class": "exposed",
+  "json_key": "cells[].x",
+  "note": "セルの列。盤の UI とその公開投影に使う。"
+ },
+ "CrystalSphereCell.Y": {
+  "class": "exposed",
+  "json_key": "cells[].y",
+  "note": "セルの行。盤の UI とその公開投影に使う。"
+ },
+ "CrystalSphereCell._isHidden": {
+  "class": "exposed",
+  "json_key": "cells[].is_hidden",
+  "note": "IsHidden の霧。公開セルの根拠と中心座標の押下可否に使う。"
+ },
+ "CrystalSphereCell._isHighlighted": {
+  "class": "cosmetic",
+  "note": "IsHighlighted は操作前の範囲表示。入力 ID と報酬由来の盤には使わない。"
+ },
+ "CrystalSphereCell._isHovered": {
+  "class": "cosmetic",
+  "note": "IsHovered はホバー表示。入力 ID と報酬由来の盤には使わない。"
+ },
+ "CrystalSphereItem.Position": {
+  "class": "exposed",
+  "json_key": "revealed_items[].x, revealed_items[].y",
+  "note": "開いているセルが 1 枚以上ある品に限り、盤上の公開矩形の原点を出す。"
+ },
+ "CrystalSphereMinigame.CrystalSphereTool": {
+  "class": "exposed",
+  "json_key": "active_tool",
+  "note": "SetTool が更新し CellClicked が参照する実効道具。ボタン枠から推定しない。"
+ },
+ "CrystalSphereMinigame.HighlightedCells": {
+  "class": "cosmetic",
+  "note": "SetHoveredCell が更新する予告範囲。既存のセル表示に反映し入力 ID には使わない。"
+ },
+ "CrystalSphereMinigame.HoveredCell": {
+  "class": "cosmetic",
+  "note": "SetHoveredCell が更新する指示セル。既存のセル表示に反映し入力 ID には使わない。"
+ },
+ "CrystalSphereMinigame.PlacedAllItems": {
+  "class": "hidden",
+  "note": "配置処理の内部結果。未公開の品の有無を推定する材料にしない。"
+ },
+ "CrystalSphereMinigame.Rng": {
+  "class": "hidden",
+  "note": "PopulateItems の配置・報酬の抽選に関わる乱数。"
+ },
+ "CrystalSphereMinigame._completionSource": {
+  "class": "static/derived",
+  "note": "占い完了通知の同期用。報酬・退出の準備は実際の画面とボタンで判定する。"
+ },
+ "CrystalSphereMinigame._divinationCount": {
+  "class": "exposed",
+  "json_key": "divinations_left",
+  "note": "UpdateDivinationsLeft と CellClicked が DivinationCount 経由で読む残数。前面と報酬由来の盤に出す。"
+ },
+ "CrystalSphereMinigame._items": {
+  "class": "hidden",
+  "note": "PopulateItems が置く全品。まだ一部も開いていない品を含む。"
+ },
+ "CrystalSphereMinigame._owner": {
+  "class": "static/derived",
+  "note": "Owner から本人と照合する。本人の ID は player.player_id に出ている。"
+ },
+ "CrystalSphereMinigame._revealed": {
+  "class": "static/derived",
+  "note": "OnItemRevealed が蓄える完成品。公開セルの霧と公開矩形で完成を判定でき、報酬は表示後に報酬 UI から読む。"
+ },
+ "CrystalSphereMinigame.cells": {
+  "class": "hidden",
+  "note": "全盤の生配列は未公開の Item を含む。公開盤は UI のセルから霧の条件付きで投影する。"
+ },
  "CubexConstruct._isBurrowed": {
   "class": "cosmetic",
   "note": "アニメーション（GenerateAnimator の遷移条件）・効果音だけが読む。行動の選択・数値に効かない"
@@ -805,6 +883,18 @@
   "type_full": "MegaCrit.Sts2.Core.Models.Relics.MusicBox",
   "cs_type": "CardModel?",
   "kind": "field"
+ },
+ "NCrystalSphereScreen._entity": {
+  "class": "static/derived",
+  "note": "ShowScreen が結び付けるミニゲーム。型確認して公開値だけ読む。"
+ },
+ "NCrystalSphereScreen._itemsContainer": {
+  "class": "hidden",
+  "note": "_Ready が全品のノードを作る。配置の読み取りには使わない。"
+ },
+ "NOverlayStack._overlays": {
+  "class": "static/derived",
+  "note": "Push/Remove/Peek と同じ順で直下の実インスタンスを照合する。スタック自体は出さない。"
  },
  "NProceedButton.IsSkip": {
   "class": "exposed",

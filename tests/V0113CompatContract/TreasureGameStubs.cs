@@ -135,6 +135,10 @@ namespace STS2_MCP
 {
     public static partial class McpMod
     {
+        // The separate CrystalSphereContract runs the actual sphere reward branch.
+        private static Dictionary<string, object?>? TryProceedFromCrystalSphereRewards(
+            Dictionary<string, System.Text.Json.JsonElement> data) => null;
+
         private static bool MapVisible { get; set; }
         private static bool FtueVisible { get; set; }
         private static bool IsMapScreenOpenOrVisible() => MapVisible;

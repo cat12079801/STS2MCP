@@ -103,7 +103,7 @@ public static partial class McpMod
             result["state_type"] = "relic_select";
             result["relic_select"] = BuildRelicSelectState(relicSelectScreen, runState);
         }
-        else if (topOverlay is NCrystalSphereScreen crystalSphereScreen)
+        else if (!mapIsOpen && topOverlay is NCrystalSphereScreen crystalSphereScreen)
         {
             result["state_type"] = "crystal_sphere";
             result["crystal_sphere"] = BuildCrystalSphereState(crystalSphereScreen, runState);
@@ -120,7 +120,8 @@ public static partial class McpMod
         }
         else if (topOverlay is IOverlayScreen
                  && topOverlay is not NRewardsScreen
-                 && topOverlay is not NCardRewardSelectionScreen)
+                 && topOverlay is not NCardRewardSelectionScreen
+                 && topOverlay is not NCrystalSphereScreen)
         {
             result["state_type"] = "overlay";
             result["overlay"] = new Dictionary<string, object?>

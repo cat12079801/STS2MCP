@@ -16,7 +16,6 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Events.Custom;
-using MegaCrit.Sts2.Core.Nodes.Events.Custom.CrystalSphere;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Map;
@@ -99,9 +98,8 @@ public static partial class McpMod
             "setup_relic_select" => StartRelicSelectScenario(runState, player, data),
 #endif
             "open_treasure_chest" or "claim_treasure_relic" => ExecuteTreasureAction(runState, action, data),
-            "crystal_sphere_set_tool" => ExecuteCrystalSphereSetTool(data),
-            "crystal_sphere_click_cell" => ExecuteCrystalSphereClickCell(data),
-            "crystal_sphere_proceed" => ExecuteCrystalSphereProceed(),
+            "crystal_sphere_set_tool" or "crystal_sphere_click_cell" or "crystal_sphere_proceed"
+                => ExecuteCrystalSphereAction(runState, action, data),
             _ => Error($"Unknown action: {action}")
         };
     }
@@ -886,9 +884,10 @@ public static partial class McpMod
         else if (reward is CardReward)
             rewardDesc = "card (opens card selection)";
 
+        var sessionId = GetCrystalSphereRewardSessionId(rewardsScreen);
         button.ForceClick();
 
-        return new Dictionary<string, object?>
+        var response = new Dictionary<string, object?>
         {
             ["status"] = "ok",
             ["message"] = $"Claiming reward: {rewardDesc}",
@@ -896,6 +895,8 @@ public static partial class McpMod
             ["action_stage"] = "submitted",
             ["screen_revision"] = _rewardSession.Revision
         };
+        if (sessionId != null) response["reward_session_id"] = sessionId;
+        return response;
     }
 
     private static Dictionary<string, object?> ExecuteSelectCardReward(Dictionary<string, JsonElement> data)
@@ -914,15 +915,18 @@ public static partial class McpMod
         var holder = cardHolders[cardIndex];
         string cardName = SafeGetText(() => holder.CardModel?.Title) ?? "unknown";
         var parent = GetCardRewardParent(cardScreen);
+        var sessionId = GetCrystalSphereCardRewardSessionId(cardScreen, parent);
         holder.EmitSignal(NCardHolder.SignalName.Pressed, holder);
 
-        return new Dictionary<string, object?>
+        var response = new Dictionary<string, object?>
         {
             ["status"] = "ok",
             ["parent_reward_id"] = parent?.Id,
             ["action_stage"] = "submitted",
             ["message"] = $"Selecting card: {cardName}"
         };
+        if (sessionId != null) response["reward_session_id"] = sessionId;
+        return response;
     }
 
     private static Dictionary<string, object?> ExecuteSkipCardReward()
@@ -1008,9 +1012,10 @@ public static partial class McpMod
         bool? closesWithoutConsuming = uiOptions != null && index < uiOptions.Count
             ? uiOptions[index].AfterSelected == MegaCrit.Sts2.Core.Entities.Rewards.PostAlternateCardRewardAction.EndSelectionAndDoNotCompleteReward
             : null;
+        var sessionId = GetCrystalSphereCardRewardSessionId(cardScreen, parent);
         button.ForceClick();
 
-        return new Dictionary<string, object?>
+        var response = new Dictionary<string, object?>
         {
             ["status"] = "ok",
             ["parent_reward_id"] = parent?.Id,
@@ -1019,6 +1024,8 @@ public static partial class McpMod
             ["message"] = $"Taking card reward alternative: {alternatives[index].GetValueOrDefault("title") ?? alternatives[index].GetValueOrDefault("option_id")}",
             ["option_id"] = alternatives[index].GetValueOrDefault("option_id")
         };
+        if (sessionId != null) response["reward_session_id"] = sessionId;
+        return response;
     }
 
     private static string DescribeAlternatives(List<Dictionary<string, object?>> alternatives)
@@ -1027,7 +1034,14 @@ public static partial class McpMod
     private static Dictionary<string, object?> ExecuteProceed(Player player, Dictionary<string, JsonElement> data)
     {
         if (data.ContainsKey("expected_treasure_input"))
+        {
+            if (data.ContainsKey("expected_reward_session_id"))
+                return Error("Provide only one expected input for proceed");
             return ExecuteTreasureAction(player.RunState, "proceed", data);
+        }
+
+        if (TryProceedFromCrystalSphereRewards(data) is { } sphereRewards)
+            return sphereRewards;
 
         // Relics such as Orrery can keep the shop purchase in flight until rewards are closed.
         var overlay = NOverlayStack.Instance?.Peek();
@@ -1480,93 +1494,6 @@ public static partial class McpMod
             return Error("No relic selection screen is open");
 
         return SubmitRelicSelection(screen, runState, index: null);
-    }
-
-    private static Dictionary<string, object?> ExecuteCrystalSphereSetTool(Dictionary<string, JsonElement> data)
-    {
-        var overlay = NOverlayStack.Instance?.Peek();
-        if (overlay is not NCrystalSphereScreen screen)
-            return Error("Crystal Sphere screen is not open");
-
-        if (!data.TryGetValue("tool", out var toolElem))
-            return Error("Missing 'tool' (expected 'big' or 'small')");
-
-        string tool = toolElem.GetString() ?? "";
-        var button = tool switch
-        {
-            "big" => screen.GetNodeOrNull<NClickableControl>("%BigDivinationButton"),
-            "small" => screen.GetNodeOrNull<NClickableControl>("%SmallDivinationButton"),
-            _ => null
-        };
-
-        if (button == null)
-            return Error($"Unknown Crystal Sphere tool: {tool}");
-        if (!button.Visible || !button.IsEnabled)
-            return Error($"Crystal Sphere tool '{tool}' is not available");
-
-        button.ForceClick();
-        return new Dictionary<string, object?>
-        {
-            ["status"] = "ok",
-            ["message"] = $"Setting Crystal Sphere tool to {tool}"
-        };
-    }
-
-    private static Dictionary<string, object?> ExecuteCrystalSphereClickCell(Dictionary<string, JsonElement> data)
-    {
-        var overlay = NOverlayStack.Instance?.Peek();
-        if (overlay is not NCrystalSphereScreen screen)
-            return Error("Crystal Sphere screen is not open");
-
-        if (!data.TryGetValue("x", out var xElem))
-            return Error("Missing 'x' (cell x-coordinate)");
-        if (!data.TryGetValue("y", out var yElem))
-            return Error("Missing 'y' (cell y-coordinate)");
-
-        int x = xElem.GetInt32();
-        int y = yElem.GetInt32();
-
-        var cell = FindAll<NCrystalSphereCell>(screen)
-            .FirstOrDefault(c => c.Entity.X == x && c.Entity.Y == y);
-        if (cell == null)
-            return Error($"Crystal Sphere cell ({x}, {y}) was not found");
-        if (!cell.Entity.IsHidden || !cell.Visible)
-            return Error($"Crystal Sphere cell ({x}, {y}) is not clickable");
-
-        cell.EmitSignal(NClickableControl.SignalName.Released, cell);
-        return new Dictionary<string, object?>
-        {
-            ["status"] = "ok",
-            ["message"] = $"Clicking Crystal Sphere cell ({x}, {y})"
-        };
-    }
-
-    private static Dictionary<string, object?> ExecuteCrystalSphereProceed()
-    {
-        var overlay = NOverlayStack.Instance?.Peek();
-        if (overlay is not NCrystalSphereScreen screen)
-            return Error("Crystal Sphere screen is not open");
-
-        var proceedButton = FindCrystalSphereProceedButton(screen);
-        if (proceedButton == null)
-            return Error("Crystal Sphere proceed button is not enabled");
-
-        proceedButton.ForceClick();
-        return new Dictionary<string, object?>
-        {
-            ["status"] = "ok",
-            ["message"] = "Proceeding from Crystal Sphere"
-        };
-    }
-
-    private static NProceedButton? FindCrystalSphereProceedButton(NCrystalSphereScreen screen)
-    {
-        var namedButton = screen.GetNodeOrNull<NProceedButton>("%ProceedButton");
-        if (IsControlVisibleOrActionable(namedButton))
-            return namedButton;
-
-        return FindAll<NProceedButton>(screen)
-            .FirstOrDefault(IsControlVisibleOrActionable);
     }
 
     private static Creature? ResolveTarget(ICombatState combatState, string entityId)

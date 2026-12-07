@@ -29,6 +29,7 @@ internal sealed class RewardSession
 
     private readonly string _epoch = Guid.NewGuid().ToString("N");
     private long _serial;
+    private long _sessionSerial;
     private long _revision;
     private object? _screen;
     private object? _run;
@@ -36,6 +37,7 @@ internal sealed class RewardSession
     private List<Entry> _claimable = new();
     internal IEnumerable<Entry> Entries => _entries.Values;
     internal IReadOnlyList<Entry> Claimable => _claimable;
+    internal string? SessionId { get; private set; }
     internal string Revision => $"{_epoch}:{_revision}";
     internal bool IsScreen(object screen) => ReferenceEquals(_screen, screen);
     internal bool Contains(Entry entry) => _entries.TryGetValue(entry.Key, out var current) && ReferenceEquals(current, entry);
@@ -50,6 +52,7 @@ internal sealed class RewardSession
     internal void Clear()
     {
         _screen = null;
+        SessionId = null;
         _entries.Clear();
         _claimable.Clear();
         _revision++;
@@ -61,6 +64,7 @@ internal sealed class RewardSession
         if (IsScreen(screen)) return;
         Clear();
         _screen = screen;
+        SessionId = $"reward-session:{_epoch}:{++_sessionSerial}";
     }
 
     internal Entry Register(object key, bool fresh = false)
@@ -103,6 +107,17 @@ internal sealed class RewardSession
         }
         return entry == null ? "Provide reward_id (preferred), or index with screen_revision (index alone is legacy current-list position)" : null;
     }
+
+    internal List<Dictionary<string, object?>> SnapshotCompleted()
+        => _entries.Values.Where(entry => !entry.Resolving && entry.SelectionState is "claimed" or "skipped")
+            .Select(entry => new Dictionary<string, object?>
+            {
+                ["reward_id"] = entry.Id,
+                ["selection_state"] = entry.SelectionState,
+                ["reward_consumed"] = entry.SelectionState == "claimed",
+                ["last_selection"] = entry.LastSelection,
+                ["last_option_id"] = entry.LastOptionId
+            }).ToList();
 
     internal void Begin(Entry entry)
     {

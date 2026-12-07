@@ -62,9 +62,8 @@ public static partial class McpMod
             "select_relic" => ExecuteSelectRelic(runState, data),
             "skip_relic_selection" => ExecuteSkipRelicSelection(runState),
             "open_treasure_chest" or "claim_treasure_relic" => ExecuteTreasureAction(runState, action, data),
-            "crystal_sphere_set_tool" => ExecuteCrystalSphereSetTool(data),
-            "crystal_sphere_click_cell" => ExecuteCrystalSphereClickCell(data),
-            "crystal_sphere_proceed" => ExecuteCrystalSphereProceed(),
+            "crystal_sphere_set_tool" or "crystal_sphere_click_cell" or "crystal_sphere_proceed"
+                => ExecuteCrystalSphereAction(runState, action, data),
 
             // Multiplayer-specific actions
             "end_turn" => ExecuteMultiplayerEndTurn(player),

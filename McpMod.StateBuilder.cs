@@ -790,6 +790,11 @@ public static partial class McpMod
         if (stateType is "rewards" or "card_reward" && _rewardSession.Entries.Any(e => e.Resolving))
             reasons.Add("reward_selection_resolving");
 
+        if (stateType == "crystal_sphere"
+            && result.GetValueOrDefault("crystal_sphere") is Dictionary<string, object?> sphere
+            && sphere.GetValueOrDefault("is_resolving") is true)
+            reasons.Add("crystal_sphere_resolving");
+
         result["is_resolving"] = reasons.Count > 0;
         if (reasons.Count > 0)
             result["resolving_reasons"] = reasons;
@@ -3145,6 +3150,7 @@ public static partial class McpMod
         // Reward items
         var rewardButtons = GetRewardButtons(rewardsScreen);
         state["screen_revision"] = _rewardSession.Revision;
+        AddCrystalSphereRewardState(state, rewardsScreen, runState);
         if (!_rewardTrackingAvailable) Warn("rewards.selection_state", "UI tracking unavailable; missing observations are unknown");
         var items = new List<Dictionary<string, object?>>();
         int index = 0;
@@ -3178,8 +3184,9 @@ public static partial class McpMod
             e.Describe(_rewardSession.Claimable.Contains(e))).ToList();
 
         // Proceed button
-        var proceedButton = FindFirst<NProceedButton>(rewardsScreen);
-        state["can_proceed"] = proceedButton?.IsEnabled ?? false;
+        state["can_proceed"] = state.ContainsKey("reward_session_id")
+            ? FindCrystalSphereRewardProceedButton(rewardsScreen) != null
+            : FindFirst<NProceedButton>(rewardsScreen)?.IsEnabled ?? false;
 
         return state;
     }
@@ -3190,6 +3197,8 @@ public static partial class McpMod
         var parent = GetCardRewardParent(cardScreen);
         state["parent_reward_id"] = parent?.Id;
         state["selection_state"] = parent?.SelectionState ?? "unknown";
+        if (GetCrystalSphereCardRewardSessionId(cardScreen, parent) is { } sessionId)
+            state["reward_session_id"] = sessionId;
 
         var cardHolders = FindAllSortedByPosition<NCardHolder>(cardScreen);
         var cards = new List<Dictionary<string, object?>>();
@@ -3640,105 +3649,6 @@ public static partial class McpMod
             state["candidates_unavailable_reason"] = input.CandidatesReason
                 ?? (context.GetValueOrDefault("unavailable_reasons") as List<string>)?.FirstOrDefault()
                 ?? "relic candidate correspondence was not verified";
-        return state;
-    }
-
-    private static Dictionary<string, object?> BuildCrystalSphereState(NCrystalSphereScreen screen, RunState runState)
-    {
-        var state = new Dictionary<string, object?>();
-
-        var instructionsTitle = screen.GetNodeOrNull<Godot.Control>("%InstructionsTitle");
-        if (instructionsTitle != null)
-        {
-            var textVariant = instructionsTitle.Get("text");
-            if (textVariant.VariantType != Godot.Variant.Type.Nil)
-                state["instructions_title"] = StripRichTextTags(textVariant.AsString());
-        }
-
-        var instructionsDescription = screen.GetNodeOrNull<Godot.Control>("%InstructionsDescription");
-        if (instructionsDescription != null)
-        {
-            var textVariant = instructionsDescription.Get("text");
-            if (textVariant.VariantType != Godot.Variant.Type.Nil)
-                state["instructions_description"] = StripRichTextTags(textVariant.AsString());
-        }
-
-        var cells = FindAll<NCrystalSphereCell>(screen);
-        state["grid_width"] = cells.Count > 0 ? cells.Max(c => c.Entity.X) + 1 : 0;
-        state["grid_height"] = cells.Count > 0 ? cells.Max(c => c.Entity.Y) + 1 : 0;
-
-        var cellStates = new List<Dictionary<string, object?>>();
-        var clickableCells = new List<Dictionary<string, object?>>();
-        foreach (var cell in cells.OrderBy(c => c.Entity.Y).ThenBy(c => c.Entity.X))
-        {
-            var cellState = new Dictionary<string, object?>
-            {
-                ["x"] = cell.Entity.X,
-                ["y"] = cell.Entity.Y,
-                ["is_hidden"] = cell.Entity.IsHidden,
-                ["is_clickable"] = cell.Entity.IsHidden && cell.Visible,
-                ["is_highlighted"] = cell.Entity.IsHighlighted,
-                ["is_hovered"] = cell.Entity.IsHovered
-            };
-
-            if (!cell.Entity.IsHidden && cell.Entity.Item != null)
-            {
-                cellState["item_type"] = cell.Entity.Item.GetType().Name;
-                cellState["is_good"] = cell.Entity.Item.IsGood;
-            }
-
-            cellStates.Add(cellState);
-            if (cell.Entity.IsHidden && cell.Visible)
-            {
-                clickableCells.Add(new Dictionary<string, object?>
-                {
-                    ["x"] = cell.Entity.X,
-                    ["y"] = cell.Entity.Y
-                });
-            }
-        }
-        state["cells"] = cellStates;
-        state["clickable_cells"] = clickableCells;
-
-        var revealedItems = new List<Dictionary<string, object?>>();
-        foreach (var item in cells
-                     .Where(c => !c.Entity.IsHidden && c.Entity.Item != null)
-                     .Select(c => c.Entity.Item!)
-                     .Distinct())
-        {
-            revealedItems.Add(new Dictionary<string, object?>
-            {
-                ["item_type"] = item.GetType().Name,
-                ["x"] = item.Position.X,
-                ["y"] = item.Position.Y,
-                ["width"] = item.Size.X,
-                ["height"] = item.Size.Y,
-                ["is_good"] = item.IsGood
-            });
-        }
-        state["revealed_items"] = revealedItems;
-
-        var bigButton = screen.GetNodeOrNull<Godot.Control>("%BigDivinationButton");
-        var smallButton = screen.GetNodeOrNull<Godot.Control>("%SmallDivinationButton");
-        bool bigVisible = bigButton?.Visible == true;
-        bool smallVisible = smallButton?.Visible == true;
-        bool bigActive = bigButton?.GetNodeOrNull<Godot.Control>("%Outline")?.Visible == true;
-        bool smallActive = smallButton?.GetNodeOrNull<Godot.Control>("%Outline")?.Visible == true;
-
-        state["tool"] = bigActive ? "big" : smallActive ? "small" : "none";
-        state["can_use_big_tool"] = bigVisible;
-        state["can_use_small_tool"] = smallVisible;
-
-        var divinationsLeft = screen.GetNodeOrNull<Godot.Control>("%DivinationsLeft");
-        if (divinationsLeft != null)
-        {
-            var textVariant = divinationsLeft.Get("text");
-            if (textVariant.VariantType != Godot.Variant.Type.Nil)
-                state["divinations_left_text"] = StripRichTextTags(textVariant.AsString());
-        }
-
-        state["can_proceed"] = FindCrystalSphereProceedButton(screen) != null;
-
         return state;
     }
 

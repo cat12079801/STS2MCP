@@ -8,11 +8,12 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 
 既定の `STS2GameDir` は macOS の Steam の場所。違うなら `-p:STS2GameDir=...` を渡す。
 
-`Initialize` と同じ install のメソッドを同じ順（`TryApplyHarmonyPatches`・`InstallRewardTracking`・`InstallChoiceSourceTracking`・
+`Initialize` と同じ install のメソッドを同じ順（`TryApplyHarmonyPatches`・`InstallRewardTracking`・`InstallCrystalSphereTracking`・`InstallChoiceSourceTracking`・
 `InstallAutoPlayReservationTracking`・`InstallCombatLogTracking`・`InstallCardDamageInputTracking`・`InstallDecisionContextTracking`、最後に戦闘の記録器の `RecorderPatches.Apply`〔`CombatRecorder.StartIfConfigured` が当てるもの。設定ファイルと記録の置き場に触らないよう直接呼ぶ〕）で本物の `sts2.dll` に対して呼び、次を確かめる。
 外では `GD.Print*` が native の Godot に入って落ちるので、試験の中だけ Harmony で標準エラーに回す。
 
 - すべての群が当たったこと（各 `*Error` が null、`CombatLogStore.InstallErrors` が空）
+- クリスタル球の `CrystalSphereMinigame.CellClicked` と報酬の `NRewardsScreen.AfterOverlayOpened` に観測用 postfix が当たること
 - Harmony の ID ごとの patch の数（combat_log 119、damage_input 3、decision_context 9、choice_source 8）
 - 履歴の行の出どころ: `CombatHistory` の公開の記録メソッド 18 件のそれぞれに combat_log の prefix・postfix が当たり、各メソッドが *Entry をちょうど 1 つ作り、
   *Entry の型がすべてどれかで作られること（private の `Add` に頼らない）

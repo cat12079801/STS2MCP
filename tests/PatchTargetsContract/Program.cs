@@ -34,7 +34,7 @@ foreach (var method in typeof(Godot.GD).GetMethods(BindingFlags.Public | Binding
 // directly, since StartIfConfigured reads the config file and opens the record directory.
 var recorderApply = mod.Assembly.GetType("STS2_MCP.Recorder.RecorderPatches")?.GetMethod("Apply", Static)
     ?? throw new MissingMethodException("RecorderPatches", "Apply");
-var steps = new[] { "TryApplyHarmonyPatches", "InstallRewardTracking", "InstallChoiceSourceTracking",
+var steps = new[] { "TryApplyHarmonyPatches", "InstallRewardTracking", "InstallCrystalSphereTracking", "InstallChoiceSourceTracking",
     "InstallAutoPlayReservationTracking", "InstallCombatLogTracking", "InstallCardDamageInputTracking",
     "InstallDecisionContextTracking", "RecorderPatches.Apply" };
 void Step(string name)
@@ -59,6 +59,14 @@ for (int step = 0; step < steps.Length; step++)
     }
 }
 
+Check(Field(mod, "_rewardTrackingAvailable") is true && Field(mod, "_crystalSphereTrackingAvailable") is true,
+    "reward and Crystal Sphere observers installed");
+var sphereClick = AccessTools.DeclaredMethod(typeof(MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent.CrystalSphereMinigame), "CellClicked");
+Check(Harmony.GetPatchInfo(sphereClick)?.Postfixes.Any(p => p.PatchMethod.Name == "TrackCrystalSphereClick") == true,
+    "Crystal Sphere observes the async cell click task");
+var rewardOpened = AccessTools.DeclaredMethod(typeof(MegaCrit.Sts2.Core.Nodes.Screens.NRewardsScreen), "AfterOverlayOpened");
+Check(Harmony.GetPatchInfo(rewardOpened)?.Postfixes.Any(p => p.PatchMethod.Name == "RewardScreenOpened") == true,
+    "sphere reward origin is captured when the real rewards overlay is pushed");
 Check(Field(mod, "_choiceSourceTrackingError") == null, $"choice source: {Field(mod, "_choiceSourceTrackingError")}");
 Check(Field(mod, "_hookListSnapshotError") == null, $"hook list snapshot: {Field(mod, "_hookListSnapshotError")}");
 var beforeHandDraw = AccessTools.DeclaredMethod(typeof(Hook), nameof(Hook.BeforeHandDraw),

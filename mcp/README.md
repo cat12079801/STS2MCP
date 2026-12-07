@@ -15,7 +15,7 @@
 | `delete_profile(profile_id)` | Profiles | Delete an inactive profile slot |
 | `use_potion(slot, target?, wait?)` | General | Use a potion (works in and out of combat) |
 | `discard_potion(slot)` | General | Discard a potion to free up the slot |
-| `proceed_to_map(wait?, expected_treasure_input?)` | General | Proceed from rewards/rest site/shop/treasure. A treasure input ID requires a normal exit. |
+| `proceed_to_map(wait?, expected_treasure_input?, expected_reward_session_id?)` | General | Proceed from rewards/rest site/shop/treasure. Match a treasure input for normal exit or a Crystal Sphere reward session to return to the sphere. |
 | `combat_play_card(card_index, target?, card_uid?, wait?)` | Combat | Play a card from hand |
 | `combat_end_turn(wait?)` | Combat | End the current turn |
 | `combat_select_card(card_index)` | Combat Selection | Select a card from hand during exhaust/discard prompts |
@@ -38,9 +38,9 @@
 | `relic_skip()` | Relic Select | Skip relic selection |
 | `treasure_open_chest(expected_treasure_input?)` | Treasure | Open a chest with `treasure.can_open=true` |
 | `treasure_claim_relic(relic_index, expected_treasure_input?)` | Treasure | Choose a displayed relic and re-read state to check the award |
-| `crystal_sphere_set_tool(tool)` | Crystal Sphere | Switch the active divination tool |
-| `crystal_sphere_click_cell(x, y)` | Crystal Sphere | Click a hidden cell in the grid |
-| `crystal_sphere_proceed()` | Crystal Sphere | Continue after the minigame finishes |
+| `crystal_sphere_set_tool(tool, expected_crystal_sphere_input?)` | Crystal Sphere | Switch the active divination tool |
+| `crystal_sphere_click_cell(x, y, expected_crystal_sphere_input?)` | Crystal Sphere | Click a hidden cell in the grid |
+| `crystal_sphere_proceed(expected_crystal_sphere_input?)` | Crystal Sphere | Continue after the minigame finishes |
 
 ### Waiting for the Game to Settle (`wait?`)
 

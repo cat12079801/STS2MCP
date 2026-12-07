@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.12.0",      // Contract version (semver) — see below
+  "schema": "2.13.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.12.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.13.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.12.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.13.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -307,6 +307,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.11.0** — [レリック選択](#relic_select--relic-choice-overlay)に候補の完全性と選択開始時の部屋を出す。
   レリック選択と[宝箱](#treasure--treasure-room)の表示中の最大 HP 型候補に `vars.MaxHp` を出す（`cat12079801/sts2#1764`）。
 - **2.12.0** — [宝箱](#treasure--treasure-room)に開封・選択・退出の段階と入力 ID を加える。
+- **2.13.0** — [クリスタル球](#crystal_sphere--crystal-sphere-minigame)に実効入力と入力 ID、由来付き最終盤、閉じた報酬の観測結果を加える。
   GET による自動開封を廃止し、クライアントは `open_treasure_chest` で開ける（`cat12079801/sts2#1765`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
@@ -3705,6 +3706,8 @@ Appears after combat ends or when triggered by events (e.g. TheFutureOfPotions, 
 他の報酬取得で index が詰まっても残存 ID は変わらない。
 報酬画面の終了、マップの開封、別の報酬画面、ランの変更で登録を破棄し、再起動でも別 epoch となる。
 一時的なカード三択・デッキ選択・一時停止の表示だけでは親セッションを破棄しない。
+[クリスタル球由来の報酬](#crystal_sphere--crystal-sphere-minigame)は一時的に地図を開いても
+同じオーバーレイがスタックにある間は親セッションを保つ。
 
 | selection_state | 意味 |
 |---|---|
@@ -4828,42 +4831,87 @@ MOD は候補の `RelicModel._dynamicVars` が初期化済みならその集合�
 {
   "state_type": "crystal_sphere",
   "crystal_sphere": {
+    "sphere_id": "…",
+    "input_id": "…",
+    "divinations_left": 3,
+    "active_tool": "big",
+    "enabled_tools": ["big", "small"],
     "instructions_title": "Crystal Sphere",
     "instructions_description": "Use divination tools to reveal cells...",
-    "grid_width": 9,
+    "grid_width": 11,
     "grid_height": 11,
     "cells": [
-      {
-        "x": 0, "y": 0,
-        "is_hidden": true,       // true = unrevealed
-        "is_clickable": true,    // true = can be clicked to reveal
-        "is_highlighted": false,
-        "is_hovered": false,
-        "item_type": "CrystalSphereGold",  // Only on revealed cells
-        "is_good": true                     // Only on revealed cells
-      }
+      { "x": 2, "y": 3, "is_hidden": false, "is_clickable": false, "is_highlighted": false, "is_hovered": false,
+        "item_type": "CrystalSphereGold", "is_good": true },
+      { "x": 4, "y": 7, "is_hidden": true, "is_clickable": true, "is_highlighted": false, "is_hovered": false }
+      // ... remaining cells in y, x order
     ],
-    "clickable_cells": [
-      { "x": 4, "y": 7 }       // Convenience list of clickable cells
-    ],
+    "clickable_cells": [{ "x": 4, "y": 7 } /* ... */],
     "revealed_items": [
-      {
-        "item_type": "CrystalSphereGold",
-        "x": 2, "y": 3,
-        "width": 1, "height": 1,
-        "is_good": true
-      }
+      { "item_type": "CrystalSphereGold", "x": 2, "y": 3, "width": 1, "height": 1, "is_good": true }
     ],
-    "tool": "big",               // "big", "small", or "none"
+    "tool": "big",
     "can_use_big_tool": true,
     "can_use_small_tool": true,
     "divinations_left_text": "3 divinations remaining",
-    "can_proceed": false
+    "can_proceed": false,
+    "is_resolving": false,
+    "closed_rewards": null
   },
+  "is_resolving": false,
   "run": { ... },
   "player": { ... }
 }
 ```
+
+- `sphere_id` は画面インスタンスごとの不透明 ID。ランやゲームプロセスをまたいで前の球の入力を使い回さない。
+- `divinations_left` は 0 を含む整数、`active_tool` は実効値の `big` / `small`。不明なら該当欄は null で
+  `unavailable_reasons` に理由が付く。`tool` は枠表示の `big` / `small` / `none`、`can_use_big_tool` /
+  `can_use_small_tool` はボタン自体の可視性、`divinations_left_text` は翻訳済み表示文字列。
+- 操作は戦闘外の前面の球に限る。残数が正で入力を受け付ける間、`enabled_tools` は表示中かつ有効な
+  ボタン、`clickable_cells` は霧があり表示中かつ有効な中心座標。`cells[].is_clickable` は同じ集合を示す。
+  残数 0 かつ前面の進行ボタンが表示中・有効のとき `can_proceed` が true になる。
+  球の解決中は操作候補を出さず、トップレベルの `resolving_reasons` に `crystal_sphere_resolving` が付く。
+- `input_id` は同じ球・本人・幕階・実効道具・残数・霧・公開品・操作可否に対応する。不明または入力なしなら null。
+  ホバー、ハイライト、表示文言では変わらない。再取得で変化した場合は次の操作を決め直す。
+  入力 ID による照合と報酬の帰属は通常ソロに限る。マルチ・他モードの手動操作も共通の前面・押下可否の判定を使う。
+- `revealed_items` は開いた根拠セルが 1 枚以上ある品の矩形。部分公開も含む。
+  霧のセルには `item_type` / `is_good` を載せない。公開盤面から品の完成を判定する場合は、矩形内の全セルの霧を確認する。
+
+#### クリスタル球の最終盤と報酬
+
+最後の手で報酬が前面に出る場合、報酬画面の直下に同じ球があることを確認すると
+`rewards.reward_session_id` と `rewards.crystal_sphere_origin` を返す。由来の盤には
+`sphere_id`、`divinations_left`、`active_tool`、`grid_width`、`grid_height`、`cells`、
+`revealed_items` があり、セルは座標・霧と開示済み品だけの観測専用。残数の欠測時は理由も付く。
+`card_reward.reward_session_id` は `parent_reward_id` の親を同じ報酬セッションに照合したときだけ付く。
+球由来の報酬の取得・カード選択・`proceed` の成功応答も、押下元の `reward_session_id` を持つ。
+`proceed` に任意の `expected_reward_session_id` を渡すと、その球由来の一覧の有効な進行ボタンに限定する。
+
+報酬が閉じて球に戻った後は `crystal_sphere.closed_rewards` で照合できる。
+
+```jsonc
+{
+  "reward_session_id": "reward-session:…",
+  "selection_history": [
+    { "reward_id": "reward:…", "selection_state": "claimed", "reward_consumed": true,
+      "last_selection": "card", "last_option_id": null }
+  ]
+}
+```
+
+`selection_history` は同じセッションで完了通知を観測した行だけ。個別 Skip の観測は `skipped` と
+`reward_consumed: false` で、全体スキップの未取得行は一覧に加えない。履歴にない行は不明。
+閉じたセッションを追跡できない場合、または報酬画面が開かなかった場合は `closed_rewards: null`。
+最後の手は、押下後の独立 GET で前面の球か報酬由来の最終盤を照合する。報酬後は同じ球・同じ報酬セッションと
+`can_proceed` を確認する。球からの退出は同じラン・同じ幕階で移動可能な地図（`travel_enabled` と
+有効な `next_options`）が出て完了する。
+
+出典（v0.114.0、`sts2-ae309f85`）は `NCrystalSphereScreen.ShowScreen/_Ready/UpdateDivinationsLeft`、
+`SetBigDivination/SetSmallDivination/OnMinigameFinished/OnProceedButtonPressed`、
+`CrystalSphereMinigame.SetTool/CellClicked/ClearCell/CompleteMinigame`、
+`NOverlayStack.Push/Remove/Peek`、`NRewardsScreen.AfterOverlayOpened/AfterOverlayClosed/RewardCollectedFrom/RewardSkippedFrom/OnProceedButtonPressed`、
+`CardReward.OnSelect`、`RunManager.Proceed`。[内部状態の棚卸し](state-inventory.md)
 
 ### `game_over`
 
@@ -5666,10 +5714,10 @@ Claim a relic from an opened treasure chest.
 
 ### `crystal_sphere_set_tool`
 
-Switch divination tool in the Crystal Sphere minigame.
+Switch to a tool in `crystal_sphere.enabled_tools` while divinations remain.
 
 ```json
-{ "action": "crystal_sphere_set_tool", "tool": "big" }
+{ "action": "crystal_sphere_set_tool", "tool": "big", "expected_crystal_sphere_input": "…" }
 ```
 
 | Parameter | Type | Required | Description |
@@ -5678,10 +5726,10 @@ Switch divination tool in the Crystal Sphere minigame.
 
 ### `crystal_sphere_click_cell`
 
-Reveal a cell in the Crystal Sphere.
+Press a center in `crystal_sphere.clickable_cells` while divinations remain.
 
 ```json
-{ "action": "crystal_sphere_click_cell", "x": 4, "y": 7 }
+{ "action": "crystal_sphere_click_cell", "x": 4, "y": 7, "expected_crystal_sphere_input": "…" }
 ```
 
 | Parameter | Type | Required | Description |
@@ -5691,11 +5739,18 @@ Reveal a cell in the Crystal Sphere.
 
 ### `crystal_sphere_proceed`
 
-Finish the Crystal Sphere minigame.
+Leave the Crystal Sphere when `divinations_left` is 0 and `can_proceed` is true.
 
 ```json
-{ "action": "crystal_sphere_proceed" }
+{ "action": "crystal_sphere_proceed", "expected_crystal_sphere_input": "…" }
 ```
+
+3 操作で共通の任意引数 `expected_crystal_sphere_input` は直前の `crystal_sphere.input_id`。
+指定した ID が押下直前の入力と一致しなければ、エラーを返す。
+成功応答は `status: "ok"`、`action`、押下元の `sphere_id`・`input_id`、`message` を返す。
+切替は対象の `tool`、クリックは対象の `x`・`y` と押下時の実効 `tool` を返す。
+退出のメッセージは `Proceeding from Crystal Sphere`。
+成功応答は押下の受付を示す。切替・開示・報酬・退出の成立は独立 GET の観測で確認する。
 
 ---
 

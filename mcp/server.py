@@ -610,14 +610,19 @@ async def discard_potion(slot: int) -> str:
 
 
 @mcp.tool()
-async def proceed_to_map(wait: bool = False, expected_treasure_input: str | None = None) -> str:
-    """Proceed from the current screen to the map.
+async def proceed_to_map(
+    wait: bool = False,
+    expected_treasure_input: str | None = None,
+    expected_reward_session_id: str | None = None,
+) -> str:
+    """Proceed from the current screen. Crystal Sphere rewards return to the sphere.
 
     Works from: rewards screen, rest site, shop, fake merchant, treasure.
     Does NOT work for events — use event_choose_option() with the Proceed option's index.
 
     Args:
         expected_treasure_input: Live treasure.input_id for normal exit. Omit for manual Skip.
+        expected_reward_session_id: Live rewards.reward_session_id for Crystal Sphere rewards.
         wait: Hold the response until the game has settled (animations, card
             resolution and the redraw finished) and return the settled state with it,
             instead of answering as soon as the action was dispatched. Saves a
@@ -631,6 +636,8 @@ async def proceed_to_map(wait: bool = False, expected_treasure_input: str | None
         body = {"action": "proceed"}
         if expected_treasure_input is not None:
             body["expected_treasure_input"] = expected_treasure_input
+        if expected_reward_session_id is not None:
+            body["expected_reward_session_id"] = expected_reward_session_id
         return await _post(body, wait=wait)
     except Exception as e:
         return _handle_error(e)
@@ -1114,37 +1121,52 @@ async def treasure_claim_relic(relic_index: int, expected_treasure_input: str | 
 
 
 @mcp.tool()
-async def crystal_sphere_set_tool(tool: str) -> str:
+async def crystal_sphere_set_tool(tool: str, expected_crystal_sphere_input: str | None = None) -> str:
     """[Crystal Sphere] Switch the active divination tool.
 
     Args:
         tool: Either "big" or "small".
+        expected_crystal_sphere_input: Live crystal_sphere.input_id to match before pressing.
     """
     try:
-        return await _post({"action": "crystal_sphere_set_tool", "tool": tool})
+        body = {"action": "crystal_sphere_set_tool", "tool": tool}
+        if expected_crystal_sphere_input is not None:
+            body["expected_crystal_sphere_input"] = expected_crystal_sphere_input
+        return await _post(body)
     except Exception as e:
         return _handle_error(e)
 
 
 @mcp.tool()
-async def crystal_sphere_click_cell(x: int, y: int) -> str:
+async def crystal_sphere_click_cell(x: int, y: int, expected_crystal_sphere_input: str | None = None) -> str:
     """[Crystal Sphere] Click a hidden cell on the Crystal Sphere grid.
 
     Args:
         x: Cell x-coordinate.
         y: Cell y-coordinate.
+        expected_crystal_sphere_input: Live crystal_sphere.input_id to match before pressing.
     """
     try:
-        return await _post({"action": "crystal_sphere_click_cell", "x": x, "y": y})
+        body = {"action": "crystal_sphere_click_cell", "x": x, "y": y}
+        if expected_crystal_sphere_input is not None:
+            body["expected_crystal_sphere_input"] = expected_crystal_sphere_input
+        return await _post(body)
     except Exception as e:
         return _handle_error(e)
 
 
 @mcp.tool()
-async def crystal_sphere_proceed() -> str:
-    """[Crystal Sphere] Continue after the Crystal Sphere minigame finishes."""
+async def crystal_sphere_proceed(expected_crystal_sphere_input: str | None = None) -> str:
+    """[Crystal Sphere] Leave the sphere when can_proceed is true.
+
+    Args:
+        expected_crystal_sphere_input: Live crystal_sphere.input_id to match before pressing.
+    """
     try:
-        return await _post({"action": "crystal_sphere_proceed"})
+        body = {"action": "crystal_sphere_proceed"}
+        if expected_crystal_sphere_input is not None:
+            body["expected_crystal_sphere_input"] = expected_crystal_sphere_input
+        return await _post(body)
     except Exception as e:
         return _handle_error(e)
 

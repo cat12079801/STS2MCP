@@ -116,8 +116,9 @@ public static partial class McpMod
     /// 2.10.1: proceed from shop purchase rewards and render shop transaction state in Markdown (sts2#1763).
     /// 2.11.0: matched relic selection context and origin, candidate completeness, and MaxHp for visible relic offers (sts2#1764).
     /// 2.12.0: explicit treasure opening, matched holder inputs and guarded treasure actions (sts2#1765).
+    /// 2.13.0: matched Crystal Sphere board inputs and custom reward sessions (sts2#1767).
     /// </summary>
-    public const string StateSchema = "2.12.0";
+    public const string StateSchema = "2.13.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -386,6 +387,7 @@ public static partial class McpMod
             // Optional settings UI patches should not block the HTTP bridge itself.
             TryApplyHarmonyPatches();
             InstallRewardTracking();
+            InstallCrystalSphereTracking();
             // Who opened a card selection (choice_source on the in-combat selection screens).
             InstallChoiceSourceTracking();
             // AutoPlayFromDrawPile's reservations in card_resolution_events, and the stream at the end of a fight.
@@ -1044,6 +1046,10 @@ public static partial class McpMod
         if (state.GetValueOrDefault("treasure") is Dictionary<string, object?> treasure)
             sb.Append('|').Append(treasure.GetValueOrDefault("phase"))
                 .Append('|').Append(treasure.GetValueOrDefault("input_id"));
+
+        if (state.GetValueOrDefault("crystal_sphere") is Dictionary<string, object?> sphere)
+            sb.Append('|').Append(sphere.GetValueOrDefault("sphere_id"))
+                .Append('|').Append(sphere.GetValueOrDefault("input_id"));
 
         return sb.ToString();
     }
