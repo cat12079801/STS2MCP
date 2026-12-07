@@ -443,6 +443,7 @@ Markdown では `Proceed route`、`Purchase in flight`、売却行の `Gold gain
 ### Treasure (`treasure`)
 
 表示中の最大 HP 型候補の行に、レリック選択と同じ [`vars.MaxHp`](raw-full.md#最大-hp-型の候補値schema-2110) を出す。
+表示中の正規モデルの変数が未初期化でも、説明文と候補値はそのモデルの `CanonicalVars` から組み立てる。
 
 | Action | Parameters | When to Use |
 |---|---|---|

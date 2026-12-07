@@ -107,6 +107,14 @@ public static partial class McpMod
         Close(wrongPlayer);
         Close(wrongSelector);
 
+        var completed = Track();
+        // Leave the record in Open to model the window before its completion callback removes it.
+        completed.SelectionTask = Task.CompletedTask;
+        var (matched, reason) = OpenCardSelections.MatchRelic(player, combat: null, [a, b]);
+        Check(OpenCardSelections.Count == 1 && matched == null && reason?.Contains("no pending relic selection") == true,
+            "a completed task still in Open cannot match ordered relic holders");
+        Close(completed);
+
         active = Track();
         skip.Visible = false;
         Check(Read().CanSkip == false && Equals(Click(null)["status"], "error") && skip.Presses == 1, "hidden skip is not clicked");

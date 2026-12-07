@@ -283,8 +283,8 @@ public static partial class McpMod
         }, context);
     }
 
-    private static DynamicVarSet ReadRelicDynamicVarSet(RelicModel relic)
-        => ReadDeclaredStateField<DynamicVarSet>(relic, typeof(RelicModel), "_dynamicVars");
+    private static DynamicVarSet ReadRelicDynamicVarSet(RelicModel relic, Func<DynamicVarSet>? whenNull = null)
+        => ReadDeclaredStateField(relic, typeof(RelicModel), "_dynamicVars", whenNull);
 
     private static bool ReadFurCoatCurrentRoom(FurCoat coat)
     {

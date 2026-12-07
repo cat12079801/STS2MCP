@@ -149,6 +149,6 @@ public static partial class McpMod
     private const string ArrowSlotsKey = "slots";
     // PlayerCombatState._pets（PlayerCombatState.Pets から従来のオスティとワッピーを所有者の pets に出す。AddPetInternal で登録し、OnPetDied は Hook.ShouldCreatureBeRemovedFromCombatAfterDeath が許すときだけ除く。ワッピーの現在 HP と個体 ID は戦闘に残る死亡個体からも読む（sts2#841））
     private const string CombatPetsKey = "pets";
-    // RelicModel._dynamicVars（所持品の player.relics[].vars と同じ初期化済みの集合を読み、候補では表示中の Strawberry・Pear・Mango・NutritiousOyster・LoomingFruit に限り、取得時の MaxHpVar.BaseValue を relic_select.relics[].vars.MaxHp・treasure.relics[].vars.MaxHp に出す。各クラスの CanonicalVars / AfterObtained が説明と取得処理で共有する値。提示前の候補と他の変数は出さない（sts2#1764））
+    // RelicModel._dynamicVars（所持品の player.relics[].vars と同じ初期化済みの集合を読む。候補が未初期化の正規モデルなら、CanonicalVars から作る一時集合を使い、モデルには代入しない。表示中の Strawberry・Pear・Mango・NutritiousOyster・LoomingFruit に限り、AfterObtained が使う MaxHpVar.BaseValue を relic_select.relics[].vars.MaxHp・treasure.relics[].vars.MaxHp に出す。提示前の候補と他の変数は出さない（sts2#1764））
     private const string RelicCandidateMaxHpKey = "MaxHp";
 }

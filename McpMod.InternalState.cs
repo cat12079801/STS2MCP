@@ -62,14 +62,18 @@ public static partial class McpMod
         reasons[key] = reason;
     }
 
-    private static T ReadDeclaredStateField<T>(object instance, Type declaringType, string name)
+    private static T ReadDeclaredStateField<T>(object instance, Type declaringType, string name, Func<T>? whenNull = null)
     {
         var field = declaringType.GetField(name,
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
             ?? throw new MissingFieldException(declaringType.Name, name);
-        if (field.FieldType != typeof(T) || field.GetValue(instance) is not T value)
-            throw new InvalidOperationException($"Expected non-null {typeof(T).Name} field {declaringType.Name}.{name}");
-        return value;
+        if (field.FieldType == typeof(T))
+        {
+            var result = field.GetValue(instance);
+            if (result is T value) return value;
+            if (result == null && whenNull != null) return whenNull();
+        }
+        throw new InvalidOperationException($"Expected non-null {typeof(T).Name} field {declaringType.Name}.{name}");
     }
 
     private static T ReadDeclaredStateProperty<T>(object instance, Type declaringType, string name)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -5,9 +6,11 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Models.RelicPools;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -32,8 +35,10 @@ static class RelicSelectionChecks
 
         var read = mod.GetMethod("AttachRelicCandidateVars", Static)!;
         var field = typeof(RelicModel).GetField("_dynamicVars", Instance)!;
+        var canonicalPear = ModelDb.Relic<Pear>();
+        CheckCanonicalPear(mod, check, canonicalPear, field);
         var strawberry = ModelDb.Relic<Strawberry>().ToMutable();
-        var pear = ModelDb.Relic<Pear>().ToMutable();
+        var pear = canonicalPear.ToMutable();
         var maxHpRelics = new (RelicModel Relic, decimal Amount)[]
         {
             (strawberry, 7), (pear, 10), (ModelDb.Relic<Mango>().ToMutable(), 14),
@@ -66,7 +71,7 @@ static class RelicSelectionChecks
         field.SetValue(pear, null);
         var uninitialized = Vars(pear, "relic_select");
         check(uninitialized["vars"] == null && uninitialized["unavailable_reasons"] is Dictionary<string, string> missing
-            && missing.ContainsKey("vars") && field.GetValue(pear) == null, "uninitialized candidate vars are never created by observation");
+            && missing.ContainsKey("vars") && field.GetValue(pear) == null, "observation never initializes a mutable candidate's vars");
         var circlet = ModelDb.Relic<Circlet>().ToMutable();
         field.SetValue(circlet, changed);
         check(!Vars(circlet, "treasure").ContainsKey("vars"), "an unrelated ID has no candidate vars");
@@ -144,6 +149,55 @@ static class RelicSelectionChecks
             if (verification) CheckHarnessAwait(mod, check, owner, offered);
         }
         finally { LocalContext.NetId = originalNetId; }
+    }
+
+    private static void CheckCanonicalPear(Type mod, Action<bool, string> check, Pear pear, FieldInfo field)
+    {
+        check(pear.IsCanonical && field.GetValue(pear) == null, "ModelDb Pear starts with an uninitialized canonical set");
+
+        // Supply a local text table and bypass the global pool lookup in this partial ModelDb.
+        // The row builder, model values and game text formatter are all real.
+        var locType = typeof(LocManager);
+        var locator = (LocManager)RuntimeHelpers.GetUninitializedObject(locType);
+        locType.GetField("_tables", Instance)!.SetValue(locator, new Dictionary<string, LocTable>
+        {
+            ["relics"] = new("relics", new()
+            {
+                ["PEAR.title"] = "Pear",
+                ["PEAR.description"] = "Gain {MaxHp} Max HP."
+            })
+        });
+        locType.GetProperty(nameof(LocManager.CultureInfo))!.SetValue(locator, CultureInfo.InvariantCulture);
+        locType.GetMethod("LoadLocFormatters", Instance)!.Invoke(locator, null);
+        var instance = locType.GetProperty(nameof(LocManager.Instance))!;
+        var previousLocator = LocManager.Instance;
+        var pool = new Harmony("test.relic-candidate-pool");
+        pool.Patch(typeof(RelicModel).GetProperty(nameof(RelicModel.Pool))!.GetMethod!,
+            prefix: new HarmonyMethod(typeof(RelicSelectionChecks), nameof(UseSharedRelicPool)));
+        try
+        {
+            instance.SetValue(null, locator);
+            var build = mod.GetMethod("BuildRelicCandidate", Static)!;
+            foreach (string section in new[] { "treasure", "relic_select" })
+            {
+                var row = (Dictionary<string, object?>)build.Invoke(null, [pear, 0, section])!;
+                check(row["vars"] is Dictionary<string, object?> values && Equals(values["MaxHp"], 10m)
+                    && Equals(row["description"], "Gain 10 Max HP."), section + " renders the canonical Pear's amount and description");
+                check(field.GetValue(pear) == null, section + " leaves the canonical Pear's cache empty");
+            }
+        }
+        finally
+        {
+            instance.SetValue(null, previousLocator);
+            pool.UnpatchAll(pool.Id);
+        }
+    }
+
+    private static bool UseSharedRelicPool(RelicModel __instance, ref RelicPoolModel __result)
+    {
+        if (__instance is not Pear) return true;
+        __result = new SharedRelicPool();
+        return false;
     }
 
     private static void CheckHarnessAwait(Type mod, Action<bool, string> check, Player owner, RelicModel[] offered)

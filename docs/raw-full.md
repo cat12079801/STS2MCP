@@ -4759,6 +4759,7 @@ The choice screen opened by `RelicSelectCmd.FromChooseARelicScreen`. A press sub
 - `relics[].index` は従来の `select_relic` が押す holder の 0 始まりの添字。非表示または model を欠く holder の行は省き、後続の index に欠番を残す。
   `NChooseARelicSelection._Ready` が `RelicRow` に作る全 holder が表示中・有効で、列の順に `FromChooseARelicScreen` の未完了の候補と
   同じ現物を指すとき、`candidates_complete: true`。照合は selector・ローカル選択者・同じ戦闘（戦闘外では双方なし）も確認する。
+  `RelicSelectCmd.FromChooseARelicScreen` は受け取った候補参照を `NChooseARelicSelection.ShowScreen` に渡す。採取ハーネスは可変個体を渡す。
   候補不足・不一致・複数の一致などは `candidates_complete: false` と `candidates_unavailable_reason` を返し、選択もスキップも拒否する。
 - `can_skip` は `SkipButton` がツリー上で表示中かつ有効なら true、非表示または無効なら false。
   ボタンがないか読み取れないときは null と `can_skip_unavailable_reason`。スキップ時は押下直前に再確認する。
@@ -4772,8 +4773,12 @@ The choice screen opened by `RelicSelectCmd.FromChooseARelicScreen`. A press sub
 #### 最大 HP 型の候補値（schema 2.11.0）
 
 `STRAWBERRY`・`PEAR`・`MANGO`・`NUTRITIOUS_OYSTER`・`LOOMING_FRUIT` の提示中の行に `vars.MaxHp` を出す。
-出典（`sts2-ae309f85`）は各レリックの `CanonicalVars` / `AfterObtained`。取得時は候補個体の `DynamicVars.MaxHp.BaseValue` が
-`CreatureCmd.GainMaxHp` に渡る。MOD は所持品と共通の reader で `RelicModel._dynamicVars` の初期化済みの集合を読む。
+出典（`sts2-ae309f85`）は各レリックの `CanonicalVars` / `AfterObtained`。取得した個体の `DynamicVars.MaxHp.BaseValue` が
+`CreatureCmd.GainMaxHp` に渡る。宝箱では `RelicGrabBag.Populate` が入れた正規モデルを
+`TreasureRoomRelicSynchronizer.BeginRelicPicking` と `NTreasureRoomRelicCollection.InitializeRelics` が提示し、取得時に
+`NTreasureRoomRelicCollection.AnimateRelicAwards` が `ToMutable()` で複製する。
+MOD は候補の `RelicModel._dynamicVars` が初期化済みならその集合を読む。未初期化の正規モデルでは `RelicModel.CanonicalVars` から
+モデルに代入せず一時集合を作り、`description` と `vars.MaxHp` の読み取りに使う。可変個体は初期化済みの集合を使う。
 集合が読めない場合は `vars: null` と `unavailable_reasons.vars`、`MaxHpVar` が読めない場合は `vars.MaxHp: null` と
 `unavailable_reasons["vars.MaxHp"]`。他の ID では候補の `vars` を省く。[内部状態の棚卸し](state-inventory.md)
 

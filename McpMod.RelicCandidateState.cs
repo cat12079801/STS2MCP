@@ -31,7 +31,7 @@ public static partial class McpMod
         string context = $"{section}.relics.{id}";
         ReadInternalStateValue(row, "vars", () =>
         {
-            var dynamicVars = ReadRelicDynamicVarSet(relic);
+            var dynamicVars = ReadRelicCandidateVarSet(relic);
             var values = new Dictionary<string, object?>();
             try
             {
@@ -48,11 +48,18 @@ public static partial class McpMod
         }, context);
     }
 
+    // Treasure shows the canonical model before AnimateRelicAwards clones it with ToMutable.
+    // Use the same defaults as RelicModel.DynamicVars without populating the model's cache.
+    private static DynamicVarSet ReadRelicCandidateVarSet(RelicModel relic)
+        => ReadRelicDynamicVarSet(relic, relic.IsCanonical
+            ? () => new DynamicVarSet(ReadDeclaredStateProperty<IEnumerable<DynamicVar>>(relic, typeof(RelicModel), "CanonicalVars"))
+            : null);
+
     // RelicModel.DynamicDescription lazily initializes the set and changes EnergyVar.ColorPrefix.
     // Use its formatting on a fresh LocString and copy only the vars whose formatting mutates them.
     private static LocString ReadRelicCandidateDescription(RelicModel relic)
     {
-        var vars = ReadRelicDynamicVarSet(relic);
+        var vars = ReadRelicCandidateVarSet(relic);
         var description = new LocString("relics", relic.Id.Entry + ".description");
         string prefix = EnergyIconHelper.GetPrefix(relic);
         foreach (var value in vars.Values)
