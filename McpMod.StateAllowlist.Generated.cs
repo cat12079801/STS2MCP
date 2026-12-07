@@ -143,6 +143,8 @@ public static partial class McpMod
     private const string ShopPurchaseInFlightKey = "purchase_in_flight";
     // MonsterModel._isPerformingMove（行動の進行は画面で見える。読取は公開 getter IsPerformingMove。Monster を持つ戦闘個体に実値を battle.creature_activity[].is_performing_move として出す。解決中に開いた選択にも付く）
     private const string MonsterIsPerformingMoveKey = "is_performing_move";
+    // NTreasureRoomRelicCollection._isEmptyChest（InitializeRelics が立てる空箱の印。開封演出で画面に現れた後と選択完了後に treasure.empty_chest へ出す。）
+    private const string TreasureEmptyChestKey = "empty_chest";
     // Player._potionSlots（所持行は player.potions。安定した戦闘入力で三択瓶に既存の介入源があるときは同じ物理 slot を choice_potion_context に出す。PotionModel.RemoveBeforeUse で消える個体だけを通知の列から除く（sts2#1353）。）
     private const string ChoicePotionContextKey = "choice_potion_context";
     // PlayerCombatState._arrows（戦闘中の player.arrow_state.slots。PlayerCombatState.Arrows の順で、所有者の画面の矢枠と公開された射撃・回収・破壊から確定できる状態を枠添字・状態・使用可否・破壊予定に整形する）
@@ -151,4 +153,6 @@ public static partial class McpMod
     private const string CombatPetsKey = "pets";
     // RelicModel._dynamicVars（所持品の player.relics[].vars と同じ初期化済みの集合を読む。候補が未初期化の正規モデルなら、CanonicalVars から作る一時集合を使い、モデルには代入しない。表示中の Strawberry・Pear・Mango・NutritiousOyster・LoomingFruit に限り、AfterObtained が使う MaxHpVar.BaseValue を relic_select.relics[].vars.MaxHp・treasure.relics[].vars.MaxHp に出す。提示前の候補と他の変数は出さない（sts2#1764））
     private const string RelicCandidateMaxHpKey = "MaxHp";
+    // TreasureRoomRelicSynchronizer._currentRound（OnPicked が進める 0 始まりの選択回。実 holder と照合し、本人が選択できる間だけ treasure.pick_round に出す。）
+    private const string TreasurePickRoundKey = "pick_round";
 }

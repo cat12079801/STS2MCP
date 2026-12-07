@@ -15,7 +15,7 @@
 | `delete_profile(profile_id)` | Profiles | Delete an inactive profile slot |
 | `use_potion(slot, target?, wait?)` | General | Use a potion (works in and out of combat) |
 | `discard_potion(slot)` | General | Discard a potion to free up the slot |
-| `proceed_to_map(wait?)` | General | Proceed from rewards/rest site/shop/treasure to the map |
+| `proceed_to_map(wait?, expected_treasure_input?)` | General | Proceed from rewards/rest site/shop/treasure. A treasure input ID requires a normal exit. |
 | `combat_play_card(card_index, target?, card_uid?, wait?)` | Combat | Play a card from hand |
 | `combat_end_turn(wait?)` | Combat | End the current turn |
 | `combat_select_card(card_index)` | Combat Selection | Select a card from hand during exhaust/discard prompts |
@@ -36,7 +36,8 @@
 | `bundle_cancel_selection()` | Bundle Select | Cancel the current bundle preview |
 | `relic_select(relic_index)` | Relic Select | Choose a relic from the selection screen |
 | `relic_skip()` | Relic Select | Skip relic selection |
-| `treasure_claim_relic(relic_index)` | Treasure | Claim a relic from the treasure chest |
+| `treasure_open_chest(expected_treasure_input?)` | Treasure | Open a chest with `treasure.can_open=true` |
+| `treasure_claim_relic(relic_index, expected_treasure_input?)` | Treasure | Choose a displayed relic and re-read state to check the award |
 | `crystal_sphere_set_tool(tool)` | Crystal Sphere | Switch the active divination tool |
 | `crystal_sphere_click_cell(x, y)` | Crystal Sphere | Click a hidden cell in the grid |
 | `crystal_sphere_proceed()` | Crystal Sphere | Continue after the minigame finishes |
@@ -78,7 +79,7 @@ All multiplayer tools are prefixed with `mp_`. They route through `/api/v1/multi
 | `mp_combat_undo_end_turn()` | Combat | Retract end-turn vote |
 | `mp_use_potion(slot, target?)` | General | Use a potion from the local player's slots |
 | `mp_discard_potion(slot)` | General | Discard a potion from the local player's slots |
-| `mp_proceed_to_map()` | General | Proceed from current screen to the map |
+| `mp_proceed_to_map(expected_treasure_input?)` | General | Proceed from current screen to the map |
 | `mp_map_vote(node_index)` | Map | Vote for a map node (travel when all agree) |
 | `mp_event_choose_option(option_index)` | Event | Vote for / choose an event option |
 | `mp_event_advance_dialogue()` | Event | Advance ancient event dialogue |
@@ -97,7 +98,8 @@ All multiplayer tools are prefixed with `mp_`. They route through `/api/v1/multi
 | `mp_combat_confirm_selection()` | Combat Selection | Confirm in-combat card selection |
 | `mp_relic_select(relic_index)` | Relic Select | Choose a relic from the selection screen |
 | `mp_relic_skip()` | Relic Select | Skip relic selection |
-| `mp_treasure_claim_relic(relic_index)` | Treasure | Bid on a relic (relic fight if contested) |
+| `mp_treasure_open_chest(expected_treasure_input?)` | Treasure | Open a chest with `treasure.can_open=true` |
+| `mp_treasure_claim_relic(relic_index, expected_treasure_input?)` | Treasure | Bid on a displayed relic |
 | `mp_crystal_sphere_set_tool(tool)` | Crystal Sphere | Switch the active divination tool |
 | `mp_crystal_sphere_click_cell(x, y)` | Crystal Sphere | Click a hidden cell in the grid |
 | `mp_crystal_sphere_proceed()` | Crystal Sphere | Continue after the minigame finishes |

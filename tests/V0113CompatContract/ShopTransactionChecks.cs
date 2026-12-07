@@ -29,7 +29,7 @@ public static partial class McpMod
         var jsonOptions = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
         Dictionary<string, object?> ReadShop() => BuildShopState(new(), run);
         JsonElement Read() => JsonSerializer.SerializeToElement(ReadShop(), jsonOptions);
-        bool Proceed() => Equals(ExecuteProceed(player)["status"], "ok");
+        bool Proceed() => Equals(ExecuteProceed(player, [])["status"], "ok");
         static string Markdown(Dictionary<string, object?> shop)
         {
             var sb = new StringBuilder();
@@ -50,7 +50,7 @@ public static partial class McpMod
         Check(!Proceed() && rewardsButton.Presses == 0 && back.Presses == 0 && room.ProceedButton.Presses == 0,
             "disabled rewards button falls through to the shop guard without clicking");
         rewardsButton.IsEnabled = true;
-        var proceededFromRewards = ExecuteProceed(player);
+        var proceededFromRewards = ExecuteProceed(player, []);
         Check(Equals(proceededFromRewards["status"], "ok")
             && Equals(proceededFromRewards["message"], "Proceeding from rewards")
             && rewardsButton.Presses == 1 && back.Presses == 0 && room.ProceedButton.Presses == 0,

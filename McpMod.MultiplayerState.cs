@@ -16,7 +16,6 @@ using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
-using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -386,44 +385,7 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> BuildMultiplayerTreasureState(TreasureRoom treasureRoom, RunState runState)
     {
-        // Auto-open chest same as singleplayer. BeginRelicPicking() runs during
-        // TreasureRoom.Enter(), so relics are already generated. The chest click
-        // just triggers the UI animation + gold via OneOffSynchronizer - same path
-        // as a human click or the game's own AutoSlay handler.
-        var state = BuildTreasureState(treasureRoom, runState);
-
-        // Add per-player bid data
-        try
-        {
-            var treasureSync = RunManager.Instance.TreasureRoomRelicSynchronizer;
-            var currentRelics = treasureSync.CurrentRelics;
-
-            state["is_bidding_phase"] = currentRelics != null;
-
-            if (currentRelics != null)
-            {
-                var bids = new List<Dictionary<string, object?>>();
-                foreach (var player in runState.Players)
-                {
-                    var vote = treasureSync.GetPlayerVote(player);
-                    bids.Add(new Dictionary<string, object?>
-                    {
-                        ["player"] = SafeGetText(() => player.Character.Title),
-                        ["is_local"] = LocalContext.IsMe(player),
-                        ["voted"] = vote != null,
-                        ["vote_relic_index"] = vote
-                    });
-                }
-                state["bids"] = bids;
-                state["all_bid"] = bids.All(b => b["voted"] is true);
-            }
-        }
-        catch (Exception ex)
-        {
-            // TreasureRoomRelicSynchronizer may not be available
-            Warn("treasure.bids", ex);
-        }
-
+        var state = BuildTreasureState(treasureRoom, runState, includeBids: true);
         // All players summary
         state["players"] = BuildAllPlayersState(runState);
 

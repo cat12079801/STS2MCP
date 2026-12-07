@@ -610,13 +610,14 @@ async def discard_potion(slot: int) -> str:
 
 
 @mcp.tool()
-async def proceed_to_map(wait: bool = False) -> str:
+async def proceed_to_map(wait: bool = False, expected_treasure_input: str | None = None) -> str:
     """Proceed from the current screen to the map.
 
-    Works from: rewards screen, rest site, shop, fake merchant.
+    Works from: rewards screen, rest site, shop, fake merchant, treasure.
     Does NOT work for events — use event_choose_option() with the Proceed option's index.
 
     Args:
+        expected_treasure_input: Live treasure.input_id for normal exit. Omit for manual Skip.
         wait: Hold the response until the game has settled (animations, card
             resolution and the redraw finished) and return the settled state with it,
             instead of answering as soon as the action was dispatched. Saves a
@@ -627,7 +628,10 @@ async def proceed_to_map(wait: bool = False) -> str:
             settled の応答のものだけを信じる。
     """
     try:
-        return await _post({"action": "proceed"}, wait=wait)
+        body = {"action": "proceed"}
+        if expected_treasure_input is not None:
+            body["expected_treasure_input"] = expected_treasure_input
+        return await _post(body, wait=wait)
     except Exception as e:
         return _handle_error(e)
 
@@ -1070,17 +1074,36 @@ async def relic_skip() -> str:
 
 
 @mcp.tool()
-async def treasure_claim_relic(relic_index: int) -> str:
-    """[Treasure] Claim a relic from the treasure chest.
-
-    The chest is auto-opened when entering the treasure room.
-    After claiming, use proceed_to_map() to continue.
+async def treasure_open_chest(expected_treasure_input: str | None = None) -> str:
+    """[Treasure] Open the current treasure chest when treasure.can_open is true.
 
     Args:
-        relic_index: 0-based index of the relic (as shown in game state).
+        expected_treasure_input: Optional treasure.input_id from the closed chest.
     """
     try:
-        return await _post({"action": "claim_treasure_relic", "index": relic_index})
+        body = {"action": "open_treasure_chest"}
+        if expected_treasure_input is not None:
+            body["expected_treasure_input"] = expected_treasure_input
+        return await _post(body)
+    except Exception as e:
+        return _handle_error(e)
+
+
+@mcp.tool()
+async def treasure_claim_relic(relic_index: int, expected_treasure_input: str | None = None) -> str:
+    """[Treasure] Choose a relic from the treasure chest.
+
+    Read state again after submission to check the award and next input.
+
+    Args:
+        relic_index: The index shown on the current treasure.relics row.
+        expected_treasure_input: Optional treasure.input_id from the current offer.
+    """
+    try:
+        body = {"action": "claim_treasure_relic", "index": relic_index}
+        if expected_treasure_input is not None:
+            body["expected_treasure_input"] = expected_treasure_input
+        return await _post(body)
     except Exception as e:
         return _handle_error(e)
 
@@ -1338,13 +1361,19 @@ async def mp_rewards_skip_card() -> str:
 
 
 @mcp.tool()
-async def mp_proceed_to_map() -> str:
+async def mp_proceed_to_map(expected_treasure_input: str | None = None) -> str:
     """[Multiplayer] Proceed from the current screen to the map.
 
-    Works from: rewards screen, rest site, shop.
+    Works from: rewards screen, rest site, shop, treasure.
+
+    Args:
+        expected_treasure_input: Live treasure.input_id for normal exit. Omit for manual Skip.
     """
     try:
-        return await _mp_post({"action": "proceed"})
+        body = {"action": "proceed"}
+        if expected_treasure_input is not None:
+            body["expected_treasure_input"] = expected_treasure_input
+        return await _mp_post(body)
     except Exception as e:
         return _handle_error(e)
 
@@ -1473,17 +1502,36 @@ async def mp_relic_skip() -> str:
 
 
 @mcp.tool()
-async def mp_treasure_claim_relic(relic_index: int) -> str:
-    """[Multiplayer Treasure] Bid on / claim a relic from the treasure chest.
-
-    In multiplayer, this is a bid — if multiple players pick the same relic,
-    a "relic fight" determines the winner. Others get consolation prizes.
+async def mp_treasure_open_chest(expected_treasure_input: str | None = None) -> str:
+    """[Multiplayer Treasure] Open the current treasure chest when treasure.can_open is true.
 
     Args:
-        relic_index: 0-based index of the relic.
+        expected_treasure_input: Optional treasure.input_id from the closed chest.
     """
     try:
-        return await _mp_post({"action": "claim_treasure_relic", "index": relic_index})
+        body = {"action": "open_treasure_chest"}
+        if expected_treasure_input is not None:
+            body["expected_treasure_input"] = expected_treasure_input
+        return await _mp_post(body)
+    except Exception as e:
+        return _handle_error(e)
+
+
+@mcp.tool()
+async def mp_treasure_claim_relic(relic_index: int, expected_treasure_input: str | None = None) -> str:
+    """[Multiplayer Treasure] Bid on a relic from the treasure chest.
+
+    Read state again after submission to check the award and next input.
+
+    Args:
+        relic_index: The index shown on the current treasure.relics row.
+        expected_treasure_input: Optional treasure.input_id from the current offer.
+    """
+    try:
+        body = {"action": "claim_treasure_relic", "index": relic_index}
+        if expected_treasure_input is not None:
+            body["expected_treasure_input"] = expected_treasure_input
+        return await _mp_post(body)
     except Exception as e:
         return _handle_error(e)
 

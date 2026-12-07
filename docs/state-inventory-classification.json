@@ -806,6 +806,53 @@
   "cs_type": "CardModel?",
   "kind": "field"
  },
+ "NProceedButton.IsSkip": {
+  "class": "exposed",
+  "json_key": "proceed_is_skip",
+  "note": "UpdateText が設定する Skip 表示の印。宝箱のボタンが選択放棄か通常退出かを示す。"
+ },
+ "NTreasureRoom._isRelicCollectionOpen": {
+  "class": "exposed",
+  "json_key": "phase",
+  "note": "OpenChest が提示開始から選択完了まで立てる印。候補公開と通常退出の条件に使う。"
+ },
+ "NTreasureRoom._room": {
+  "class": "static/derived",
+  "note": "Create が対応する部屋を保持する。現在の部屋との参照照合だけに使う。"
+ },
+ "NTreasureRoomRelicCollection._holdersInUse": {
+  "class": "exposed",
+  "json_key": "relics",
+  "note": "InitializeRelics が提示に使う holder を集め、AnimateRelicAwards が次回の列に更新する。表示中で全件が CurrentRelics と一致する列だけを出す。"
+ },
+ "NTreasureRoomRelicCollection._isEmptyChest": {
+  "class": "public",
+  "reader_key": "TreasureEmptyChestKey",
+  "json_key": "empty_chest",
+  "type_full": "MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic.NTreasureRoomRelicCollection",
+  "cs_type": "bool",
+  "kind": "field",
+  "note": "InitializeRelics が立てる空箱の印。開封演出で画面に現れた後と選択完了後に treasure.empty_chest へ出す。"
+ },
+ "NTreasureRoomRelicCollection._openedTicks": {
+  "class": "static/derived",
+  "note": "PickRelic の時間ガードを照合する値。時刻は公開せず操作可否に反映する。"
+ },
+ "NTreasureRoomRelicCollection._relicPickingCompleteTaskCompletionSource": {
+  "class": "exposed",
+  "json_key": "phase",
+  "note": "RelicPickingFinished の Task の正常完了を通常退出できる条件に使う。"
+ },
+ "NTreasureRoomRelicHolder.Index": {
+  "class": "exposed",
+  "json_key": "relics[].index",
+  "note": "InitializeRelics と AnimateRelicAwards が割り当てる選択 index。提示中の実 holder の値を出す。"
+ },
+ "NTreasureRoomRelicHolder.Relic": {
+  "class": "exposed",
+  "json_key": "relics[].id",
+  "note": "Initialize が holder に取り付ける表示用レリック。Model 参照を選択列と照合し、公開候補を組み立てる。"
+ },
  "NightmarePower.Data.selectedCard": {
   "class": "public",
   "note": "選んだカード（SetSelectedCard）。BeforeHandDraw で複製する。選んだのは人間",
@@ -1173,6 +1220,11 @@
   "cs_type": "RelicStatus",
   "kind": "field"
  },
+ "RunState.GameMode": {
+  "class": "exposed",
+  "json_key": "game_mode",
+  "note": "ラン開始時に決まるモード。宝箱の進行方法と選択回に関わる。"
+ },
  "RunState.Modifiers": {
   "class": "public",
   "section": "run",
@@ -1411,6 +1463,46 @@
  "ToyBox._isActivating": {
   "class": "cosmetic",
   "note": "DoActivateVisuals の発動演出の間だけ true で、DisplayAmount を満了の値で見せる表示用"
+ },
+ "TreasureRoom._runState": {
+  "class": "exposed",
+  "json_key": "phase",
+  "note": "EnterInternal が入室フックを待った後に保持するラン参照。入室完了の判定だけに使う。"
+ },
+ "TreasureRoomRelicSynchronizer._currentRelics": {
+  "class": "hidden",
+  "note": "BeginRelicPicking が入室時に生成する未開封の内容を含む。列そのものは公開せず、開封後に表示される holder と同じ個体かを検査する。"
+ },
+ "TreasureRoomRelicSynchronizer._currentRound": {
+  "class": "public",
+  "reader_key": "TreasurePickRoundKey",
+  "json_key": "pick_round",
+  "type_full": "MegaCrit.Sts2.Core.Multiplayer.Game.TreasureRoomRelicSynchronizer",
+  "cs_type": "int",
+  "kind": "field",
+  "note": "OnPicked が進める 0 始まりの選択回。実 holder と照合し、本人が選択できる間だけ treasure.pick_round に出す。"
+ },
+ "TreasureRoomRelicSynchronizer._predictedVote": {
+  "class": "exposed",
+  "json_key": "bids",
+  "note": "PickRelicLocally が記録する本人の送信済み投票。GetPlayerVote を通して表示と再送防止に使う。"
+ },
+ "TreasureRoomRelicSynchronizer._rng": {
+  "class": "hidden",
+  "note": "候補生成や競合の抽選に使う乱数。"
+ },
+ "TreasureRoomRelicSynchronizer._rounds": {
+  "class": "static/derived",
+  "note": "BeginRelicPicking がモードから決める回数。公開する現在の回が有効範囲にあるか調べる。"
+ },
+ "TreasureRoomRelicSynchronizer._sharedGrabBag": {
+  "class": "hidden",
+  "note": "BeginRelicPicking が使う未公開のレリック袋。"
+ },
+ "TreasureRoomRelicSynchronizer._votes": {
+  "class": "exposed",
+  "json_key": "bids",
+  "note": "GetPlayerVote が返す投票状態。マルチの提示中に確定済み投票を表示する。"
  },
  "TuningFork._isActivating": {
   "class": "cosmetic",

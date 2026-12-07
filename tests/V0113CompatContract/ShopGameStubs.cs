@@ -39,16 +39,24 @@ namespace MegaCrit.Sts2.Core.Entities.Merchant
 namespace MegaCrit.Sts2.Core.Runs
 {
     internal enum GameMode { Standard, Blitz }
-    internal sealed class RunState
+    internal sealed class RunState : IRunState
     {
         public GameMode GameMode { get; init; }
         public Player? LocalPlayer { get; set; }
-        public object? CurrentRoom { get; init; }
+        public object? CurrentRoom { get; set; }
+        public List<Player> Players { get; } = [];
+    }
+    internal interface IRunState
+    {
+        GameMode GameMode { get; }
+        object? CurrentRoom { get; }
     }
     internal sealed class RunManager
     {
         public static RunManager Instance { get; } = new();
         public MerchantSynchronizer MerchantSynchronizer { get; } = new();
+        public bool IsChangingRooms { get; set; }
+        public MegaCrit.Sts2.Core.Multiplayer.Game.TreasureRoomRelicSynchronizer TreasureRoomRelicSynchronizer { get; } = new();
     }
 }
 
@@ -61,6 +69,8 @@ namespace MegaCrit.Sts2.Core.Entities.Players
         public List<McpMod.ShopModel?> PotionSlots { get; } = [];
         public McpMod.ShopModel? GetPotionAtSlotIndex(int slot) => PotionSlots[slot];
         public int Gold { get; set; } = 70;
+        public ulong NetId { get; set; } = 1;
+        public (string Title, string Id) Character { get; } = ("Ironclad", "IRONCLAD");
     }
     internal sealed class ShopCreature
     {
@@ -119,7 +129,10 @@ namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions
 namespace MegaCrit.Sts2.Core.Nodes.CommonUi
 {
     internal sealed class NBackButton : NButton;
-    internal sealed class NProceedButton : NButton;
+    internal sealed class NProceedButton : NButton
+    {
+        public bool IsSkip { get; set; }
+    }
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.Rooms
@@ -127,6 +140,10 @@ namespace MegaCrit.Sts2.Core.Nodes.Rooms
     internal class ShopNode
     {
         public bool Live { get; set; } = true;
+        public bool VisibleInTree { get; set; } = true;
+        public bool IsInsideTree() => Live;
+        public bool IsNodeReady() => Ready;
+        public bool Ready { get; set; } = true;
         public List<ShopNode> Children { get; } = [];
     }
     internal class NMerchantRoom : ShopNode
@@ -144,10 +161,6 @@ namespace MegaCrit.Sts2.Core.Nodes.Rooms
     internal sealed class NEventRoom : ShopNode
     {
         public static NEventRoom? Instance { get; set; }
-    }
-    internal sealed class NTreasureRoom : ShopNode
-    {
-        public NProceedButton ProceedButton { get; } = new();
     }
     internal sealed class NMerchantInventory : ShopNode
     {

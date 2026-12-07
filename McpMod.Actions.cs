@@ -10,7 +10,6 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
-using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.Models;
@@ -85,7 +84,7 @@ public static partial class McpMod
             "select_card_reward" => ExecuteSelectCardReward(data),
             "skip_card_reward" => ExecuteSkipCardReward(),
             "select_card_reward_alternative" => ExecuteSelectCardRewardAlternative(data),
-            "proceed" => ExecuteProceed(player),
+            "proceed" => ExecuteProceed(player, data),
             "select_card" => ExecuteSelectCard(data),
             "confirm_selection" => ExecuteConfirmSelection(),
             "cancel_selection" => ExecuteCancelSelection(data),
@@ -99,7 +98,7 @@ public static partial class McpMod
 #if RELIC_SELECT_VERIFICATION
             "setup_relic_select" => StartRelicSelectScenario(runState, player, data),
 #endif
-            "claim_treasure_relic" => ExecuteClaimTreasureRelic(data),
+            "open_treasure_chest" or "claim_treasure_relic" => ExecuteTreasureAction(runState, action, data),
             "crystal_sphere_set_tool" => ExecuteCrystalSphereSetTool(data),
             "crystal_sphere_click_cell" => ExecuteCrystalSphereClickCell(data),
             "crystal_sphere_proceed" => ExecuteCrystalSphereProceed(),
@@ -1025,8 +1024,11 @@ public static partial class McpMod
     private static string DescribeAlternatives(List<Dictionary<string, object?>> alternatives)
         => string.Join(", ", alternatives.Select(a => $"[{a.GetValueOrDefault("index")}] {a.GetValueOrDefault("option_id")}"));
 
-    private static Dictionary<string, object?> ExecuteProceed(Player player)
+    private static Dictionary<string, object?> ExecuteProceed(Player player, Dictionary<string, JsonElement> data)
     {
+        if (data.ContainsKey("expected_treasure_input"))
+            return ExecuteTreasureAction(player.RunState, "proceed", data);
+
         // Relics such as Orrery can keep the shop purchase in flight until rewards are closed.
         var overlay = NOverlayStack.Instance?.Peek();
         if (overlay is NRewardsScreen rewardsScreen)
@@ -1038,6 +1040,9 @@ public static partial class McpMod
                 return new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Proceeding from rewards" };
             }
         }
+
+        if (player.RunState.CurrentRoom is TreasureRoom)
+            return ExecuteTreasureAction(player.RunState, "proceed", data);
 
         if (player.RunState.CurrentRoom is MerchantRoom && player.RunState.GameMode != GameMode.Blitz)
             return ExecuteShopProceed();
@@ -1085,15 +1090,6 @@ public static partial class McpMod
                     return new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Proceeding from fake merchant" };
                 }
             }
-        }
-
-        // Try treasure room
-        var treasureUI = FindFirst<NTreasureRoom>(
-            ((Godot.SceneTree)Godot.Engine.GetMainLoop()).Root);
-        if (treasureUI != null && treasureUI.ProceedButton.IsEnabled)
-        {
-            treasureUI.ProceedButton.ForceClick();
-            return new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Proceeding from treasure room" };
         }
 
         return Error("No proceed button available or enabled");
@@ -1484,38 +1480,6 @@ public static partial class McpMod
             return Error("No relic selection screen is open");
 
         return SubmitRelicSelection(screen, runState, index: null);
-    }
-
-    private static Dictionary<string, object?> ExecuteClaimTreasureRelic(Dictionary<string, JsonElement> data)
-    {
-        var treasureUI = FindFirst<NTreasureRoom>(
-            ((Godot.SceneTree)Godot.Engine.GetMainLoop()).Root);
-        if (treasureUI == null)
-            return Error("Treasure room is not open");
-
-        var relicCollection = treasureUI.GetNodeOrNull<NTreasureRoomRelicCollection>("%RelicCollection");
-        if (relicCollection?.Visible != true)
-            return Error("Relic collection is not visible - chest may not be opened yet");
-
-        if (!TryGetIntParam(data, out int index, "index", "relic_index"))
-            return MissingIntParam("relic index", "index", "relic_index");
-
-        var holders = FindAll<NTreasureRoomRelicHolder>(relicCollection)
-            .Where(h => h.IsEnabled && h.Visible)
-            .ToList();
-
-        if (index < 0 || index >= holders.Count)
-            return Error($"Relic index {index} out of range ({holders.Count} relics available)");
-
-        var holder = holders[index];
-        string relicName = SafeGetText(() => holder.Relic?.Model?.Title) ?? "unknown";
-        holder.ForceClick();
-
-        return new Dictionary<string, object?>
-        {
-            ["status"] = "ok",
-            ["message"] = $"Claiming treasure relic: {relicName}"
-        };
     }
 
     private static Dictionary<string, object?> ExecuteCrystalSphereSetTool(Dictionary<string, JsonElement> data)

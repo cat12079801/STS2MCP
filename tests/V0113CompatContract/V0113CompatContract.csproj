@@ -10,6 +10,7 @@
     <Compile Include="../../McpMod.StateStamp.cs" Link="StateStamp.cs" />
     <Compile Include="../../McpMod.ScenarioGuard.cs" Link="ScenarioGuard.cs" />
     <Compile Include="../../McpMod.ShopPurchase.cs" Link="ShopPurchase.cs" />
+    <Compile Include="../../McpMod.Treasure.cs" Link="Treasure.cs" />
     <Compile Include="../../McpMod.ShopState.cs" Link="ShopState.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
     <Compile Include="../../McpMod.StateAllowlist.Generated.cs" Link="StateAllowlist.Generated.cs" />
@@ -20,8 +21,10 @@
   <!-- ゲームに接続せず、表示と proceed の振り分けを本番コードのまま試す。 -->
   <Target Name="IncludeShopContractSource" BeforeTargets="CoreCompile">
     <PropertyGroup>
+      <_ModSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.cs'))</_ModSource>
       <_ShopBuilderSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.StateBuilder.cs'))</_ShopBuilderSource>
       <_ActionSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Actions.cs'))</_ActionSource>
+      <_MultiplayerStateSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.MultiplayerState.cs'))</_MultiplayerStateSource>
       <_FormattingSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Formatting.cs'))</_FormattingSource>
     </PropertyGroup>
     <ItemGroup>
@@ -29,8 +32,14 @@
       <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ShopBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildShopState\(.*?^    \}').Value)))" />
       <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecuteProceed\(.*?^    \}').Value)))" />
       <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatShopMarkdown\(.*?^    \}').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static bool TryGetIntParam\(.*?^    \}').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; MissingIntParam\(.*?;').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatTreasureMarkdown\(.*?^    \}').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_MultiplayerStateSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildMultiplayerTreasureState\(.*?^    \}').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ModSource), '(?ms)^    internal static bool IsSettledState\(.*?^    \}').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ModSource), '(?ms)^    internal static string StateFingerprint\(.*?^    \}').Value)))" />
     </ItemGroup>
-    <WriteLinesToFile File="$(IntermediateOutputPath)ShopContractSource.g.cs" Lines="#nullable enable;using System.Text%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_ShopContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)ShopContractSource.g.cs" Lines="#nullable enable;using System.Text%3B;using System.Text.Json%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_ShopContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)ShopContractSource.g.cs" />
     </ItemGroup>

@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.11.0",      // Contract version (semver) — see below
+  "schema": "2.12.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.11.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.12.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.11.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.12.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -306,6 +306,8 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.10.1** — 店で購入中に出る報酬の `proceed` を退店より先に処理し、[通常店](#shop--shop)の Markdown に退出経路・購入ロック・売値を表示する（`cat12079801/sts2#1763`）。
 - **2.11.0** — [レリック選択](#relic_select--relic-choice-overlay)に候補の完全性と選択開始時の部屋を出す。
   レリック選択と[宝箱](#treasure--treasure-room)の表示中の最大 HP 型候補に `vars.MaxHp` を出す（`cat12079801/sts2#1764`）。
+- **2.12.0** — [宝箱](#treasure--treasure-room)に開封・選択・退出の段階と入力 ID を加える。
+  GET による自動開封を廃止し、クライアントは `open_treasure_chest` で開ける（`cat12079801/sts2#1765`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4079,16 +4081,25 @@ A relic-only shop disguised as an event. Uses `shop_purchase` and `proceed` acti
 
 ### `treasure` — Treasure Room
 
-Chest is auto-opened on first state query.
-Passive reads observe the chest in its current state. Visible maximum-HP offers use the same
-[`vars.MaxHp` contract](#最大-hp-型の候補値schema-2110) as the relic choice screen.
+通常・passive の GET、Markdown、操作待ちの状態取得は宝箱を観測する。開封には [`open_treasure_chest`](#open_treasure_chest) を使う。
+単独・マルチプレイで同じ観測を使う。
 
 ```jsonc
 {
   "state_type": "treasure",
   "treasure": {
-    "message": "Opening chest...",  // Transitional state; query again
-    // OR, once opened:
+    "room_id": "<opaque room ID>",
+    "input_id": "<opaque input ID>",
+    "game_mode": "Standard",
+    "phase": "offered",
+    "chest_visible": true,
+    "chest_enabled": false,
+    "can_open": false,
+    "can_proceed": true,
+    "proceed_is_skip": true,
+    "candidates_complete": true,
+    "empty_chest": false,
+    "pick_round": 0,
     "relics": [
       {
         "index": 0,
@@ -4098,13 +4109,42 @@ Passive reads observe the chest in its current state. Visible maximum-HP offers 
         "rarity": "Uncommon",
         "keywords": [ /* Keyword Objects */ ]
       }
-    ],
-    "can_proceed": true
+    ]
   },
   "run": { ... },
   "player": { ... }
 }
 ```
+
+| `phase` | 観測と次の入力 |
+|---|---|
+| `loading` | 部屋 UI または入室フックの完了を待つ。 |
+| `closed` | 現在の部屋の前面に可視・有効な未開封の箱がある。`can_open=true`。 |
+| `resolving` | 開封・表示・授与・回切替の途中、本人の送信済み投票、または holder を全件照合できない状態。 |
+| `offered` | 本人が押せる全候補が揃う。`candidates_complete=true` の `relics` を公開し、各行の `index` で選ぶ。 |
+| `finished` | 選択 Task が正常完了し、提示が閉じて可視・有効な通常の進行ボタンがある。 |
+| `unknown` | 背面、読取失敗、不整合などで入力を確定できない。 |
+
+`can_proceed` はボタンの有効性。`proceed_is_skip=true` なら選択の放棄で、通常退出の条件は `phase=finished`。
+`chest_visible` はツリー内での実効可視性で、`chest_enabled` はボタンの有効性。
+`empty_chest` は空箱の演出または選択完了時に取得できる実フラグ。
+`game_mode` はゲームの列挙名（例 `Standard`・`Blitz`）。`pick_round` は `offered` における 0 始まりの有効な選択回。
+未観測の値は `null`。入力を待つ、または確認できない段階には `message` が付き、読取例外は `unavailable_reasons` と `warnings` に出る。
+
+`room_id` は UI 個体に固有。再入室やプロセス再起動で変わる。`input_id` は `closed`・`offered`・`finished` で発行し、
+部屋・本人・モード・段階・選択回・候補の index と ID の順序付き列・退出種別が同じ間は安定する。
+候補の索引は holder の `Index`。欠落や重複添字で列を詰めず、同じ ID の別の候補も別 index のまま扱う。
+最大 HP 型候補の `vars.MaxHp` は [レリック選択と共通](#最大-hp-型の候補値schema-2110)。
+
+**出典（デコンパイル `sts2-ae309f85`）**
+
+入室は `TreasureRoom.EnterInternal`、前面は `NRun.TreasureRoom`・`ActiveScreenContext.IsCurrent`。
+開封は `NTreasureRoom._Ready/OnChestButtonReleased/OpenChest` の `%Chest`。
+候補の表示・時間条件・授与は `NTreasureRoomRelicCollection.InitializeRelics/AnimIn/PickRelic/AnimateRelicAwards`、
+選択列・本人の投票・回更新は `TreasureRoomRelicSynchronizer.BeginRelicPicking/GetPlayerVote/OnPicked` に基づく。
+空箱は `NTreasureRoomRelicCollection._isEmptyChest`。通常退出は `RelicPickingFinished`、`NTreasureRoom.OpenChest/OnProceedButtonReleased`、
+`NProceedButton.UpdateText` を照合する。実際の所持品への追加は `RelicCmd.Obtain`・`Player.AddRelicInternal` が行う。
+標準の退出は地図を開き、Blitz は `RunManager.Proceed/TryAdvanceToNextBlitzNode` に従う。
 
 ### `card_select` — Card Selection Overlay
 
@@ -5352,6 +5392,10 @@ Leave the current screen and open the map. Works from: rewards, rest site, shop,
 
 **Note:** Does NOT work for events — use `choose_event_option` with the Proceed option's index instead.
 
+宝箱では `{"action":"proceed","expected_treasure_input":"<finished input_id>"}` で通常退出を指定する。
+入力が変わった場合、Skip 表示中、報酬など別の画面が前面にある場合はエラーを返し、押下しない。
+手動で Skip を押す場合は `expected_treasure_input` を省く。
+
 ### `choose_event_option`
 
 Choose an event option.
@@ -5593,17 +5637,32 @@ Press the visible, enabled skip button of a complete relic choice.
 { "action": "skip_relic_selection" }
 ```
 
+### `open_treasure_chest`
+
+現在の宝箱の `can_open=true` で開封する。主スレッドで箱を再確認し、本体のボタンを 1 回押す。
+開封が受理されると本体が箱を無効にするので、開封の再要求はエラーになる。
+
+```json
+{ "action": "open_treasure_chest", "expected_treasure_input": "<closed input_id>" }
+```
+
 ### `claim_treasure_relic`
 
 Claim a relic from an opened treasure chest.
 
 ```json
-{ "action": "claim_treasure_relic", "index": 0 }
+{ "action": "claim_treasure_relic", "index": 0, "expected_treasure_input": "<offered input_id>" }
 ```
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `index` | int | Yes | 0-based relic index |
+| `index` | int | Yes | 現在の `treasure.relics[].index` |
+| `expected_treasure_input` | string | No | 現在の `treasure.input_id` |
+
+`expected_treasure_input` は宝箱の 3 操作の任意引数。指定すると同じ入力を押下直前に照合する。
+成功応答は `status: "ok"`、`action`、押下元の `input_id` を返し、claim には `index` と `relic_id` も付く。
+これは押下の受付を示す。取得後の独立 GET で同じ本人の `player.relics` の対象 ID が 1 個増えたことと、
+次の選択か通常退出が可能になったことを確認する。標準では退出後、同階の地図で `map.travel_enabled` と `map.next_options` を確認する。
 
 ### `crystal_sphere_set_tool`
 
@@ -5740,6 +5799,8 @@ Finish the Crystal Sphere minigame.
 ```
 
 ### Treasure State Additions
+
+表示中の候補に対する投票。本人の送信直後は予測投票を含む。棄権は `voted=true, vote_relic_index=null`。
 
 ```jsonc
 {

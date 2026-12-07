@@ -31,3 +31,10 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 本体の DynamicVar プレビューは [PatchTargetsContract](../PatchTargetsContract/README.md) で照合する。
 ショップの通信同期・商品 ID・UI、ターン遷移、実際の release_info.json 読み込みの統合確認は調整役が実機で行う。
 商人 API の調査根拠と実機の確認項目は [v0.113 対応メモ](../../docs/v0.113-compat.md) を参照。
+
+宝箱は `McpMod.Treasure.cs` をリンクし、本番の `ExecuteProceed`・マルチ用状態・Markdown・操作待ちの判定も取り込む。
+ソロ・マルチの通常／passive 観測でクリックや未開封候補の読み取りが発生しないこと、
+前面と入室完了の条件、明示開封と二重要求の拒否、holder の表示・同一性・入力時間、Blitz の回切替、
+投票済みと授与中の拒否、同 ID の別 index、旧入力 ID、空箱、Skip と通常退出を検査する。
+Godot のノード・ゲーム側のクリック後の変化は試験用のダブルを使う。
+候補の詳細を組み立てる共通コードは [PatchTargetsContract](../PatchTargetsContract/README.md) で実際のレリックモデルを使って検査する。

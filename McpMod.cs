@@ -115,8 +115,9 @@ public static partial class McpMod
     /// 2.10.0: normal shop purchase lock, exit route, Foul Potion sale value and removal deck indices (sts2#1763).
     /// 2.10.1: proceed from shop purchase rewards and render shop transaction state in Markdown (sts2#1763).
     /// 2.11.0: matched relic selection context and origin, candidate completeness, and MaxHp for visible relic offers (sts2#1764).
+    /// 2.12.0: explicit treasure opening, matched holder inputs and guarded treasure actions (sts2#1765).
     /// </summary>
-    public const string StateSchema = "2.11.0";
+    public const string StateSchema = "2.12.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -845,7 +846,7 @@ public static partial class McpMod
         try
         {
             // ?passive=1: read without the UI side effects some screens have (auto-opening the
-            // merchant inventory, force-clicking the fake merchant / treasure chest). A watcher that
+            // merchant inventory, force-clicking the fake merchant). A watcher that
             // polls the state while a human plays must not reopen what the human just closed.
             bool passive = ReadFlagParam(new Dictionary<string, JsonElement>(), request, "passive", false);
             // ?perf=1: add state_build_perf (build time, combat upgrade preview clones/time).
@@ -974,6 +975,10 @@ public static partial class McpMod
             return false;
 
         string? stateType = state.GetValueOrDefault("state_type") as string;
+        if (stateType == "treasure")
+            return state.GetValueOrDefault("treasure") is Dictionary<string, object?> treasure
+                && treasure.GetValueOrDefault("phase") is "closed" or "offered" or "finished";
+
         if (stateType is "monster" or "elite" or "boss")
         {
             // The enemies' turn drains the action queue in bursts, so `is_resolving` blinks false
@@ -1035,6 +1040,10 @@ public static partial class McpMod
 
         if (state.GetValueOrDefault("options") is System.Collections.ICollection options)
             sb.Append(options.Count);
+
+        if (state.GetValueOrDefault("treasure") is Dictionary<string, object?> treasure)
+            sb.Append('|').Append(treasure.GetValueOrDefault("phase"))
+                .Append('|').Append(treasure.GetValueOrDefault("input_id"));
 
         return sb.ToString();
     }

@@ -41,7 +41,6 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
-using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -2589,7 +2588,7 @@ public static partial class McpMod
 
     /// <summary>
     /// True while a GET /api/v1/singleplayer?passive=1 is building the state: the screens that
-    /// normally nudge the UI while being read (merchant inventory, fake merchant, treasure chest)
+    /// normally nudge the UI while being read (merchant inventory, fake merchant)
     /// leave it alone. Only touched on the main thread (inside RunOnMainThreadBlocking).
     /// </summary>
     private static bool _passiveRead;
@@ -3739,53 +3738,6 @@ public static partial class McpMod
         }
 
         state["can_proceed"] = FindCrystalSphereProceedButton(screen) != null;
-
-        return state;
-    }
-
-    private static Dictionary<string, object?> BuildTreasureState(TreasureRoom treasureRoom, RunState runState)
-    {
-        var state = new Dictionary<string, object?>();
-
-        var treasureUI = FindFirst<NTreasureRoom>(
-            ((Godot.SceneTree)Godot.Engine.GetMainLoop()).Root);
-
-        if (treasureUI == null)
-        {
-            state["message"] = "Treasure room loading...";
-            return state;
-        }
-
-        // Auto-open chest if not yet opened
-        var chestButton = treasureUI.GetNodeOrNull<NClickableControl>("Chest");
-        if (!_passiveRead && chestButton is { IsEnabled: true })
-        {
-            chestButton.ForceClick();
-            state["message"] = "Opening chest...";
-            return state;
-        }
-
-        // Show relics available for picking
-        var relicCollection = treasureUI.GetNodeOrNull<NTreasureRoomRelicCollection>("%RelicCollection");
-        if (relicCollection?.Visible == true)
-        {
-            var holders = FindAll<NTreasureRoomRelicHolder>(relicCollection)
-                .Where(h => h.IsEnabled && h.Visible)
-                .ToList();
-
-            var relics = new List<Dictionary<string, object?>>();
-            int index = 0;
-            foreach (var holder in holders)
-            {
-                var relic = holder.Relic?.Model;
-                if (relic == null) continue;
-                relics.Add(BuildRelicCandidate(relic, index, "treasure"));
-                index++;
-            }
-            state["relics"] = relics;
-        }
-
-        state["can_proceed"] = treasureUI.ProceedButton?.IsEnabled ?? false;
 
         return state;
     }

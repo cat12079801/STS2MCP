@@ -96,11 +96,26 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Runs", "RunState", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Cards", "CardEnergyCost", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Merchant", "MerchantInventory", "entity"),
+    ("MegaCrit.Sts2.Core.Rooms", "TreasureRoom", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Rooms", "NTreasureRoom", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.CommonUi", "NProceedButton", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic", "NTreasureRoomRelicCollection", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic", "NTreasureRoomRelicHolder", "entity"),
+    ("MegaCrit.Sts2.Core.Multiplayer.Game", "TreasureRoomRelicSynchronizer", "entity"),
     ("MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine", "MonsterMoveStateMachine", "entity"),
 ]
 BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
-# ランは Deck 追加通知に関わる修飾子列、商人の在庫は通常店の購入ロックだけを対象とする。
-BASE_MEMBER_SCOPE = {"RunState": {"Modifiers"}, "MerchantInventory": {"_purchaseInFlight"}}
+# ラン、商人の在庫、宝箱の UI と同期器は専用 reader に関係するメンバーを対象とする。
+BASE_MEMBER_SCOPE = {
+    "RunState": {"Modifiers", "GameMode"},
+    "MerchantInventory": {"_purchaseInFlight"},
+    "TreasureRoom": {"_runState"},
+    "NTreasureRoom": {"_room", "_isRelicCollectionOpen"},
+    "NProceedButton": {"IsSkip"},
+    "NTreasureRoomRelicCollection": {"_holdersInUse", "_isEmptyChest", "_openedTicks", "_relicPickingCompleteTaskCompletionSource"},
+    "NTreasureRoomRelicHolder": {"Index", "Relic"},
+    "TreasureRoomRelicSynchronizer": {"_currentRelics", "_currentRound", "_rounds", "_sharedGrabBag", "_rng", "_votes", "_predictedVote"},
+}
 
 POOL_NAMESPACES = {
     "card": "MegaCrit.Sts2.Core.Models.CardPools",
@@ -1731,7 +1746,7 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
     out.append("範囲（pool）: `ironclad`・`colorless`・`curse`・`status`・`event-only`・`shared`・`ancient`・`monster`・"
                "`enchantment`・`affliction`・`base`（モデルの基底）・`entity`（Creature・Player など）を範囲に入れる。"
                "`other-character`・`deprecated`・`mock`・`unreferenced` は範囲外（一覧には残す）。"
-               "ランの `RunState` は、Deck の追加通知に使う `Modifiers` を対象にする。"
+               "ランの `RunState` は、Deck の追加通知に使う `Modifiers` と宝箱で観測する `GameMode` を対象にする。"
                "パワー・トークンのカード・プール外のレリックは、参照するクラスのプールから決める（アイアンクラッドの札・共有のレリックが付けるならその範囲）。\n")
     out.append("何でも屋+ の `player.jack_observation_context`、豊穣+ の `player.abundance_observation_context`、"
                "発見の `player.discovery_observation_context` は、使用前の安定入力での派生値。"
@@ -1746,6 +1761,11 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "上書きの内容・乱数 seed は公開しない。"
                "条件と欠測時の形式は [豊穣+](raw-full.md#豊穣-の使用前の観測schema-250)・"
                "[発見](raw-full.md#発見の使用前の観測schema-260) を参照。\n")
+
+    out.append("宝箱の専用 reader は `TreasureRoom.EnterInternal` での入室完了と、現在の `NTreasureRoom` が前面にあることを確かめる。"
+               "`NTreasureRoomRelicCollection.PickRelic` の時刻条件は操作可否にだけ反映する。"
+               "候補は提示中の holder を選択列と照合したものに限り、開封前の抽選結果、袋、乱数は出さない。"
+               "空箱・回・Skip と退出の判定は [宝箱の契約](raw-full.md#treasure--treasure-room) を参照。\n")
 
     def table(title, sel, cols, intro=""):
         rs = [r for r in rows if sel(r)]

@@ -116,7 +116,8 @@ public static partial class McpMod
     private sealed class MerchantRoom;
     private sealed class LocalContext
     {
-        public static Player? GetMe(RunState runState) => runState.LocalPlayer;
+        public static Player? GetMe(IRunState runState) => ((RunState)runState).LocalPlayer;
+        public static bool IsMe(Player player) => ReferenceEquals(player.RunState.LocalPlayer, player);
     }
     private static bool _passiveRead = true;
     private static bool CanSellPotionToMerchantNow(Player player, ShopModel potion)

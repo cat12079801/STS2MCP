@@ -10,7 +10,7 @@ namespace STS2_MCP
         private const string Version = "test-mod";
         private const string BuildCommit = "test-mod-commit";
         private const int StateSchemaVersion = 12;
-        private const string StateSchema = "2.11.0";
+        private const string StateSchema = "2.12.0";
         private static readonly List<string> ShopWarnings = [];
         private static int Checks;
         private static void Check(bool condition, string message)
@@ -21,7 +21,8 @@ namespace STS2_MCP
         private static string? SafeGetText(Func<string?> read) => read();
         private static void Warn(string context, Exception ex)
         {
-            if (!context.StartsWith("shop.", StringComparison.Ordinal)) throw new Exception(context, ex);
+            if (!context.StartsWith("shop.", StringComparison.Ordinal)
+                && !context.StartsWith("treasure.", StringComparison.Ordinal)) throw new Exception(context, ex);
             ShopWarnings.Add($"{context}: {ex.Message}");
         }
         private static void Warn(string context, string message) => Warn(context, new InvalidOperationException(message));
@@ -192,7 +193,7 @@ namespace STS2_MCP
             Check(stateSource.Contains("AddCardPreviewValues(preview, values, enemy, card.Id.Entry,"), "production previews use linked calculation");
             Check(stateSource.Contains("RunManager.Instance.MerchantSynchronizer.GetLocalInventory()")
                 && actionSource.Contains("RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry)"), "new merchant API wired");
-            const string proceedDispatch = "\"proceed\" => ExecuteProceed(player),";
+            const string proceedDispatch = "\"proceed\" => ExecuteProceed(player, data),";
             Check(actionSource.Contains(proceedDispatch) &&
                 File.ReadAllText(Path.Combine(sources, "McpMod.MultiplayerActions.cs")).Contains(proceedDispatch),
                 "solo and multiplayer proceed dispatch to the same tested handler");
@@ -203,6 +204,7 @@ namespace STS2_MCP
             CheckSemverSchema(sources);
             CheckShopCardState();
             CheckShopTransactions();
+            CheckTreasure();
             Console.WriteLine($"Compatibility contract: {Checks} checks passed");
         }
     }

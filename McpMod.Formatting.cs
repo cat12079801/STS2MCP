@@ -259,7 +259,7 @@ public static partial class McpMod
 
         if (state.TryGetValue("treasure", out var treasureObj) && treasureObj is Dictionary<string, object?> treasureData)
         {
-            FormatTreasureMarkdown(sb, treasureData);
+            FormatTreasureMarkdown(sb, treasureData, isMultiplayer);
             if (isMultiplayer)
                 FormatTreasureBidsMarkdown(sb, treasureData);
         }
@@ -1218,28 +1218,38 @@ public static partial class McpMod
         sb.AppendLine();
     }
 
-    private static void FormatTreasureMarkdown(StringBuilder sb, Dictionary<string, object?> treasure)
+    private static void FormatTreasureMarkdown(StringBuilder sb, Dictionary<string, object?> treasure, bool isMultiplayer)
     {
-        if (treasure.TryGetValue("relics", out var relicsObj) && relicsObj is List<Dictionary<string, object?>> relics && relics.Count > 0)
+        sb.AppendLine("## Treasure");
+        string prefix = isMultiplayer ? "mp_" : "";
+        var phase = treasure.GetValueOrDefault("phase");
+        sb.AppendLine($"**Phase:** {phase ?? "unknown"}");
+        if (treasure.GetValueOrDefault("game_mode") is string mode)
+            sb.AppendLine($"**Mode:** {mode}");
+        if (treasure.GetValueOrDefault("pick_round") is int round)
+            sb.AppendLine($"**Pick round:** {round}");
+        if (treasure.GetValueOrDefault("input_id") is string input)
+            sb.AppendLine($"**Input ID:** `{input}`");
+        if (treasure.GetValueOrDefault("empty_chest") is true)
+            sb.AppendLine("The chest is empty.");
+        if (treasure.GetValueOrDefault("message") is string message)
+            sb.AppendLine(message);
+
+        if (treasure.GetValueOrDefault("can_open") is true)
+            sb.AppendLine($"Use `{prefix}treasure_open_chest()` to open the chest.");
+        if (phase is "offered" && treasure.GetValueOrDefault("relics") is List<Dictionary<string, object?>> relics)
         {
-            sb.AppendLine("## Treasure Relics");
             foreach (var relic in relics)
             {
                 string rarity = relic.TryGetValue("rarity", out var r) && r != null ? $" ({r})" : "";
                 sb.AppendLine($"- [{relic["index"]}] **{relic["name"]}**{rarity} - {relic["description"]}");
             }
-            sb.AppendLine();
-            sb.AppendLine("Use `treasure_claim_relic(relic_index)` to claim a relic.");
+            sb.AppendLine($"Use `{prefix}treasure_claim_relic(relic_index)` to choose a relic.");
+            if (treasure.GetValueOrDefault("can_proceed") is true && treasure.GetValueOrDefault("proceed_is_skip") is true)
+                sb.AppendLine("The proceed button currently skips the relic choice.");
         }
-        else
-        {
-            sb.AppendLine("Chest is opening...");
-        }
-        sb.AppendLine();
-
-        bool canProceed = treasure.TryGetValue("can_proceed", out var cp) && cp is true;
-        if (canProceed)
-            sb.AppendLine("**Can proceed:** Yes");
+        if (phase is "finished")
+            sb.AppendLine($"Use `{prefix}proceed_to_map()` to continue.");
         sb.AppendLine();
     }
 
@@ -1342,7 +1352,9 @@ public static partial class McpMod
         {
             string youTag = bid["is_local"] is true ? " (YOU)" : "";
             if (bid["voted"] is true)
-                sb.AppendLine($"- **{bid["player"]}**{youTag}: bid on relic #{bid["vote_relic_index"]}");
+                sb.AppendLine(bid["vote_relic_index"] is int index
+                    ? $"- **{bid["player"]}**{youTag}: bid on relic #{index}"
+                    : $"- **{bid["player"]}**{youTag}: skipped");
             else
                 sb.AppendLine($"- **{bid["player"]}**{youTag}: *waiting...*");
         }
