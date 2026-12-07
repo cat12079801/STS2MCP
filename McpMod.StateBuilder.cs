@@ -1267,13 +1267,26 @@ public static partial class McpMod
             result["ascension_selectable"] = IsNodeVisible(ascensionPanel);
         }
 
-        // MP lobby block — surfaces roster / ready state / ascension when this character
-        // select is part of a host or client lobby. SP runs leave the field absent.
+        // Read the solo selection or the multiplayer roster from the active lobby.
         bool isMpCharSelect = false;
         try
         {
             var lobby = charSelect.Lobby;
-            if (lobby != null && lobby.NetService != null && lobby.NetService.Type.IsMultiplayer())
+            var netType = lobby?.NetService?.Type;
+            if (lobby != null && netType == NetGameType.Singleplayer)
+            {
+                // GeneratePlayers uses this character when starting the run. LocalPlayer
+                // can be a default struct until the local row is registered.
+                result["selected_character_id"] = null;
+                try
+                {
+                    var id = lobby.LocalPlayer.character?.Id.Entry;
+                    if (!string.IsNullOrEmpty(id))
+                        result["selected_character_id"] = id;
+                }
+                catch (Exception ex) { Warn("menu.character_select.selected_character_id", ex); }
+            }
+            else if (lobby != null && netType is { } type && type.IsMultiplayer())
             {
                 isMpCharSelect = true;
                 result["lobby"] = BuildStartRunLobbyState(lobby);

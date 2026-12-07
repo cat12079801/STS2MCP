@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../McpMod.Warnings.cs" Link="Warnings.cs" />
+  </ItemGroup>
+  <!-- Compile the production screen builder and JSON options against offline game doubles. -->
+  <Target Name="IncludeCharacterSelectContractSource" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_BuilderSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.StateBuilder.cs'))</_BuilderSource>
+      <_HelpersSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Helpers.cs'))</_HelpersSource>
+      <_ModSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.cs'))</_ModSource>
+    </PropertyGroup>
+    <ItemGroup>
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_BuilderSource), '(?ms)^    private static void AddCharacterSelectMenuState\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static object\? GetInstanceFieldValue\(.*?^    \}').Value)))" />
+      <_Definition Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ModSource), '(?ms)^    internal static readonly JsonSerializerOptions _jsonOptions =.*?^    \};\s*^    internal static readonly JsonSerializerOptions _jsonOptionsPretty =.*?^    \};').Value)))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)CharacterSelectContractSource.g.cs"
+                      Lines="#nullable enable;using System.Text.Encodings.Web%3B;using System.Text.Json%3B;using System.Text.Json.Serialization%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_Definition);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)CharacterSelectContractSource.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

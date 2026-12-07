@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.14.0",      // Contract version (semver) — see below
+  "schema": "2.15.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.14.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.15.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.14.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.15.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -310,6 +310,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   GET による自動開封を廃止し、クライアントは `open_treasure_chest` で開ける（`cat12079801/sts2#1765`）。
 - **2.13.0** — [クリスタル球](#crystal_sphere--crystal-sphere-minigame)に実効入力と入力 ID、由来付き最終盤、閉じた報酬の観測結果を加える。
 - **2.14.0** — [らせんの渦巻きと水浸しの写字室](#通常イベントの付与先enchantment_targetsschema-2140)の初期選択肢に原語キーと、選択前の付与候補を加える（`cat12079801/sts2#1774`）。
+- **2.15.0** — [標準ソロのキャラクター選択画面](#標準ソロで選択済みのキャラクターschema-2150)に `selected_character_id` を加える（`cat12079801/sts2#1787`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3041,6 +3042,25 @@ Reached via the `multiplayer` submenu's `load` option (host) or by joining a hos
   ]
 }
 ```
+
+#### 標準ソロで選択済みのキャラクター（schema 2.15.0）
+
+`state_type: "menu"` / `menu_screen: "character_select"` で標準ソロと確認できた場合、トップレベルの
+`selected_character_id` に出発処理が参照するローカルプレイヤーの非ローカライズ ID を返す（例 `"IRONCLAD"`）。
+ローカル行やキャラクターが未登録、ID が空、読み取りが失敗した場合は JSON `null`。ID 読み取りの例外は
+`warnings` の `menu.character_select.selected_character_id` に記録する。ロビーや通信種別を取得できずソロと確認できない場合、
+マルチプレイや Blitz、他画面ではキーを省略する。
+
+画面を開いた時点でゲームが選んだ ID も返る。同じキャラクターを再選択すると ID は同じ値になりうる。
+GET はロビーの現在値を読み取るだけで、選択と出発は `menu_select` で行う。
+
+出典（v0.114.0、`sts2-ae309f85`）は、標準ソロのロビーを作る `NCharacterSelectScreen.InitializeSingleplayer`、
+画面を開くときの `NCharacterSelectScreen.OnSubmenuOpened` と `NCharacterSelectButton.Select`、
+選択を反映する `NCharacterSelectScreen.SelectCharacter` → `StartRunLobby.SetLocalCharacter` → `ChangeCharacter`。
+MOD は `NCharacterSelectScreen.Lobby.LocalPlayer.character.Id.Entry` を読む。
+`StartRunLobby.LocalPlayer` は `NetService.NetId` で行を探し、`NCharacterSelectScreen.StartNewSingleplayerRun` が呼ぶ
+`StartRunLobby.GeneratePlayers` はロビーの `character` を `Player.CreateForNewRun` に渡す。
+Blitz では `NSingleplayerSubmenu.OpenBlitzScreen` が `NBlitzScreen` を開く。
 
 #### `character_select` — extended for MP
 
