@@ -665,7 +665,7 @@ public static partial class McpMod
                 result.GetValueOrDefault("hand_select") as Dictionary<string, object?>);
         }
         if (screen == "event" && currentRoom is EventRoom visibleEventRoom)
-            result["event"] = BuildEventState(visibleEventRoom, _player,
+            result["event"] = BuildEventState(visibleEventRoom, runState, _player,
                 result.GetValueOrDefault("player") as Dictionary<string, object?>);
 
         AddResolvingState(result, result.GetValueOrDefault("state_type")?.ToString(), combatBoundaryReason);
@@ -2388,7 +2388,7 @@ public static partial class McpMod
         return null;
     }
 
-    private static Dictionary<string, object?> BuildEventState(EventRoom eventRoom, Player? localPlayer,
+    private static Dictionary<string, object?> BuildEventState(EventRoom eventRoom, RunState runState, Player? localPlayer,
         Dictionary<string, object?>? playerState)
     {
         var state = new Dictionary<string, object?>();
@@ -2451,6 +2451,7 @@ public static partial class McpMod
                         IsNodeVisible(button), relic, localPlayer, playerState);
                 }
                 optData["keywords"] = BuildHoverTips(opt.HoverTips);
+                AttachEventEnchantmentOption(optData, index, button, eventRoom, runState, localPlayer, playerState);
                 options.Add(optData);
                 index++;
             }

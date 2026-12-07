@@ -96,6 +96,10 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Runs", "RunState", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Cards", "CardEnergyCost", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Merchant", "MerchantInventory", "entity"),
+    ("MegaCrit.Sts2.Core.Models", "EventModel", "entity"),
+    ("MegaCrit.Sts2.Core.Events", "EventOption", "entity"),
+    ("MegaCrit.Sts2.Core.Rooms", "EventRoom", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Events", "NEventOptionButton", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "TreasureRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Rooms", "NTreasureRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.CommonUi", "NProceedButton", "entity"),
@@ -110,10 +114,14 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine", "MonsterMoveStateMachine", "entity"),
 ]
 BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
-# ラン、商人、宝箱とクリスタル球では専用 reader に関係するメンバーを対象とする。
+# ラン、商人、イベント、宝箱、クリスタル球では専用 reader に関係するメンバーを対象とする。
 BASE_MEMBER_SCOPE = {
     "RunState": {"Modifiers", "GameMode"},
     "MerchantInventory": {"_purchaseInFlight"},
+    "EventModel": {"_canonicalInstance", "Owner", "_currentOptions", "_isFinished"},
+    "EventOption": {"TextKey", "IsLocked", "IsProceed", "WasChosen"},
+    "EventRoom": {"CanonicalEvent"},
+    "NEventOptionButton": {"Event", "Option"},
     "TreasureRoom": {"_runState"},
     "NTreasureRoom": {"_room", "_isRelicCollectionOpen"},
     "NProceedButton": {"IsSkip"},
@@ -1757,7 +1765,7 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
     out.append("範囲（pool）: `ironclad`・`colorless`・`curse`・`status`・`event-only`・`shared`・`ancient`・`monster`・"
                "`enchantment`・`affliction`・`base`（モデルの基底）・`entity`（Creature・Player など）を範囲に入れる。"
                "`other-character`・`deprecated`・`mock`・`unreferenced` は範囲外（一覧には残す）。"
-               "ランの `RunState` は、Deck の追加通知に使う `Modifiers` と宝箱で観測する `GameMode` を対象にする。"
+               "ランの `RunState` は、Deck の追加通知に使う `Modifiers` と宝箱・通常イベントで参照する `GameMode` を対象にする。"
                "パワー・トークンのカード・プール外のレリックは、参照するクラスのプールから決める（アイアンクラッドの札・共有のレリックが付けるならその範囲）。\n")
     out.append("何でも屋+ の `player.jack_observation_context`、豊穣+ の `player.abundance_observation_context`、"
                "発見の `player.discovery_observation_context` は、使用前の安定入力での派生値。"
@@ -1784,6 +1792,11 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "全配置・未開示セルの中身・乱数や報酬の抽選は公開しない。"
                "`NOverlayStack.Push/Remove` の直下関係で、球と報酬の最終盤・消費履歴を結ぶ。"
                "[クリスタル球の契約](raw-full.md#crystal_sphere--crystal-sphere-minigame)を参照。\n")
+
+    out.append("らせんの渦巻き・水浸しの写字室の専用 reader は、表示中のボタンをローカルイベントの現在の選択肢と照合し、"
+               "`EventOption.TextKey` と、公開済みの本人のデッキに対する `EnchantmentModel.CanEnchant` の適格集合を出す。"
+               "選択肢の内部リストやモデル参照は照合に使う。"
+               "[通常イベントの付与先の契約](raw-full.md#通常イベントの付与先enchantment_targetsschema-2140)を参照。\n")
 
     def table(title, sel, cols, intro=""):
         rs = [r for r in rows if sel(r)]

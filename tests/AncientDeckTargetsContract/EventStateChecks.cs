@@ -19,14 +19,15 @@ public static partial class McpMod
             var canonical = new EventModel(new("EVENT"), new("イベント名"));
             var local = new AncientEventModel(new("LOCAL"), new("ローカルの名前")) { CanonicalInstance = canonical };
             var room = new EventRoom(canonical, local);
+            var run = new RunState();
             var uiRoom = new NEventRoom();
             NEventRoom.Instance = uiRoom;
 
             (JsonElement Event, JsonElement State) Read()
             {
                 BeginStateWarnings();
-                var evt = multiplayer ? BuildMultiplayerEventState(room, new RunState(), null, null)
-                    : BuildEventState(room, null, null);
+                var evt = multiplayer ? BuildMultiplayerEventState(room, run, null, null)
+                    : BuildEventState(room, run, null, null);
                 var state = new Dictionary<string, object?> { ["event"] = evt };
                 EndStateWarnings(state);
                 var json = JsonSerializer.SerializeToElement(state, WireOptions);

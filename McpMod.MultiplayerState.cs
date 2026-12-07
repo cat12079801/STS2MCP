@@ -342,7 +342,7 @@ public static partial class McpMod
         Player? localPlayer, Dictionary<string, object?>? playerState)
     {
         // Start with the standard event state
-        var state = BuildEventState(eventRoom, localPlayer, playerState);
+        var state = BuildEventState(eventRoom, runState, localPlayer, playerState);
 
         // Add multiplayer-specific event data
         try

@@ -561,6 +561,50 @@
   "json_key": "cards_played_since_applied",
   "effect": "PlaysRemaining・ShouldPlay"
  },
+ "EventModel.Owner": {
+  "class": "static/derived",
+  "note": "BeginEvent が結び付けるプレイヤー。今回の state を作る本人との参照照合に使う。"
+ },
+ "EventModel._canonicalInstance": {
+  "class": "static/derived",
+  "note": "ToMutable が保存する作成元。CanonicalInstance を部屋の CanonicalEvent と照合する。"
+ },
+ "EventModel._currentOptions": {
+  "class": "static/derived",
+  "note": "SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避けて既存リストを読み、表示中のボタンと参照を照合する。"
+ },
+ "EventModel._isFinished": {
+  "class": "static/derived",
+  "note": "IsFinished が立つと NEventRoom.SetOptions が続行ボタンを作る。付与先の読み取りは初期ページに限る。"
+ },
+ "EventOption.IsLocked": {
+  "class": "exposed",
+  "json_key": "event.options[].is_locked",
+  "note": "コールバックが空の選択肢に立つ。表示中のロック行のキーも公開する。"
+ },
+ "EventOption.IsProceed": {
+  "class": "exposed",
+  "json_key": "event.options[].is_proceed",
+  "note": "NEventRoom.SetOptions が作る終了ページの続行ボタンを区別する。"
+ },
+ "EventOption.TextKey": {
+  "class": "public",
+  "reader_key": "EventOptionTextKey",
+  "json_key": "text_key",
+  "type_full": "MegaCrit.Sts2.Core.Events.EventOption",
+  "cs_type": "string",
+  "kind": "auto_property",
+  "note": "event.options[].text_key は表示中のらせんの渦巻き・水浸しの写字室の初期ボタンを現在の選択肢と参照照合して公開する。"
+ },
+ "EventOption.WasChosen": {
+  "class": "exposed",
+  "json_key": "event.options[].was_chosen",
+  "note": "Chosen がコールバックの実行前に立てる。初期ページの付与候補は未選択の間だけ計算する。"
+ },
+ "EventRoom.CanonicalEvent": {
+  "class": "static/derived",
+  "note": "部屋が保持する正規モデルの参照。event_id の出典で、付与先の読み取りでローカル個体の作成元を照合する。"
+ },
  "ExtraPlayerFields.CardShopRemovalsUsed": {
   "class": "public",
   "note": "ショップでカードを除去した回数。除去の値段（MerchantCardRemovalEntry）が上がる。人間は自分の除去の回数を知っている。戦闘外の判断（runplan）に効く",
@@ -891,6 +935,14 @@
  "NCrystalSphereScreen._itemsContainer": {
   "class": "hidden",
   "note": "_Ready が全品のノードを作る。配置の読み取りには使わない。"
+ },
+ "NEventOptionButton.Event": {
+  "class": "static/derived",
+  "note": "Create が保持するローカルイベント。今回の部屋の個体と参照照合する。"
+ },
+ "NEventOptionButton.Option": {
+  "class": "static/derived",
+  "note": "Create が結び付ける選択肢の参照。公開行の出典で、現在の選択肢と同じ位置の個体かを照合する。"
  },
  "NOverlayStack._overlays": {
   "class": "static/derived",
@@ -1313,7 +1365,7 @@
  "RunState.GameMode": {
   "class": "exposed",
   "json_key": "game_mode",
-  "note": "ラン開始時に決まるモード。宝箱の進行方法と選択回に関わる。"
+  "note": "ラン開始時に決まるモード。宝箱の進行方法と選択回のほか、通常イベントの付与先の公開範囲に使う。"
  },
  "RunState.Modifiers": {
   "class": "public",

@@ -24,16 +24,30 @@ namespace MegaCrit.Sts2.Core.Models
     public class EventModel(ModelId id, LocString title)
     {
         private readonly EventModel? _canonicalInstance;
+        private IReadOnlyList<EventOption>? _currentOptions;
 
         public ModelId Id { get; } = id;
         public LocString Title { get; } = title;
         public EventModel CanonicalInstance { get => _canonicalInstance ?? this; init => _canonicalInstance = value; }
         public LocString InitialDescription { get; } = new("初期ページのテンプレート");
         public LocString? Description { get; set; }
-        public IReadOnlyList<EventOption> CurrentOptions { get; } = [];
+        public Player? Owner { get; set; }
+        public bool IsFinished { get; set; }
+        public bool HasInitializedOptions => _currentOptions != null;
+        public IReadOnlyList<EventOption> CurrentOptions
+        {
+            get => _currentOptions ??= [];
+            set => _currentOptions = value;
+        }
     }
 
     public sealed class AncientEventModel(ModelId id, LocString title) : EventModel(id, title);
+}
+
+namespace MegaCrit.Sts2.Core.Models.Events
+{
+    public sealed class SpiralingWhirlpool() : EventModel(new("SPIRALING_WHIRLPOOL"), new("らせんの渦巻き"));
+    public sealed class WaterloggedScriptorium() : EventModel(new("WATERLOGGED_SCRIPTORIUM"), new("水浸しの写字室"));
 }
 
 namespace MegaCrit.Sts2.Core.Rooms
@@ -51,8 +65,9 @@ namespace MegaCrit.Sts2.Core.Events
 {
     public sealed record EventOption(LocString Title, LocString Description, bool IsProceed = false)
     {
-        public bool IsLocked => false;
-        public bool WasChosen => false;
+        public string TextKey { get; init; } = "";
+        public bool IsLocked { get; init; }
+        public bool WasChosen { get; set; }
         public RelicModel? Relic => null;
         public IEnumerable<object> HoverTips => [];
     }
@@ -69,7 +84,12 @@ namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions
 
 namespace MegaCrit.Sts2.Core.Nodes.Events
 {
-    public sealed record NEventOptionButton(EventOption Option);
+    public sealed record NEventOptionButton(EventOption Option)
+    {
+        public EventModel? Event { get; set; }
+        public bool Visible { get; set; } = true;
+        public bool IsEnabled { get; set; } = true;
+    }
     public sealed class NAncientEventLayout
     {
         public T? GetNodeOrNull<T>(string path) where T : class => null;
@@ -95,9 +115,13 @@ namespace MegaCrit.Sts2.Core.Context
 
 namespace MegaCrit.Sts2.Core.Runs
 {
+    public enum GameMode { Standard, Blitz }
+
     public sealed class RunState
     {
         public IReadOnlyList<Player> Players { get; } = [];
+        public MegaCrit.Sts2.Core.Rooms.EventRoom? CurrentRoom { get; set; }
+        public GameMode GameMode { get; set; }
     }
 
     public sealed class RunManager
@@ -116,12 +140,17 @@ namespace MegaCrit.Sts2.Core.Runs
 
 namespace STS2_MCP
 {
+    public enum PileType { Deck }
+
     public static partial class McpMod
     {
         private static T? FindFirst<T>(NEventRoom room) where T : class => null;
         private static List<T> FindAll<T>(NEventRoom room) => room.Buttons.OfType<T>().ToList();
-        private static bool IsNodeVisible(NEventOptionButton button) => true;
+        private static bool IsNodeVisible(NEventOptionButton button) => button.Visible;
         private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<object> tips) => [];
         private static List<Dictionary<string, object?>> BuildAllPlayersState(RunState runState) => [];
+        private static Dictionary<string, object?> BuildCardInfo(CardModel card, PileType pile)
+            => new() { ["id"] = card.Id.Entry, ["upgrade_level"] = card.UpgradeLevel };
+        private static void AttachAllowlistedState(Dictionary<string, object?> row, string section, CardModel card, string context) { }
     }
 }

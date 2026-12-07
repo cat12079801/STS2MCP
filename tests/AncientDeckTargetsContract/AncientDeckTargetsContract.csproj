@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../McpMod.AncientDeckTargets.cs" Link="AncientDeckTargets.cs" />
+    <Compile Include="../../McpMod.EventEnchantmentTargets.cs" Link="EventEnchantmentTargets.cs" />
     <Compile Include="../../McpMod.StateAllowlist.Generated.cs" Link="StateAllowlist.Generated.cs" />
     <Compile Include="../../McpMod.Warnings.cs" Link="Warnings.cs" />
     <None Include="../../McpMod.StateBuilder.cs;../../McpMod.MultiplayerState.cs;../../McpMod.Formatting.cs"
@@ -18,11 +19,15 @@
       <_EventBuilderSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.StateBuilder.cs'))</_EventBuilderSource>
       <_MultiplayerEventSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.MultiplayerState.cs'))</_MultiplayerEventSource>
       <_HelpersSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Helpers.cs'))</_HelpersSource>
+      <_FormattingSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Formatting.cs'))</_FormattingSource>
     </PropertyGroup>
     <ItemGroup>
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_EventBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildEventState\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_MultiplayerEventSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildMultiplayerEventState\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    internal static string\? SafeGetText\(.*?^    internal static string StripRichTextTags\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static object\? GetInstanceFieldValue\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_EventBuilderSource), '(?ms)^    private static void AddDeckState\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatEventMarkdown\(.*?^    \}').Value)))" />
     </ItemGroup>
     <WriteLinesToFile File="$(IntermediateOutputPath)EventContractSource.g.cs" Lines="#nullable enable;using System.Runtime.CompilerServices%3B;using System.Text%3B;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Models%3B;using MegaCrit.Sts2.Core.Nodes.Events%3B;using MegaCrit.Sts2.Core.Nodes.GodotExtensions%3B;using MegaCrit.Sts2.Core.Nodes.Rooms%3B;using MegaCrit.Sts2.Core.Rooms%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_EventContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>

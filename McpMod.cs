@@ -117,8 +117,9 @@ public static partial class McpMod
     /// 2.11.0: matched relic selection context and origin, candidate completeness, and MaxHp for visible relic offers (sts2#1764).
     /// 2.12.0: explicit treasure opening, matched holder inputs and guarded treasure actions (sts2#1765).
     /// 2.13.0: matched Crystal Sphere board inputs and custom reward sessions (sts2#1767).
+    /// 2.14.0: initial option keys and deck-bound enchantment targets for two events (sts2#1774).
     /// </summary>
-    public const string StateSchema = "2.13.0";
+    public const string StateSchema = "2.14.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

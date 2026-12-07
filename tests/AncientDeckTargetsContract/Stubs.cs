@@ -5,6 +5,7 @@ namespace MegaCrit.Sts2.Core.Entities.Players
     public sealed record Player(CardPile? Deck)
     {
         public CharacterModel Character { get; } = new();
+        public MegaCrit.Sts2.Core.Runs.RunState? RunState { get; set; }
     }
     public sealed record CardPile(IReadOnlyList<CardModel> Cards);
 }
@@ -32,11 +33,24 @@ namespace MegaCrit.Sts2.Core.Models
         public EnchantmentModel? Attached { get; set; }
         public bool FailEnchantmentRead { get; set; }
         public bool FailTagsRead { get; set; }
+        public int EnchantmentReadFailuresRemaining { get; set; }
 
         public IEnumerable<CardTag> Tags => FailTagsRead
             ? throw new InvalidOperationException("Tags read failed.") : CanonicalTags;
-        public EnchantmentModel? Enchantment => FailEnchantmentRead
-            ? throw new InvalidOperationException("Enchantment read failed.") : Attached;
+        public EnchantmentModel? Enchantment
+        {
+            get
+            {
+                if (FailEnchantmentRead)
+                    throw new InvalidOperationException("Enchantment read failed.");
+                if (EnchantmentReadFailuresRemaining > 0)
+                {
+                    EnchantmentReadFailuresRemaining--;
+                    throw new InvalidOperationException("Enchantment read failed once.");
+                }
+                return Attached;
+            }
+        }
         public bool IsBasicStrikeOrDefend => IsBasic && Tags.Any(tag => tag is CardTag.Strike or CardTag.Defend);
         public bool IsRemovable => !Eternal;
         public bool IsTransformable => IsRemovable;
@@ -47,15 +61,17 @@ namespace MegaCrit.Sts2.Core.Models
         public ModelId Id { get; } = new(id);
         public int Calls { get; private set; }
 
-        // Only the deck case of v0.113.1 EnchantmentModel.CanEnchant is needed here.
+        // This double only represents the game predicate on cards in a deck.
         public bool CanEnchant(CardModel card)
         {
             Calls++;
             return card.Type is not (CardType.Curse or CardType.Quest or CardType.Status)
-                && CanEnchantCardType(card.Type) && !card.Unplayable && card.Enchantment is null;
+                && CanEnchantCardType(card.Type) && !card.Unplayable && card.Enchantment is null
+                && AcceptsCard(card);
         }
 
         protected virtual bool CanEnchantCardType(CardType type) => true;
+        protected virtual bool AcceptsCard(CardModel card) => true;
     }
 
     public static class ModelDb
@@ -74,6 +90,11 @@ namespace MegaCrit.Sts2.Core.Models
 namespace MegaCrit.Sts2.Core.Models.Enchantments
 {
     public sealed class Swift() : EnchantmentModel("SWIFT");
+    public sealed class Spiral() : EnchantmentModel("SPIRAL")
+    {
+        protected override bool AcceptsCard(CardModel card) => card.IsBasicStrikeOrDefend;
+    }
+    public sealed class Steady() : EnchantmentModel("STEADY");
     public sealed class Imbued() : EnchantmentModel("IMBUED")
     {
         protected override bool CanEnchantCardType(CardType type) => type == CardType.Skill;

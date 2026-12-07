@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.13.0",      // Contract version (semver) — see below
+  "schema": "2.14.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.13.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.14.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.13.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.14.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -309,6 +309,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.12.0** — [宝箱](#treasure--treasure-room)に開封・選択・退出の段階と入力 ID を加える。
   GET による自動開封を廃止し、クライアントは `open_treasure_chest` で開ける（`cat12079801/sts2#1765`）。
 - **2.13.0** — [クリスタル球](#crystal_sphere--crystal-sphere-minigame)に実効入力と入力 ID、由来付き最終盤、閉じた報酬の観測結果を加える。
+- **2.14.0** — [らせんの渦巻きと水浸しの写字室](#通常イベントの付与先enchantment_targetsschema-2140)の初期選択肢に原語キーと、選択前の付与候補を加える（`cat12079801/sts2#1774`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3894,6 +3895,59 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 `EnchantmentModel.CanEnchant` は札の種類・プレイ不可・既存付加を検査する。
 `CardModel.IsRemovable` は永劫を検査し、恒久デッキにある除去不能札は `CardModel.IsTransformable` も偽になる。
 公開範囲は提示時点のデッキと判定まで。取得後の対象選択・抽選・変化先の生成はゲームの効果処理が行う。
+
+#### 通常イベントの付与先（`enchantment_targets`、schema 2.14.0）
+
+らせんの渦巻き（`SPIRALING_WHIRLPOOL`）と水浸しの写字室（`WATERLOGGED_SCRIPTORIUM`）の
+表示中の初期行に `event.options[].text_key` を出す。値は `EventOption.TextKey` の全体
+（例 `SPIRALING_WHIRLPOOL.pages.INITIAL.options.OBSERVE`）。ローカルイベントの現在の未選択ページと
+照合できたボタンが対象で、ロック行の `_LOCKED` も区別できる。終了ページ・他イベント・Blitz では省略する。
+`choose_event_option` の引数には同じ行の `index` を使う。
+
+| `event_id` | `.pages.INITIAL.options.` に続くキー | 選択の効果と付与先を読む出典 |
+|---|---|---|
+| `SPIRALING_WHIRLPOOL` | `OBSERVE` | `SpiralingWhirlpool.ObserveTheSpiral`。らせん（`Spiral`）を1枚に量1。 |
+| `SPIRALING_WHIRLPOOL` | `DRINK` | `SpiralingWhirlpool.CalculateVars / Drink`。表示の回復要求量は最大 HP の 33% の整数部分。 |
+| `WATERLOGGED_SCRIPTORIUM` | `BLOODY_INK` | `WaterloggedScriptorium.BloodyInk` と `CreatureCmd.GainMaxHp`。最大 HP を6増やし、増えた分を回復する。 |
+| `WATERLOGGED_SCRIPTORIUM` | `TENTACLE_QUILL` / `TENTACLE_QUILL_LOCKED` | `WaterloggedScriptorium.TentacleQuill`。55G 支払った後、安定性（`Steady`）を1枚に量1。 |
+| `WATERLOGGED_SCRIPTORIUM` | `PRICKLY_SPONGE` / `PRICKLY_SPONGE_LOCKED` | `WaterloggedScriptorium.PricklySponge`。120G 支払った後、安定性を異なる最大2枚に量1ずつ。 |
+
+表示中で有効・未選択の `OBSERVE`・`TENTACLE_QUILL`・`PRICKLY_SPONGE` だけが
+`event.options[].enchantment_targets` の対象になる。
+
+```json
+{
+  "enchantment_id": "SPIRAL",
+  "known": true,
+  "rows": [
+    {"deck_index": 0, "card_id": "STRIKE_IRONCLAD"},
+    {"deck_index": 1, "card_id": "STRIKE_IRONCLAD"}
+  ],
+  "unavailable_reasons": {}
+}
+```
+
+- `enchantment_id` は `ModelDb.Enchantment<Spiral>()` または `ModelDb.Enchantment<Steady>()` の `Id.Entry`。
+  本文の回復・代価・要求枚数は既存の `description`、付与の説明は既存の `keywords` から読む。
+  v0.114.0 で付与の tip の `id` は `LocString with Title=enchantments.SPIRAL.title and Description=enchantments.SPIRAL.description`
+  の形（安定性は `STEADY`）。出典は `HoverTipFactory.FromEnchantment`、`EnchantmentModel.HoverTip` と `HoverTip` コンストラクタ。
+- `EventRoom.LocalMutableEvent` の `CanonicalInstance` と `Owner` を現在の部屋と本人に照合する。
+  `NEventRoom.SetOptions`・`NEventLayout.AddOptions`・`NEventOptionButton.Create` が結び付けたボタンのイベントと
+  選択肢を確認する。現在のリストには `EventModel.CurrentOptions` の初期化済みの `_currentOptions` を読む。
+  移動中や本人・ボタンの照合失敗時は `text_key` を出さず、付与行は取得失敗を返す。
+- `AddDeckState` と同じメインスレッドの応答で本人の `Deck.Cards` と `player.deck` の件数、全位置の `index` と `id` を照合する。
+  `CardSelectCmd.FromDeckForEnchantment` と同じ `CanEnchant` を適用する。らせんの追加フィルタも同じ述語。
+  `Spiral.CanEnchant` は Basic の Strike タグまたは Defend タグを要求する。共通の `EnchantmentModel.CanEnchant` が
+  Status・Curse・Quest、デッキでプレイ不可の札、両モデルで付与済みの札を除く。
+- `known: true` ではデッキ順に適格な位置を一度ずつ返す。同名札も別の `deck_index` を持つ。適格札が0枚なら `rows: []`。
+  読取や照合に失敗すると `known: false, rows: []` とし、`unavailable_reasons` と `warnings` に失敗箇所を載せる
+  （例 `owner`、`player.deck`、`player.deck[2].can_enchant`）。付与のモデル ID が読めない場合は `enchantment_id: null`。
+  Markdown は原語キー、候補のデッキ位置とモデル ID、または失敗箇所を表示する。
+- ソースは v0.114.0（`sts2-ae309f85`）。`Spiral.EnchantPlayCount` は追加解決を1回加え、`Steady.OnEnchant` は Retain を付ける。
+  付与候補の読み取りはゲームの選択、支払い、付与を起動しない。選択後に画面が開いた場合は `card_select` の
+  `decision_context`（`selector: "FromDeckForEnchantment"`、イベントの `opener`、`chooser_player_id`）・
+  `required_count`・その画面の `cards[].index` を使う。候補数が要求数以下のときは
+  `CardSelectCmd.FromDeckForEnchantment` が候補をそのまま返す。
 
 ### `rest_site` — Rest Site
 

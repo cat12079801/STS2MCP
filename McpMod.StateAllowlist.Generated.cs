@@ -137,6 +137,8 @@ public static partial class McpMod
     private const string PetPowerIdsKey = "power_ids";
     // Discovery._mockSelectedCard（個体ごとのテスト用上書き。安定入力で実手札の親 UID ごとに有無だけを通常選択経路の判定に使う。指定された札は公開しない。）
     private const string DiscoveryObservationContextKey = "discovery_observation_context";
+    // EventOption.TextKey（event.options[].text_key は表示中のらせんの渦巻き・水浸しの写字室の初期ボタンを現在の選択肢と参照照合して公開する。）
+    private const string EventOptionTextKey = "text_key";
     // ImpaledPower.Data.arrowSources（戦闘中の player.arrow_state.impalements[].slot_indices。ImpaledPower.Applier が所有者の Creature と一致する行だけ、公開された射撃・刺突から確定する矢の列を ImpaledPower.Arrows の順で所有者の枠添字に変換する。#1296（親指締め具の多段の入力）のため範囲に入れる。付与はフールのカード）
     private const string ArrowImpalementsKey = "impalements";
     // MerchantInventory._purchaseInFlight（本人の通常店で、操作した取引が終わり次の購入を受け付けられるかを示す。MerchantSynchronizer.PurchaseLocalEntry が MerchantInventory.TryBeginPurchase で保持し、finally の EndPurchase で解除する。shop.purchase_in_flight に出す。商品の未公開情報は含まない（sts2#1763））
