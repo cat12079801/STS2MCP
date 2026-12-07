@@ -307,8 +307,8 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.11.0** — [レリック選択](#relic_select--relic-choice-overlay)に候補の完全性と選択開始時の部屋を出す。
   レリック選択と[宝箱](#treasure--treasure-room)の表示中の最大 HP 型候補に `vars.MaxHp` を出す（`cat12079801/sts2#1764`）。
 - **2.12.0** — [宝箱](#treasure--treasure-room)に開封・選択・退出の段階と入力 ID を加える。
-- **2.13.0** — [クリスタル球](#crystal_sphere--crystal-sphere-minigame)に実効入力と入力 ID、由来付き最終盤、閉じた報酬の観測結果を加える。
   GET による自動開封を廃止し、クライアントは `open_treasure_chest` で開ける（`cat12079801/sts2#1765`）。
+- **2.13.0** — [クリスタル球](#crystal_sphere--crystal-sphere-minigame)に実効入力と入力 ID、由来付き最終盤、閉じた報酬の観測結果を加える。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as

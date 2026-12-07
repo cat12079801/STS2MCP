@@ -237,7 +237,7 @@ namespace STS2_MCP
             Check(choice.Contains("Task<CardModel?> __result") && choice.Contains("Task<IEnumerable<CardModel>> __result")
                 && !Regex.IsMatch(choice, @"ref Task[^ ]* __result"), "postfix は戻り値の Task を差し替えない（ref で受けない）");
             Check(choice.Contains("TaskContinuationOptions.ExecuteSynchronously"), "選択の完了で記録を閉じる");
-            Check(Regex.IsMatch(mod, @"InstallRewardTracking\(\);\s*\n\s*//[^\n]*\n\s*InstallChoiceSourceTracking\(\);"), "初期化で patch を当てる");
+            Check(Regex.IsMatch(mod, @"InstallRewardTracking\(\);\s*\n\s*InstallCrystalSphereTracking\(\);\s*\n\s*//[^\n]*\n\s*InstallChoiceSourceTracking\(\);"), "初期化で patch を当てる");
 
             // The hook table: every Hook method that pushes the listener onto the choice context (v0.113.1 Hook.cs).
             foreach (var hook in new[]

@@ -327,7 +327,10 @@ namespace STS2_MCP
             rewardProceed.Visible = false;
             Check(!Ok(TryProceedFromCrystalSphereRewards(wrong)) && !Ok(TryProceedFromCrystalSphereRewards(guard))
                 && rewardProceed.Presses == 0, "reward proceed rejects foreign session and hidden button");
-            rewardProceed.Visible = true;
+            rewardProceed.Visible = rewardProceed.IsEnabled = true;
+            var wrongResponse = TryProceedFromCrystalSphereRewards(wrong);
+            Check(wrongResponse?.GetValueOrDefault("status") is "error" && rewardProceed.Presses == 0,
+                "reward proceed rejects a foreign session even when the button is actionable");
             rewardProceed.OnClick = () => Close(rewards);
             var response = TryProceedFromCrystalSphereRewards(guard);
             var closed = Object(BuildCrystalSphereState(sphere, run), "closed_rewards");
