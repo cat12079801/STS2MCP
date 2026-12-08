@@ -169,7 +169,7 @@ Card objects carry `is_upgraded`, `is_upgradable`, `upgrade_level` and `max_upgr
 | `hand_select` | In-combat card selection (exhaust, discard, upgrade) | `combat_select_card`, `combat_confirm_selection` |
 | `rewards` | Rewards screen (post-combat or event-triggered) | `claim_reward`, `proceed` |
 | `card_reward` | Pick a card to add to deck | `select_card_reward`, `skip_card_reward`, `select_card_reward_alternative` |
-| `map` | Map navigation and drawing | `choose_map_node`, `draw_map_route` (singleplayer) |
+| `map` | Map navigation and drawing | `choose_map_node`, `draw_map_route`, `set_map_potion_labels` (singleplayer) |
 | `event` | Event or Ancient encounter | `choose_event_option`, `advance_dialogue` |
 | `rest_site` | Rest site | `choose_rest_option`, `proceed` |
 | `shop` | Shop (auto-opens inventory) | `shop_purchase`, `sell_potion`, `proceed` |
@@ -408,12 +408,15 @@ SACRIFICE の完了、REROLL の継続、中断はそれぞれ別に記録する
 
 `map.encounters_seen` lists what **this act has already served** — the rooms entered so far, grouped as `monster` / `elite` / `event`, each with the 1-based `floor` within the act, the encounter `id` and `name`, and `monsters` (the line-up the encounter actually resolved to, which differs between rooms sharing an id). A room entered from an event carries `via_event: true`. `elite_cycle` appears only once the act's elite pool has been exhausted at least once, and says how many complete passes have happened — an elite already fought does not come back until the pool wraps, so this is the field to read for "can that elite show up again". It mirrors what the game shows when the player hovers a travelled node on the map.
 
+`map.potion_reward_context` (singleplayer, schema 2.23.0) carries `standard_projection`, `is_final_act`, `forced_by_room` (`Monster` / `Elite` / `Boss`, the local player's `Hook.ShouldForcePotionReward`) and the opaque `input_id` to pass to `set_map_potion_labels`. An unreadable value is `null` with a reason in `unavailable_reasons`, never `false`. [Contract and sources](raw-full.md#ポーション報酬の投影条件schema-2230)
+
 > **There is deliberately no "what comes next".** A previous version exposed `map.next_encounters`, read out of the act's pre-rolled room list. The game does not reveal the next monster / elite / event until the room is entered, so that field let a client route around matchups no human could see; it was removed in schema 3. For the same reason `encounters_seen` never reports the *unused* pool — listing it would give the next encounter away by elimination.
 
 | Action | Parameters | When to Use |
 |---|---|---|
 | `choose_map_node` | `col` + `row`: int (or `index`: int) | Travel to a node from `next_options`. Refused (error, nothing pressed) while the map is closing, traveling, or `map.travel_enabled` is false (opened before the room is finished). |
 | [`draw_map_route`](raw-full.md#draw_map_route) | `points`: ordered array of at least two `{"col": int, "row": int}` objects | Append one standard line through the current act's node centers on a visible, open singleplayer map. Read-only maps support drawing. While closing, traveling, or in a manual stroke, returns an error before drawing. |
+| [`set_map_potion_labels`](raw-full.md#set_map_potion_labels) | `expected_input`: the current `map.potion_reward_context.input_id`; `labels`: array of `{"col": int, "row": int, "min_pct": int, "max_pct": int}` | Replace the MOD-owned potion-reward number labels and legend on a visible, open singleplayer map as one set (`[]` removes them). Accepts only unvisited Monster / Elite / non-final-act Boss nodes; a stale input, closing or traveling map, or any invalid item returns an error and keeps the current set. Not written to the game's drawings or save (schema 2.23.0). |
 
 ### Event (`event`)
 

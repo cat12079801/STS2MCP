@@ -161,6 +161,8 @@ public static partial class McpMod
     private const string CombatPetsKey = "pets";
     // RelicModel._dynamicVars（所持品の player.relics[].vars と同じ初期化済みの集合を読む。候補が未初期化の正規モデルなら、CanonicalVars から作る一時集合を使い、モデルには代入しない。表示中の Strawberry・Pear・Mango・NutritiousOyster・LoomingFruit に限り、AfterObtained が使う MaxHpVar.BaseValue を relic_select.relics[].vars.MaxHp・treasure.relics[].vars.MaxHp に出す。提示前の候補と他の変数は出さない（sts2#1764））
     private const string RelicCandidateMaxHpKey = "MaxHp";
+    // RunState.Acts（単人 map の map.potion_reward_context。Acts の件数と有効な CurrentActIndex で最終幕の判定だけを出す。標準ソロ・本人・初回 Ironclad の条件を確認し、現在の本人への Hook.ShouldForcePotionReward（現行の override は WhiteBeastStatue）の判定を戦闘部屋種別ごとに読む。報酬・遭遇・乱数は生成せず、幕の列そのものも公開しない（sts2#1837）。）
+    private const string MapPotionRewardContextKey = "potion_reward_context";
     // TabletOfTruth._decipherCount（TabletOfTruth.Decipher が進める解読回数。現在のページに表れ、LoseMaxHpAndUpgrade が一枚と全札を分ける。本人の有効な解読行の event.options[].random_effect_inputs.decipher_count に選択肢キーを照合して出す）
     private const string EventDecipherCountKey = "decipher_count";
     // TreasureRoomRelicSynchronizer._currentRound（OnPicked が進める 0 始まりの選択回。実 holder と照合し、本人が選択できる間だけ treasure.pick_round に出す。）

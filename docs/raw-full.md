@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.22.0",      // Contract version (semver) — see below
+  "schema": "2.23.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.22.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.23.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.22.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.23.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -318,6 +318,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.20.0** — 通常イベントの[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)と、確定時の札表示を加える（`cat12079801/sts2#1852`）。
 - **2.21.0** — [レリック取得時のカード選択](#レリック取得時のカード選択schema-2210)に受付状態と入力 ID、選択・スキップ時の入力照合を加える（`cat12079801/sts2#1805`）。
 - **2.22.0** — [ボス報酬の退出分岐](#ボス報酬の退出分岐boss_exitschema-2220)と[アーキテクトの選択肢の入力可否](#アーキテクトの選択肢の入力可否input_readyschema-2220)を加える（`cat12079801/sts2#1794`）。
+- **2.23.0** — 単人の地図に[ポーション報酬の投影条件](#ポーション報酬の投影条件schema-2230)と数値表示の一括置換操作 [`set_map_potion_labels`](#set_map_potion_labels) を加える（`cat12079801/sts2#1837`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3897,6 +3898,31 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 非 map とマルチの `players[]` では、このキーと対応する欠測理由を省略する。
 `PlayerOdds` 集合、カードレア度の補正、乱数、将来の抽選結果は非公開。
 
+#### ポーション報酬の投影条件（schema 2.23.0）
+
+単人の `state_type == "map"` に `map.potion_reward_context` を返す。以下は標準ソロの途中幕で、強制効果がない場合の例。
+
+```json
+{
+  "standard_projection": true,
+  "is_final_act": false,
+  "forced_by_room": {"Monster": false, "Elite": false, "Boss": false},
+  "input_id": "map-potion/<opaque>"
+}
+```
+
+| キー | JSON 型 | 意味とゲーム側の出典（`sts2-ae309f85`） |
+|---|---|---|
+| `standard_projection` | bool または null | `RunState.GameMode` が `Standard`、非カスタム、1 人の単人セッションで、`LocalContext.GetMe` の本人が `Player.IsActiveForHooks` を満たすときが対象。さらに `RewardsSet.TryGenerateTutorialRewards` の候補となる Ironclad（`UnlockState.NumberOfRuns == 0` かつ `EpochUnlockCount() == 0`）はラン全体を対象外にする。既定報酬の置換の出典は `RewardsSet.WithRewardsFromRoom` と `BlitzRunModel.TryReplaceDefaultRoomRewards`。 |
+| `is_final_act` | bool または null | `RunState.CurrentActIndex` が有効範囲内にあり、`Acts.Count - 1` と一致するか。`RewardsSet.WithRewardsFromRoom` は最終幕の Boss を通常報酬生成の対象から外す。第 2 ボスにも同じ条件がかかる。 |
+| `forced_by_room` | object、各値は bool または null | `Monster`・`Elite`・`Boss` ごとに本人への `Hook.ShouldForcePotionReward` の判定。`RunState.IterateHookListeners` は溶解したレリックを除外し、`WhiteBeastStatue.ShouldForcePotionReward` は所有者の戦闘部屋で真を返す。表示可否は通常報酬の生成条件を先に適用するので、最終幕 Boss はフックの値によらず表示対象外。 |
+| `input_id` | string または null | MOD が同じラン実体の本人・幕・訪問列（末尾が現在地）・公開地図の座標と種別と辺・本人の基礎率・上記の判定を結び付ける。観測が同じ間は同じ ID を返す。未訪問の部屋の内訳、次の遭遇、シード、乱数の状態を ID に含めない。 |
+
+欠測項目は `null` とし、`map.potion_reward_context.unavailable_reasons` にキー別の理由を返す。部屋別判定の理由のキーは
+`forced_by_room.Elite` のような形式。投影対象外では `standard_projection: false` を返し、部屋別判定は `null` と
+`standard_projection_disabled` を返す。基礎率の欠測理由は従来どおり `player.unavailable_reasons.potion_reward_base_odds` に入る。
+観測を識別できれば基礎率や判定の欠測時も撤去に使える ID を返す。
+
 ### `event` — Event / Ancient Encounter
 
 ```jsonc
@@ -5933,6 +5959,32 @@ Travel to a map node.
 ゲーム側の出典（`sts2-ae309f85`）は `ActMap.GetPoint`、`NMapScreen.SetMap`・`GetLineEndpoint`・`Close`、
 `NMouseHeldMapDrawingInput._Ready`・`_Input`、`NMapDrawings.BeginLineLocal`・`UpdateCurrentLinePositionLocal`・
 `StopLineLocal`・`CreateLineForPlayer`。
+
+### `set_map_potion_labels`
+
+単人の `POST /api/v1/singleplayer` で、開いている現在の幕の地図の数字と凡例を一括で置き換える（schema 2.23.0）。
+`expected_input` に最新の `map.potion_reward_context.input_id` を渡す。`labels` は各マスの
+`col`・`row`・`min_pct`・`max_pct` を JSON 整数で指定する配列で、百分率は `0 <= min_pct <= max_pct <= 100`。
+
+```json
+{"action":"set_map_potion_labels","expected_input":"map-potion/<opaque>","labels":[{"col":3,"row":1,"min_pct":40,"max_pct":40},{"col":2,"row":2,"min_pct":30,"max_pct":50}]}
+```
+
+`{"status":"ok","label_count":2}` の件数は実際に取り付けた数字の数。上の例は `40%` と `30–50%` を表示する。
+凡例は「ポーション報酬・通常率」で、「？」マスとイベント戦が予測の対象外であることを示す。
+共通の `wait`・`wait_timeout_ms`・`include_state` を指定できる。
+
+閲覧用の地図でも受け付ける。閉画面、閉じる演出中、移動中と処理待ち、古い入力 ID はエラーを返す。
+全座標を照合し、訪問済み、重複、Unknown、非戦闘、最終幕 Boss、現在の幕に対応する表示ノードがない座標を拒否する。
+投影条件または基礎率を確認できない場合は、現在の入力 ID を伴う空配列だけを受け付ける。空配列は数字と凡例を撤去し、`label_count: 0` を返す。
+
+全件の準備が済むと MOD 所有の表示一組を交換する。要求を再送しても表示は一組で、失敗時は有効な旧表示を保つ。
+地図の拡縮・スクロールに追従し、右端では数字をマスの左側に置く。同じ入力の地図を開き直すと表示が戻る。
+幕地図の再設定、移動開始、画面・マスの解放、開いたまま基礎率や判定などの入力が変わった時点で表示は失効する。
+ゲーム標準の線・消しゴム・セーブとは独立した表示なので、同じ入力で案を変えるクライアントは空配列の成功を確認してから新しい線と数字を送る。
+
+ゲーム側の座標・表示寿命の出典（`sts2-ae309f85`）は `ActMap.GetPoint`、`NMapScreen.GetLineEndpoint`・
+`Initialize`・`SetMap`・`Open`・`Close`・`TravelToMapCoord`・`_Process`。
 
 ### `select_card`
 

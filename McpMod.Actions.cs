@@ -54,15 +54,14 @@ public static partial class McpMod
             return Error("No run in progress");
 
         var runState = RunManager.Instance.DebugOnlyGetState()!;
+        if (action == "set_map_potion_labels")
+            return GetGameplayActionBlockingError() ?? ExecuteSetMapPotionLabels(runState, data);
+
         var player = LocalContext.GetMe(runState);
         if (player == null)
             return Error("Could not find local player");
 
-        var tree = (Godot.Engine.GetMainLoop()) as SceneTree;
-        if (tree?.Root != null && IsAnyFtueVisible(tree.Root))
-            return Error("Blocking popup active. Use menu_select with one of the advertised popup options before gameplay actions.");
-
-        var covered = RunSubmenuBlockingError(tree, action);
+        var covered = GetGameplayActionBlockingError();
         if (covered != null)
             return covered;
 
@@ -103,6 +102,14 @@ public static partial class McpMod
                 => ExecuteCrystalSphereAction(runState, action, data),
             _ => Error($"Unknown action: {action}")
         };
+
+        Dictionary<string, object?>? GetGameplayActionBlockingError()
+        {
+            var tree = Godot.Engine.GetMainLoop() as SceneTree;
+            if (tree?.Root != null && IsAnyFtueVisible(tree.Root))
+                return Error("Blocking popup active. Use menu_select with one of the advertised popup options before gameplay actions.");
+            return RunSubmenuBlockingError(tree, action);
+        }
     }
 
     /// <summary>

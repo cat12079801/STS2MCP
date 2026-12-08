@@ -862,6 +862,16 @@
   "class": "exposed",
   "note": "Type の getter がこの値を返し、カードの type に出る（McpMod.StateBuilder.cs:1829）"
  },
+ "MapPoint.Children": {
+  "class": "exposed",
+  "json_key": "map.nodes[].children",
+  "note": "現在の幕の公開済みの辺。ポーション表示の入力 ID に座標順で結び付ける。"
+ },
+ "MapPoint.PointType": {
+  "class": "exposed",
+  "json_key": "map.nodes[].type",
+  "note": "公開済みのマス種別。ポーション表示の入力照合と戦闘マスの判定に使う。不明マスの実際の部屋種別は読まない。"
+ },
  "MapPoint.coord": {
   "class": "exposed",
   "json_key": "map.nodes[].col / row, rewards.boss_exit.next_boss",
@@ -1017,6 +1027,14 @@
  "NOverlayStack._overlays": {
   "class": "static/derived",
   "note": "Push/Remove/Peek と同じ順で直下の実インスタンスを照合する。スタック自体は出さない。"
+ },
+ "NMapScreen._map": {
+  "class": "static/derived",
+  "note": "SetMap が画面に設定した幕地図。数値描画時に RunState.Map と参照照合する。"
+ },
+ "NMapScreen._runState": {
+  "class": "static/derived",
+  "note": "Initialize が画面に設定したラン。数値描画時に現在のランと参照照合する。"
  },
  "NProceedButton.IsSkip": {
   "class": "exposed",
@@ -1207,7 +1225,7 @@
  },
  "Player.IsActiveForHooks": {
   "class": "static/derived",
-  "note": "フックの対象かの印（ActivateHooks・DeactivateHooks。マルチプレイの切断など）"
+  "note": "フックの対象かの印（ActivateHooks・DeactivateHooks。マルチプレイの切断など）。本人のポーション報酬の標準投影条件に使う。"
  },
  "Player.PlayerCombatState": {
   "class": "static/derived",
@@ -1459,15 +1477,21 @@
  },
  "RunManager.NetService": {
   "class": "static/derived",
-  "note": "セッションの参照。ボス報酬とアーキテクトの入力可否は Singleplayer のときだけ扱う。"
+  "note": "セッションの参照。ボス報酬・アーキテクトの入力可否・地図のポーション報酬の投影は Singleplayer を条件にする。"
  },
  "RunManager.debugAfterCombatRewardsOverride": {
   "class": "static/derived",
   "note": "NRewardsScreen.OnProceedButtonPressed が終端で優先するデバッグ処理。存在だけを調べて unknown にする。"
  },
  "RunState.Acts": {
-  "class": "static/derived",
-  "note": "RunManager.EnterNextAct が幕の残りを判断する幕の列。ボス報酬の退出判定には件数だけを使う。"
+  "class": "public",
+  "json_key": "potion_reward_context",
+  "effect": "RewardsSet.WithRewardsFromRoom・RewardsSet.TryGenerateTutorialRewards・Hook.ShouldForcePotionReward",
+  "reader_key": "MapPotionRewardContextKey",
+  "type_full": "MegaCrit.Sts2.Core.Runs.RunState",
+  "cs_type": "IReadOnlyList<ActModel>",
+  "kind": "auto_property",
+  "note": "単人 map の map.potion_reward_context。Acts の件数と有効な CurrentActIndex で最終幕の判定だけを出す。標準ソロ・本人・初回 Ironclad の条件を確認し、現在の本人への Hook.ShouldForcePotionReward（現行の override は WhiteBeastStatue）の判定を戦闘部屋種別ごとに読む。報酬・遭遇・乱数は生成せず、幕の列そのものも公開しない（sts2#1837）。"
  },
  "RunState.GameMode": {
   "class": "exposed",
@@ -1480,7 +1504,7 @@
  },
  "RunState.Map": {
   "class": "static/derived",
-  "note": "現在の幕の地図。ActMap の BossMapPoint と SecondBossMapPoint を CurrentMapPoint と参照照合する。"
+  "note": "現在の幕の地図。ボス報酬では BossMapPoint と SecondBossMapPoint を CurrentMapPoint と参照照合する。ポーション報酬の入力 ID には公開済みの地図の構造と種別だけを使う。"
  },
  "RunState.Modifiers": {
   "class": "public",
@@ -1800,6 +1824,10 @@
  "TwoTailedRat._starterMoveIndex": {
   "class": "static/derived",
   "note": "行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る"
+ },
+ "UnlockState.NumberOfRuns": {
+  "class": "static/derived",
+  "note": "RewardsSet.TryGenerateTutorialRewards が使う初回判定の入力。EpochUnlockCount と Ironclad の確認を合わせた標準投影条件だけを出す。"
  },
  "UnsettlingLamp._doubledPowers": {
   "class": "public",

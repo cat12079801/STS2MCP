@@ -2767,7 +2767,7 @@ public static partial class McpMod
         return state;
     }
 
-    private static Dictionary<string, object?> BuildMapState(RunState runState)
+    private static Dictionary<string, object?> BuildMapState(RunState runState, bool includePotionRewardContext = true)
     {
         var state = new Dictionary<string, object?>();
 
@@ -2900,6 +2900,9 @@ public static partial class McpMod
         state["bosses"] = secondBoss != null
             ? new List<Dictionary<string, object?>> { primaryBoss, secondBoss }
             : new List<Dictionary<string, object?>> { primaryBoss };
+
+        if (includePotionRewardContext)
+            AttachMapPotionRewardContext(state, runState);
 
         return state;
     }

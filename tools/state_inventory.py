@@ -95,7 +95,9 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Combat", "CombatState", "entity"),
     ("MegaCrit.Sts2.Core.Runs", "RunState", "entity"),
     ("MegaCrit.Sts2.Core.Runs", "RunManager", "entity"),
+    ("MegaCrit.Sts2.Core.Unlocks", "UnlockState", "entity"),
     ("MegaCrit.Sts2.Core.Map", "MapPoint", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Screens.Map", "NMapScreen", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Cards", "CardEnergyCost", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Merchant", "MerchantInventory", "entity"),
     ("MegaCrit.Sts2.Core.Models", "EventModel", "entity"),
@@ -130,7 +132,9 @@ BASE_MEMBER_SCOPE = {
     "RunState": {"Modifiers", "GameMode", "IsCustomGame", "Acts", "Map",
                  "_currentActIndex", "_currentRooms", "_players", "_visitedMapCoords"},
     "RunManager": {"NetService", "IsChangingRooms", "debugAfterCombatRewardsOverride"},
-    "MapPoint": {"coord"},
+    "UnlockState": {"NumberOfRuns"},
+    "MapPoint": {"coord", "PointType", "Children"},
+    "NMapScreen": {"_map", "_runState"},
     "MerchantInventory": {"_purchaseInFlight"},
     "EventModel": {"_canonicalInstance", "Owner", "_currentOptions", "_dynamicVars", "_isFinished"},
     "TabletOfTruth": {"_decipherCount"},
@@ -1887,6 +1891,11 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "`Player.PlayerOdds.PotionReward.CurrentValue` だけを専用 reader で公開する。"
                "専用 reader は map の本人の `player.potion_reward_base_odds` に `float` の実値を出す。"
                "[ポーション報酬基礎率の契約](raw-full.md#ポーション報酬基礎率schema-2180)を参照。\n")
+
+    out.append("単人 map のポーション報酬の投影条件は、幕の件数・添字、標準ソロの条件、初回 Ironclad の条件、"
+               "本人に対する `Hook.ShouldForcePotionReward` の戦闘部屋別の判定で組み立てる。"
+               "公開済みの座標・種別・辺・訪問列・基礎率と各判定を入力 ID に結び付ける。"
+               "[公開と描画の契約](raw-full.md#ポーション報酬の投影条件schema-2230)を参照。\n")
 
     def table(title, sel, cols, intro=""):
         rs = [r for r in rows if sel(r)]

@@ -22,6 +22,7 @@ namespace STS2_MCP
             CheckUnavailableMap();
             CheckGameExceptions();
             CheckDispatch();
+            CheckMapPotionLabels();
             Console.WriteLine($"Map drawing contract passed ({checks} checks)");
         }
 
@@ -205,15 +206,18 @@ namespace STS2_MCP
 
         private sealed class MapFixture
         {
-            public RunState Run { get; } = new();
-            public NMapScreen Screen { get; } = new();
+            public RunState Run { get; }
+            public NMapScreen Screen { get; }
             public TestContainer Scroll { get; }
             public NMapDrawings Drawings { get; }
             public NMapPoint Start { get; }
+            public NMapPoint Monster { get; }
             public NMapPoint Boss { get; }
 
             public MapFixture()
             {
+                (Run, _) = CreateMapPotionRun();
+                Screen = new NMapScreen(Run);
                 NMapScreen.Instance = Screen;
                 travelPending = false;
                 Scroll = new TestContainer { Parent = Screen };
@@ -224,19 +228,20 @@ namespace STS2_MCP
                 };
                 Screen.Drawings = Drawings;
                 var points = new TestContainer { Parent = Scroll, Transform = Translation(100, 30) };
-                Start = AddPoint(points, new(3, 0), new(20, 40));
-                AddPoint(points, new(0, 1), new(50, 60));
-                Boss = AddPoint(points, new(3, 16), new(100, 90), 0.75f);
+                Start = AddPoint(points, new(new(3, 0)) { PointType = MapPointType.Ancient }, new(20, 40));
+                Monster = AddPoint(points, new(new(0, 1)) { PointType = MapPointType.Monster }, new(50, 60));
+                Boss = AddPoint(points, new(new(3, 16)) { PointType = MapPointType.Boss }, new(100, 90), 0.75f);
+                Run.Map.StartingMapPoint = Start.Point;
+                Run.Map.Points.Add(Monster.Point.coord, Monster.Point);
+                Run.Map.BossMapPoint = Boss.Point;
                 Boss.Visible = false;
             }
 
             public Dictionary<string, object?> Draw(string json)
                 => ExecuteDrawMapRoute(Run, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!);
 
-            private NMapPoint AddPoint(TestCanvasItem parent, MapCoord coord, Vector2 position, float scale = 1)
+            private NMapPoint AddPoint(TestCanvasItem parent, MapPoint point, Vector2 position, float scale = 1)
             {
-                var point = new MapPoint(coord);
-                Run.Map.Points.Add(coord, point);
                 var pivot = new Vector2(5, 7);
                 // Control's local transform scales around PivotOffset rather than its top-left corner.
                 var node = new NMapPoint

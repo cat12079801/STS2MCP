@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../McpMod.MapPotionRewardContext.cs" Link="MapPotionRewardContext.cs" />
+    <Compile Include="../../McpMod.PotionRewardBaseOdds.cs" Link="PotionRewardBaseOdds.cs" />
+    <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
+  </ItemGroup>
+</Project>

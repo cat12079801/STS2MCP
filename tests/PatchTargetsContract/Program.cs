@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 // Calls the MOD's own install methods (the same code Initialize runs) against the real sts2.dll / 0Harmony.dll and
 // checks that every group bound and patched. Nothing is invoked in the game: patching only rewrites the methods.
@@ -67,6 +68,18 @@ Check(Harmony.GetPatchInfo(sphereClick)?.Postfixes.Any(p => p.PatchMethod.Name =
 var rewardOpened = AccessTools.DeclaredMethod(typeof(MegaCrit.Sts2.Core.Nodes.Screens.NRewardsScreen), "AfterOverlayOpened");
 Check(Harmony.GetPatchInfo(rewardOpened)?.Postfixes.Any(p => p.PatchMethod.Name == "RewardScreenOpened") == true,
     "sphere reward origin is captured when the real rewards overlay is pushed");
+foreach (var (target, prefix) in new[]
+{
+    (nameof(NMapScreen.Close), true), (nameof(NMapScreen.Open), false), (nameof(NMapScreen.SetMap), true),
+    (nameof(NMapScreen.TravelToMapCoord), true), (nameof(NMapScreen._Process), false)
+})
+{
+    var method = AccessTools.DeclaredMethod(typeof(NMapScreen), target);
+    var patches = method == null ? null : Harmony.GetPatchInfo(method);
+    Check((prefix ? patches?.Prefixes : patches?.Postfixes)?.Any(p => p.owner == "com.sts2mcp"
+        && p.PatchMethod.DeclaringType?.Name.StartsWith("MapPotionLabelsOn", StringComparison.Ordinal) == true) == true,
+        $"map potion labels are installed on NMapScreen.{target}");
+}
 Check(Field(mod, "_choiceSourceTrackingError") == null, $"choice source: {Field(mod, "_choiceSourceTrackingError")}");
 Check(Field(mod, "_hookListSnapshotError") == null, $"hook list snapshot: {Field(mod, "_hookListSnapshotError")}");
 var beforeHandDraw = AccessTools.DeclaredMethod(typeof(Hook), nameof(Hook.BeforeHandDraw),

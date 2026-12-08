@@ -303,7 +303,7 @@ public static partial class McpMod
     private static Dictionary<string, object?> BuildMultiplayerMapState(RunState runState)
     {
         // Start with the standard map state
-        var state = BuildMapState(runState);
+        var state = BuildMapState(runState, includePotionRewardContext: false);
 
         // Add per-player vote data
         try
