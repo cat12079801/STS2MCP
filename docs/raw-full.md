@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.16.0",      // Contract version (semver) — see below
+  "schema": "2.17.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.16.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.17.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.16.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.17.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -312,6 +312,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.14.0** — [らせんの渦巻きと水浸しの写字室](#通常イベントの付与先enchantment_targetsschema-2160)の初期選択肢に原語キーと、選択前の付与候補を加える（`cat12079801/sts2#1774`）。
 - **2.15.0** — [標準ソロのキャラクター選択画面](#標準ソロで選択済みのキャラクターschema-2150)に `selected_character_id` を加える（`cat12079801/sts2#1787`）。
 - **2.16.0** — [通常イベント9件](#通常イベントの付与先enchantment_targetsschema-2160)の初期行に原語キーを出し、付与候補に量と要求枚数を加える。[付与画面](#開いている付与画面schema-2160)に画面の付与 ID・量と候補のデッキ位置を加える（`cat12079801/sts2#1791`）。
+- **2.17.0** — 単人で指定順にマスの中心を結ぶ [`draw_map_route`](#draw_map_route) を加える（`cat12079801/sts2#1834`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -5644,6 +5645,29 @@ Travel to a map node.
 | 部屋が終わる前に開いたマップ（トップバー） | `Travel is not enabled on this map ...` | `IsTravelEnabled` が false（開発用の `IsDebugTravelEnabled` が立っていれば受け付ける） |
 
 移動が有効かは state の `map.travel_enabled`（`NMapScreen.IsTravelEnabled`）で分かる。markdown は false のときだけ `**Travel:** not enabled` の行を出す。
+
+### `draw_map_route`
+
+単人の `POST /api/v1/singleplayer` で、開いている幕の地図にゲーム標準の線を1本追記する（schema 2.17.0）。
+`points` は2点以上の配列。各点の `col` と `row` は JSON の整数（Int32 範囲）で、現在の `map.nodes` の座標を指定する。
+開始・通常・ボス・第2ボスのマスを指定できる。隣接、訪問、移動可否を問わず、繰り返しも含めて配列の順序で結ぶ。
+
+```json
+{"action":"draw_map_route","points":[{"col":3,"row":0},{"col":0,"row":1},{"col":1,"row":2}]}
+```
+
+`{"status":"ok","point_count":3}` の件数は入力点数。線にはキャラクターの標準色を使う。
+ボディのキーは `action`・`points` と共通の `wait`・`wait_timeout_ms`・`include_state` を受け付ける。
+色や消去モードなどの指定はエラーになる。
+
+閉じた地図、閉じる演出中、移動中や移動操作の処理待ち、手描きや消しゴムの操作中は、描き始める前に拒否する。
+トップバーから開いた閲覧用の地図でも利用できる。マスが見つからないなど点に固有のエラーには、0始まりの要素番号と読めた座標を返す。
+全点の検証を通ると線を追加する。マスの選択、ペンの切り替え、既存線の消去は発生しない。
+描画中にゲーム側で例外が起きた場合はエラーを返し、追加済みの頂点は残る。同じ幕での再表示はゲーム標準の線の扱いに従う。
+
+ゲーム側の出典（`sts2-ae309f85`）は `ActMap.GetPoint`、`NMapScreen.SetMap`・`GetLineEndpoint`・`Close`、
+`NMouseHeldMapDrawingInput._Ready`・`_Input`、`NMapDrawings.BeginLineLocal`・`UpdateCurrentLinePositionLocal`・
+`StopLineLocal`・`CreateLineForPlayer`。
 
 ### `select_card`
 
