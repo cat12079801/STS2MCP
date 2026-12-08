@@ -81,6 +81,13 @@ public static partial class McpMod
             return;
         }
 
+        row["upgrade_preview"] = ReadDeckDecisionDisplay(preview, PileType.Hand,
+            (key, error) => RecordInternalStateFailure(row, $"upgrade_preview.{key}", error, context), strict: false);
+    }
+
+    private static Dictionary<string, object?>? ReadDeckDecisionDisplay(CardModel card, PileType pile,
+        Action<string, Exception> fail, bool strict = true)
+    {
         var display = new Dictionary<string, object?>();
         bool complete = true;
         void Read(string key, Func<object?> read)
@@ -89,19 +96,19 @@ public static partial class McpMod
             catch (Exception ex)
             {
                 complete = false;
-                RecordInternalStateFailure(row, $"upgrade_preview.{key}", ex, context);
+                fail(key, ex);
             }
         }
 
-        Read("name", () => RequiredPreviewText(preview.Title));
-        Read("cost", () => RequiredPreviewText(GetCostDisplay(preview)));
-        Read("star_cost", () => GetStarCostDisplay(preview));
+        Read("name", () => RequiredPreviewText(card.Title));
+        Read("cost", () => RequiredPreviewText(GetCostDisplay(card)));
+        Read("star_cost", () => GetStarCostDisplay(card));
         // SafeGetCardDescription falls back to the base localization on failure.
         // The fallback cannot establish what the upgraded card actually displays.
         Read("description", () => RequiredPreviewText(
-            StripRichTextTags(preview.GetDescriptionForPile(PileType.Hand)).Replace("\n", " ")));
-        Read("keywords", () => BuildHoverTips(preview.HoverTips));
-        row["upgrade_preview"] = complete ? display : null;
+            StripRichTextTags(card.GetDescriptionForPile(pile)).Replace("\n", " ")));
+        Read("keywords", () => BuildHoverTips(card.HoverTips, strict));
+        return complete ? display : null;
     }
 
     private static string RequiredPreviewText(string? text) => !string.IsNullOrWhiteSpace(text)

@@ -12,6 +12,7 @@ namespace MegaCrit.Sts2.Core.Localization
 {
     public sealed record LocString(string Text, bool FailFormatting = false)
     {
+        public Dictionary<string, object> Variables { get; } = new();
         public string GetFormattedText() => FailFormatting ? throw new FormatException("本文の整形に失敗") : Text;
     }
 }
@@ -21,6 +22,7 @@ namespace MegaCrit.Sts2.Core.Models
     public sealed class CharacterModel
     {
         public LocString Title { get; } = new("キャラクター");
+        public CardPoolModel CardPool { get; set; } = new();
     }
 
     public class EventModel(ModelId id, LocString title)
@@ -54,7 +56,7 @@ namespace MegaCrit.Sts2.Core.Models
 
 namespace MegaCrit.Sts2.Core.Localization.DynamicVars
 {
-    public sealed record DynamicVar(int IntValue);
+    public sealed record DynamicVar(int IntValue) { public decimal BaseValue => IntValue; }
 
     public sealed class DynamicVarSet : Dictionary<string, DynamicVar>
     {
@@ -140,7 +142,12 @@ namespace MegaCrit.Sts2.Core.Runs
 
     public sealed class RunState
     {
-        public IReadOnlyList<Player> Players { get; } = [];
+        public IReadOnlyList<Player> Players { get; set; } = [];
+        public IReadOnlyList<AbstractModel> RunModels { get; } = [];
+        public IReadOnlyList<AbstractModel> BadgeModels { get; } = [];
+        public IReadOnlyList<AbstractModel> Modifiers { get; } = [];
+        public int CurrentActIndex { get; set; }
+        public int CardMultiplayerConstraint => 0;
         public MegaCrit.Sts2.Core.Rooms.EventRoom? CurrentRoom { get; set; }
         public GameMode GameMode { get; set; }
     }
@@ -166,14 +173,15 @@ namespace STS2_MCP
         private static T? FindFirst<T>(NEventRoom room) where T : class => null;
         private static List<T> FindAll<T>(NEventRoom room) => room.Buttons.OfType<T>().ToList();
         private static bool IsNodeVisible(NEventOptionButton button) => button.Visible;
-        private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<object> tips) => [];
+        private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<object> tips, bool strict = false) => [];
         private static List<Dictionary<string, object?>> BuildAllPlayersState(RunState runState) => [];
         private static Dictionary<string, object?> BuildCardInfo(CardModel card, PileType pile)
             => new()
             {
                 ["id"] = card.Id.Entry, ["name"] = card.Title, ["upgrade_level"] = card.UpgradeLevel,
                 ["max_upgrade_level"] = card.MaxUpgradeLevel, ["is_upgradable"] = card.IsUpgradable,
-                ["description"] = $"Base level {card.UpgradeLevel}", ["cost"] = "1", ["star_cost"] = null,
+                ["description"] = card.GetDescriptionForPile(pile), ["cost"] = "1", ["star_cost"] = card.StarCost,
+                ["is_upgraded"] = card.IsUpgraded,
                 ["keywords"] = new List<Dictionary<string, object?>>(), ["type"] = card.Type.ToString()
             };
         private static readonly System.Reflection.MethodInfo ShallowCloneMethod =

@@ -17,11 +17,16 @@ public static partial class McpMod
         IReadOnlyList<NEventOptionButton> buttons, EventRoom room, RunState run, Player? player,
         Dictionary<string, object?>? playerState)
     {
-        if (run.GameMode == GameMode.Blitz || RunManager.Instance.IsChangingRooms ||
-            !EventDeckOptions.TryGetValue(room.CanonicalEvent.GetType(), out var definitions))
+        if (run.GameMode == GameMode.Blitz || RunManager.Instance.IsChangingRooms)
             return;
 
+        var eventType = room.CanonicalEvent.GetType();
+        EventDeckOptions.TryGetValue(eventType, out var definitions);
+        bool hasRandomOptions = run.GameMode == GameMode.Standard && EventRandomOptions.ContainsKey(eventType);
+        if (definitions == null && !hasRandomOptions) return;
+
         var active = new List<(int Index, EventDeckOption Definition, EventModel? Event, string? Path, Exception? Error)>();
+        var random = new List<(int Index, EventRandomOption Definition, EventModel Event)>();
         for (int i = 0; i < buttons.Count; i++)
         {
             var button = buttons[i];
@@ -30,19 +35,24 @@ public static partial class McpMod
                 continue;
 
             string textKey = opt.TextKey;
-            if (textKey == null || !textKey.StartsWith($"{room.CanonicalEvent.Id.Entry}.pages.", StringComparison.Ordinal))
+            string prefix = $"{room.CanonicalEvent.Id.Entry}.pages.";
+            if (textKey == null || !textKey.StartsWith(prefix, StringComparison.Ordinal))
                 continue;
 
-            var definition = opt.IsLocked ? null : Array.Find(definitions, entry => entry.TextKey == textKey);
+            var definition = opt.IsLocked || definitions == null ? null : Array.Find(definitions, entry => entry.TextKey == textKey);
+            var randomDefinition = opt.IsLocked || !hasRandomOptions ? null : FindEventRandomOption(eventType, textKey[prefix.Length..]);
             string path = "event_room";
             try
             {
                 var localEvent = ReadCurrentEventOption(i, button, room, run, player, ref path, skipChosenPage: true);
                 if (localEvent == null)
                     continue;
-                options[i][EventOptionTextKey] = textKey;
+                if (definitions != null || !opt.IsLocked)
+                    options[i][EventOptionTextKey] = textKey;
                 if (definition != null)
                     active.Add((i, definition, localEvent, null, null));
+                if (randomDefinition != null)
+                    random.Add((i, randomDefinition, localEvent));
             }
             catch (Exception ex)
             {
@@ -56,13 +66,15 @@ public static partial class McpMod
         string deckPath = "player.deck";
         Exception? deckError = null;
         PublishedDeck? deck = null;
-        if (active.Any(entry => entry.Event != null))
+        bool manualDeck = active.Any(entry => entry.Event != null);
+        if (manualDeck || random.Any(entry => entry.Definition.UsesDeck))
         {
             try
             {
                 deck = ReadPublishedDeck(player, playerState, ref deckPath, verifyInstances: true);
-                AttachDeckCardFields(deck, includeTransformable: true,
-                    includePreviews: active.Any(entry => entry.Event != null && entry.Definition.Effect == "upgrade"));
+                if (manualDeck)
+                    AttachDeckCardFields(deck, includeTransformable: true,
+                        includePreviews: active.Any(entry => entry.Event != null && entry.Definition.Effect == "upgrade"));
             }
             catch (Exception ex)
             {
@@ -138,6 +150,9 @@ public static partial class McpMod
                 targets["result_card_id"] = definition.ResultCardId;
             options[index]["deck_effect_targets"] = targets;
         }
+
+        foreach (var (index, definition, localEvent) in random)
+            AttachEventRandomInputs(options[index], index, definition, localEvent, deck, deckPath, deckError, playerState, buttons[index].Option);
     }
 
     private static string EligibilityField(EventDeckOption option) => option.Effect switch

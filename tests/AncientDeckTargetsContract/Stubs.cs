@@ -5,7 +5,8 @@ using MegaCrit.Sts2.Core.Models;
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
     public enum CardType { Attack, Skill, Power, Curse, Quest, Status }
-    public enum CardRarity { Basic, Common }
+    public enum CardRarity { Basic, Common, Uncommon, Rare, Ancient }
+    public sealed record CardEnergyCost(int Canonical, bool CostsX);
     public enum CardTag { Strike, Defend }
     public enum PileType { Deck, Hand }
 }
@@ -17,20 +18,35 @@ namespace MegaCrit.Sts2.Core.Entities.Players
         public CharacterModel Character { get; } = new();
         public int Gold { get; set; } = 120;
         public int HitPoints { get; set; } = 45;
-        public MegaCrit.Sts2.Core.Runs.RunState? RunState { get; set; }
+        public MegaCrit.Sts2.Core.Runs.RunState RunState { get; set; } = null!;
+        public ulong NetId { get; init; } = 1;
+        public bool IsActiveForHooks => true;
+        public CreatureState Creature { get; } = new();
+        public UnlockState UnlockState { get; } = new();
+        public IReadOnlyList<RelicModel> Relics { get; set; } = [];
+        public IReadOnlyList<PotionModel> Potions { get; set; } = [];
+        public List<string> RelicBag { get; } = ["sentinel", "second"];
+        public List<string> RewardQueue { get; } = [];
     }
+    public sealed class CreatureState { public int MaxHp { get; set; } = 80; }
     public sealed record CardPile(IReadOnlyList<CardModel> Cards);
 }
 
 namespace MegaCrit.Sts2.Core.Models
 {
     public sealed record ModelId(string Entry);
-    public abstract class RelicModel
+    public abstract class AbstractModel
     {
+        public virtual bool TryModifyCardRewardOptions() => false;
+    }
+    public abstract class RelicModel : AbstractModel
+    {
+        public ModelId Id => new(GetType().Name);
+        public bool IsMelted { get; set; }
         public string Title => GetType().Name;
         public string DynamicDescription => "";
     }
-    public sealed class CardModel(string id, CardType type)
+    public sealed class CardModel(string id, CardType type) : AbstractModel
     {
         public ModelId Id { get; } = new(id);
         public CardType Type { get; } = type;
@@ -42,7 +58,18 @@ namespace MegaCrit.Sts2.Core.Models
         public int UpgradeLevel { get => _level; init => _level = value; }
         public int MaxUpgradeLevel { get; init; } = 1;
         public bool IsUpgradable => _level < MaxUpgradeLevel;
-        public CardRarity Rarity => IsBasic ? CardRarity.Basic : CardRarity.Common;
+        public bool IsUpgraded => _level > 0;
+        public int CurrentUpgradeLevel => _level;
+        public CardRarity BaseRarity { get; init; } = CardRarity.Common;
+        public bool AllowedInRun { get; init; } = true;
+        public bool IsAllowedInRun(MegaCrit.Sts2.Core.Runs.RunState run) => AllowedInRun;
+        public CardEnergyCost EnergyCost => new(CanonicalCost, CostsX);
+        public int CanonicalCost { get; init; } = 1;
+        public bool CanBeGeneratedByModifiers { get; init; } = true;
+        public CardModel[]? TransformationOptions { get; set; }
+        public bool FinalDisplayDiffers { get; init; }
+        private bool _finalized = true;
+        public CardRarity Rarity => IsBasic ? CardRarity.Basic : BaseRarity;
         public Player? Owner { get; set; }
         public CardPile? Pile { get; set; }
         public string Title => Id.Entry;
@@ -62,11 +89,19 @@ namespace MegaCrit.Sts2.Core.Models
         {
             if (!silent) throw new InvalidOperationException("preview must be silent");
             _level++;
+            _finalized = false;
+        }
+        public void FinalizeUpgradeInternal() => _finalized = true;
+        public void DowngradeInternal(int count)
+        {
+            _level -= count;
+            _finalized = true;
         }
         public IEnumerable<object> HoverTips => [];
         public string ReadCost() => FailUpgradedCost ? throw new InvalidOperationException("cannot read cost") : "1";
-        public string GetDescriptionForPile(PileType pile) => FailUpgradedDescription
-            ? throw new FormatException("Cannot format upgraded description") : $"Next level {_level}";
+        public string GetDescriptionForPile(PileType pile) => FailUpgradedDescription && !_finalized
+            ? throw new FormatException("Cannot format upgraded description")
+            : $"Next level {_level}" + (FinalDisplayDiffers ? (_finalized ? " (final)" : " (preview)") : "");
         public bool Eternal { get; init; }
         public bool Unplayable { get; init; }
         public bool GainsBlock { get; init; }
@@ -100,7 +135,7 @@ namespace MegaCrit.Sts2.Core.Models
         public bool IsTransformable => IsRemovable;
     }
 
-    public class EnchantmentModel(string id)
+    public class EnchantmentModel(string id) : AbstractModel
     {
         public ModelId Id { get; } = new(id);
         public int Calls { get; private set; }
@@ -121,6 +156,7 @@ namespace MegaCrit.Sts2.Core.Models
     public static class ModelDb
     {
         public static bool FailLookup { get; set; }
+        public static T CardPool<T>() where T : CardPoolModel, new() => new();
         public static T Enchantment<T>() where T : EnchantmentModel, new()
             => FailLookup ? throw new InvalidOperationException("Enchantment lookup failed.") : Canonical<T>.Model;
 

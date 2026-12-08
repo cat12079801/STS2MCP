@@ -97,6 +97,7 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Entities.Cards", "CardEnergyCost", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Merchant", "MerchantInventory", "entity"),
     ("MegaCrit.Sts2.Core.Models", "EventModel", "entity"),
+    ("MegaCrit.Sts2.Core.Models.Events", "TabletOfTruth", "entity"),
     ("MegaCrit.Sts2.Core.Events", "EventOption", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "EventRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Events", "NEventOptionButton", "entity"),
@@ -121,6 +122,7 @@ BASE_MEMBER_SCOPE = {
     "RunState": {"Modifiers", "GameMode"},
     "MerchantInventory": {"_purchaseInFlight"},
     "EventModel": {"_canonicalInstance", "Owner", "_currentOptions", "_dynamicVars", "_isFinished"},
+    "TabletOfTruth": {"_decipherCount"},
     "EventOption": {"TextKey", "IsLocked", "IsProceed", "WasChosen"},
     "EventRoom": {"CanonicalEvent"},
     "NEventOptionButton": {"Event", "Option"},
@@ -1852,6 +1854,12 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "対象局面のデッキには `CardModel.Tags/IsRemovable/IsTransformable` に由来する表示と、"
                "強化提示時の一段階先のプレビューを出す。"
                "[通常イベントのデッキ効果対象の契約](raw-full.md#通常イベントのデッキ効果対象schema-2190)を参照。\n")
+
+    out.append("通常イベントの無作為効果は、本人の現在の選択肢だけに `random_effect_inputs` を出す。"
+               "石板の回数は `TabletOfTruth._decipherCount` と選択肢キーを照合し、代価は初期化済みの "
+               "`EventModel._dynamicVars` から読む。対象個体、変化先と報酬の母集団を公開する。"
+               "ゲームの抽選、報酬袋、次ページの結果は読まない。"
+               "[無作為効果の入力契約](raw-full.md#通常イベントの無作為効果の入力schema-2200)を参照。\n")
 
     out.append("ポーション報酬の基礎率は、`Player.PlayerOdds` を hidden とし、"
                "`Player.PlayerOdds.PotionReward.CurrentValue` だけを専用 reader で公開する。"

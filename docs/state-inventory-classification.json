@@ -598,7 +598,7 @@
   "type_full": "MegaCrit.Sts2.Core.Events.EventOption",
   "cs_type": "string",
   "kind": "auto_property",
-  "note": "event.options[].text_key は付与を扱う通常イベント9件の初期行と、デッキ効果を扱う通常イベント15件の初期・後続行で、表示中のボタンと現在の EventModel._currentOptions を参照照合して公開する（sts2#1847）。"
+  "note": "event.options[].text_key は付与を扱う通常イベント9件の初期行と、デッキ効果を扱う通常イベント15件の初期・後続行、および無作為効果の対象イベントの行で、表示中のボタンと現在の EventModel._currentOptions を参照照合して公開する（sts2#1847、#1852）。"
  },
  "EventOption.WasChosen": {
   "class": "exposed",
@@ -1638,6 +1638,15 @@
  "ToyBox._isActivating": {
   "class": "cosmetic",
   "note": "DoActivateVisuals の発動演出の間だけ true で、DisplayAmount を満了の値で見せる表示用"
+ },
+ "TabletOfTruth._decipherCount": {
+  "class": "public",
+  "reader_key": "EventDecipherCountKey",
+  "json_key": "decipher_count",
+  "type_full": "MegaCrit.Sts2.Core.Models.Events.TabletOfTruth",
+  "cs_type": "int",
+  "kind": "field",
+  "note": "TabletOfTruth.Decipher が進める解読回数。現在のページに表れ、LoseMaxHpAndUpgrade が一枚と全札を分ける。本人の有効な解読行の event.options[].random_effect_inputs.decipher_count に選択肢キーを照合して出す"
  },
  "TreasureRoom._runState": {
   "class": "exposed",

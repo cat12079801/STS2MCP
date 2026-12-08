@@ -619,7 +619,8 @@ public static partial class McpMod
         object? countObj = player.GetValueOrDefault("deck_count") ?? deck.Count;
         sb.AppendLine($"### Deck ({countObj} cards)");
 
-        if (deck.Any(card => card.ContainsKey("tags")))
+        if (deck.Any(card => card.ContainsKey("tags") || card.ContainsKey("upgrade_after") ||
+            card.ContainsKey("downgrade_preview")))
         {
             foreach (var card in deck)
             {
@@ -628,8 +629,10 @@ public static partial class McpMod
                     .Where(card.ContainsKey).Select(key => $"{key}: {card[key] ?? "unknown"}"));
                 string starCost = card.GetValueOrDefault("star_cost") is string sc ? $" + {sc} star" : "";
                 sb.AppendLine($"- [{card["index"]}] **{card["name"]}** ({card["cost"]} energy{starCost}) [{card["type"]}] - {card["description"]}");
-                sb.AppendLine($"  - Tags: {(tags.Length == 0 ? "none" : tags)} | {eligibility}");
+                if (card.ContainsKey("tags"))
+                    sb.AppendLine($"  - Tags: {(tags.Length == 0 ? "none" : tags)} | {eligibility}");
                 AppendUpgradePreviewLine(sb, card);
+                FormatRandomDeckStagesMarkdown(sb, card);
                 if (card.GetValueOrDefault("unavailable_reasons") is Dictionary<string, string> reasons)
                     sb.AppendLine($"  - Unavailable: {string.Join(", ", reasons.Select(reason => $"{reason.Key}: {reason.Value}"))}");
             }
@@ -722,6 +725,7 @@ public static partial class McpMod
                 FormatAncientDeckTargetsMarkdown(sb, opt);
                 FormatEventEnchantmentOptionMarkdown(sb, opt);
                 FormatEventDeckOptionMarkdown(sb, opt);
+                FormatEventRandomOptionMarkdown(sb, opt);
             }
             sb.AppendLine();
         }

@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MegaCrit.Sts2.Core.Entities.Ascension;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Potions;
+using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Odds;
+using MegaCrit.Sts2.Core.Runs;
+
+namespace STS2_MCP;
+
+public static partial class McpMod
+{
+    private sealed record EventCardReward(CardCreationOptions Options, int Draw, int Choose,
+        string Destination, bool UpgradeAfterGeneration = false);
+
+    private static void AttachEventCardRewards(Dictionary<string, object?> inputs, int index,
+        EventRandomOption definition, EventModel localEvent, EventOption option, Dictionary<string, string> reasons)
+    {
+        var player = localEvent.Owner ?? throw new InvalidOperationException("Local event owner is unavailable.");
+        var rewards = ReadEventCardRewardRules(inputs, index, definition, localEvent, option, player);
+        var rows = new List<Dictionary<string, object?>>();
+        foreach (var reward in rewards)
+        {
+            var rules = reward.Options;
+            bool uniform = rules.RarityOdds == CardRarityOddsType.Uniform;
+            bool rollsUpgrade = !rules.Flags.HasFlag(CardCreationFlags.NoUpgradeRoll);
+            // CardFactory.CreateForReward uses Except(blacklist), even for the first draw.
+            // A reward population therefore has set semantics, unlike transformations.
+            var candidates = BuildEventCardCandidates(rules.GetPossibleCards(player).Distinct()
+                .Where(card => card.IsAllowedInRun(player.RunState))
+                .Where(card => !uniform || card.Rarity is not (CardRarity.Basic or CardRarity.Ancient)), player,
+                includeUpgrade: rollsUpgrade || reward.UpgradeAfterGeneration);
+            var row = new Dictionary<string, object?>
+            {
+                ["draw_count"] = reward.Draw,
+                ["choose_count"] = reward.Choose,
+                ["destination"] = reward.Destination,
+                ["flags"] = rules.Flags.ToString(),
+                ["rarity_odds"] = uniform ? "uniform" : "regular_encounter_base",
+                ["candidates"] = candidates
+            };
+            if (!uniform)
+            {
+                float rare = CardRarityOdds.RegularRareOdds;
+                row["rarity_thresholds"] = new Dictionary<string, float>
+                {
+                    ["rare_below"] = rare,
+                    ["uncommon_below"] = rare + CardRarityOdds.regularUncommonOdds
+                };
+            }
+            if (rollsUpgrade)
+            {
+                row["upgrade_thresholds"] = new Dictionary<string, decimal>
+                {
+                    ["rare_at_most"] = 0m,
+                    ["nonrare_at_most"] = player.RunState.CurrentActIndex *
+                        AscensionHelper.GetValueIfAscension(AscensionLevel.Scarcity, 0.125m, 0.25m)
+                };
+            }
+            if (reward.UpgradeAfterGeneration) row["upgrade_after_generation"] = true;
+            if (candidates.Count < reward.Draw)
+                reasons[$"card_rewards[{rows.Count}].candidates"] = "The base pool cannot fill the reward.";
+            rows.Add(row);
+        }
+        inputs["card_rewards"] = rows;
+
+        var hooks = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "TryModifyCardRewardOptions", "TryModifyCardRewardOptionsLate",
+            "TryModifyCardBeingAddedToDeck", "TryModifyCardBeingAddedToDeckLate"
+        };
+        if (rewards.Any(reward => !reward.Options.Flags.HasFlag(CardCreationFlags.NoCardPoolModifications)))
+            hooks.UnionWith(new[] { "ModifyCardRewardCreationOptions", "ModifyCardRewardCreationOptionsLate" });
+        if (rewards.Any(reward => !reward.Options.Flags.HasFlag(CardCreationFlags.NoUpgradeRoll)))
+            hooks.Add("ModifyCardRewardUpgradeOdds");
+        if (rewards.Any(reward => reward.Destination == "reward"))
+            hooks.UnionWith(new[] { "TryModifyCardRewardAlternatives", "TryModifyRewards", "TryModifyRewardsLate" });
+        if (definition.Source == "TheFutureOfPotions.Trade")
+            hooks.Add("AfterPotionDiscarded");
+        try
+        {
+            if (HasEventCardHooks(player, hooks))
+                reasons["card_rewards.hooks"] = "An active model or external subscriber can change generation, reward options or deck addition.";
+        }
+        catch (Exception)
+        {
+            reasons["card_rewards.hooks"] = "The active card reward hooks could not be verified.";
+        }
+        if (inputs.GetValueOrDefault("reward_batches") is int batches && batches > 1)
+            reasons["card_rewards.later_batches"] = "Later batches follow a reward choice that can change the run.";
+    }
+
+    // Inspect stock listener types only. RunState.IterateHookListeners also invokes
+    // ModHelper's subscriber delegates, which must not run during observation.
+    private static bool HasEventCardHooks(Player owner, HashSet<string> hooks)
+    {
+        if (CountModHookSubscribers("_runHookSubscribers") > 0) return true;
+        var run = (RunState)owner.RunState;
+        IEnumerable<AbstractModel> models = run.Modifiers.Cast<AbstractModel>().Concat(run.RunModels).Concat(run.BadgeModels);
+        foreach (var player in run.Players.Where(player => player.IsActiveForHooks))
+        {
+            var deck = player.Deck?.Cards ?? throw new InvalidOperationException("Hook owner deck is unavailable.");
+            models = models.Concat(deck).Concat(deck.Select(card => card.Enchantment).OfType<AbstractModel>())
+                .Concat(player.Relics.Where(relic => !relic.IsMelted)).Concat(player.Potions);
+        }
+        return models.Any(model => model.GetType().GetMethods().Any(method => hooks.Contains(method.Name) &&
+            method.DeclaringType != typeof(AbstractModel) && method.GetBaseDefinition().DeclaringType == typeof(AbstractModel)));
+    }
+
+    private static EventCardReward[] ReadEventCardRewardRules(Dictionary<string, object?> inputs, int index,
+        EventRandomOption definition, EventModel localEvent, EventOption option, Player player)
+    {
+        CardPoolModel[] character = [player.Character.CardPool];
+        const CardCreationFlags fixedPool = CardCreationFlags.NoRarityModification | CardCreationFlags.NoCardPoolModifications;
+        const CardCreationFlags cardReward = CardCreationFlags.IsCardReward;
+        return definition.Source switch
+        {
+            "InfestedAutomaton.Study" =>
+                [new(CardCreationOptions.ForNonCombatWithDefaultOdds(character, card => card.Type == CardType.Power), 1, 1, "deck")],
+            "InfestedAutomaton.TouchCore" =>
+                [new(CardCreationOptions.ForNonCombatWithDefaultOdds(character, HasZeroCanonicalCost)
+                    .WithFlags(CardCreationFlags.NoCardPoolModifications), 1, 1, "deck")],
+            "WaterfallOfObviousSecrets.Negotiate" =>
+                [new(CardCreationOptions.ForNonCombatWithUniformOdds(character, card => card.Rarity == CardRarity.Rare), 1, 1, "deck")],
+            "BrainLeech.ShareKnowledge" =>
+                [new(CardCreationOptions.ForNonCombatWithDefaultOdds(character),
+                    ReadEventRewardCount(localEvent, "FromCardChoiceCount"), 1, "grid")],
+            "BrainLeech.Rip" => ReadBrainLeechRip(inputs, localEvent),
+            "RoomFullOfCheese.Gorge" =>
+                [new(CardCreationOptions.ForNonCombatWithUniformOdds(character, card => card.Rarity == CardRarity.Common)
+                    .WithFlags(CardCreationFlags.NoRarityModification), 8, 2, "grid")],
+            "EndlessConveyor.FriedEel" =>
+                [new(CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()]), 1, 1, "deck")],
+            "ColorfulPhilosophers.OfferRewards" => ReadPhilosopherRewards(definition.Key, localEvent),
+            "TheFutureOfPotions.Trade" => ReadPotionTrade(inputs, index, option, player),
+            _ => throw new InvalidOperationException("Card reward rule is unavailable.")
+        };
+
+        EventCardReward[] ReadBrainLeechRip(Dictionary<string, object?> state, EventModel model)
+        {
+            state["reward_batches"] = ReadEventRewardCount(model, "RewardCount");
+            return [new(CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])
+                .WithFlags(fixedPool | cardReward), 3, 1, "reward")];
+        }
+
+        EventCardReward[] ReadPhilosopherRewards(string key, EventModel model)
+        {
+            var pool = player.UnlockState.CharacterCardPools.Single(candidate =>
+                candidate != player.Character.CardPool && key == "INITIAL.options." + candidate.EnergyColorName.ToUpperInvariant());
+            int count = ReadEventRewardCount(model, "Cards");
+            return new[] { CardRarity.Common, CardRarity.Uncommon, CardRarity.Rare }.Select(rarity =>
+                new EventCardReward(new CardCreationOptions([pool], CardCreationSource.Other, CardRarityOddsType.Uniform,
+                    card => card.Rarity == rarity).WithFlags(fixedPool | cardReward), count, 1, "reward")).ToArray();
+        }
+
+        EventCardReward[] ReadPotionTrade(Dictionary<string, object?> state, int optionIndex, EventOption shown, Player owner)
+        {
+            var potion = owner.Potions.Take(3).ElementAt(optionIndex);
+            if (!Equals(shown.Description.Variables.GetValueOrDefault("Potion"), potion.Title.GetFormattedText()))
+                throw new InvalidOperationException("Shown potion does not match the local potion slot.");
+            var type = new[] { CardType.Attack, CardType.Skill, CardType.Power }.Single(candidate =>
+                Equals(shown.Description.Variables.GetValueOrDefault("Type"), candidate.ToLocString().GetFormattedText()));
+            var rarity = potion.Rarity switch
+            {
+                PotionRarity.Rare or PotionRarity.Event => CardRarity.Rare,
+                PotionRarity.Uncommon => CardRarity.Uncommon,
+                PotionRarity.Common or PotionRarity.Token => CardRarity.Common,
+                _ => throw new InvalidOperationException("The potion rarity is unavailable for trade.")
+            };
+            if (!Equals(shown.Description.Variables.GetValueOrDefault("Rarity"), rarity.ToLocString().GetFormattedText()))
+                throw new InvalidOperationException("Shown card rarity does not match the potion trade.");
+            state["trade_potion_id"] = potion.Id.Entry;
+            state["trade_card_type"] = type.ToString();
+            state["trade_card_rarity"] = rarity.ToString();
+            return [new(CardCreationOptions.ForNonCombatWithUniformOdds(character, card =>
+                card.Rarity == rarity && card.Type == type).WithFlags(fixedPool | cardReward), 3, 1, "reward", true)];
+        }
+    }
+
+    private static int ReadEventRewardCount(EventModel model, string key)
+    {
+        int count = ReadInitializedEventVars(model)[key].IntValue;
+        return count > 0 ? count : throw new InvalidOperationException($"{key} is not positive.");
+    }
+
+    // CardModel.EnergyCost is lazy. Apply TouchCore's predicate on a detached copy.
+    private static bool HasZeroCanonicalCost(CardModel canonical)
+    {
+        var card = (CardModel)ShallowCloneMethod.Invoke(canonical, null)!;
+        return card.EnergyCost is { Canonical: 0, CostsX: false };
+    }
+}

@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.19.0",      // Contract version (semver) — see below
+  "schema": "2.20.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.19.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.20.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.19.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.20.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -315,6 +315,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.17.0** — 単人で指定順にマスの中心を結ぶ [`draw_map_route`](#draw_map_route) を加える（`cat12079801/sts2#1834`）。
 - **2.18.0** — `map` の本人の `player` に[ポーション報酬基礎率](#ポーション報酬基礎率schema-2180)を加える（`cat12079801/sts2#1835`）。
 - **2.19.0** — 通常イベントの[デッキ効果対象](#通常イベントのデッキ効果対象schema-2190)、選択前のデッキ表示、イベント・鍛冶の一覧のデッキ位置を加える（`cat12079801/sts2#1847`）。
+- **2.20.0** — 通常イベントの[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)と、確定時の札表示を加える（`cat12079801/sts2#1852`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4081,6 +4082,66 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
 行の `unavailable_reasons`（例 `upgrade_preview.description`）、応答の `warnings` を返す。本文は整形に成功した表示を要する。
 候補集合の `known` は、プレビューの取得結果とは独立する。
 Markdown は選択肢のキー・要求数と候補位置または取得失敗、該当するデッキの個体ごとの表示を出す。
+
+#### 通常イベントの無作為効果の入力（schema 2.20.0）
+
+標準モードの対象行に `event.options[].random_effect_inputs` を返す。現在の部屋、本人の可変イベント、表示中の有効なボタンと
+`EventModel._currentOptions` の同じ行を照合する。対象行は完全な `EventOption.TextKey` で特定する。
+既選択ページ、非表示、ロック、続行、移動中、Blitz、本人や部屋・ボタンの照合ができない場合は欄を省略する。
+個体の位置は同じ応答の `player.deck[].index`。デッキの長さ・ID・所有者・パイル・個体の一意性も照合する。
+
+```json
+{
+  "text_key": "ENDLESS_CONVEYOR.pages.INITIAL.options.OBSERVE_CHEF",
+  "random_effect_inputs": {
+    "known": true,
+    "source": "EndlessConveyor.ObserveChef",
+    "upgrade_count": 1,
+    "upgrade_deck_indices": [0, 2],
+    "unavailable_reasons": {}
+  }
+}
+```
+
+`known` は対象行で返す規則の入力を取得できたかを表す。`source` はゲーム側の出典を記した文字列。
+取得に失敗した欄は省略または `null` とし、`known: false` と `unavailable_reasons`（欄のパスから理由への辞書）を返す。
+`known: false` の応答に残った候補は参考値。対象0件は全件を照合できた場合の `known: true` と空配列で表す。
+消費する乱数・報酬袋の順序・抽選後の ID は公開しない。Markdown は行ごとの取得状況、位置、代価、候補件数と失敗箇所、デッキ行の各段階を表示する。
+
+| 対象・出典（v0.114.0、sts2-ae309f85） | 入力 |
+|---|---|
+| `EndlessConveyor.ObserveChef/SpicySnappy` | `upgrade_deck_indices` は `CardModel.IsUpgradable` の個体。`upgrade_count: 1`。同じ ID の別個体にも別の位置がある |
+| `TabletOfTruth.Decipher/LoseMaxHpAndUpgrade/GetDecipherCost` | `decipher_count` は操作前の 0〜4。初期化済み `DynamicVars["DecipherMaxHpLoss"].BaseValue` を `max_hp_loss` に出す。最後は `upgrade_count: "all"`、それ以前は `1`。致死分岐の `upgrade_deck_indices` は空 |
+| `Reflections.TouchAMirror`、`WelcomeToWongos.Leave` | `downgrade_deck_indices` は `IsUpgraded` の個体。鏡は `downgrade_count: 2` と `upgrade_count: 4`、ウォンゴズは `downgrade_count: 1`。鏡の `upgrade_deck_indices` は降格前の集合。降格した個体の後段の適格性はその個体のプレビューから読む |
+| `AromaOfChaos.LetGo`、`MorphicGrove.Group`、`Symbiote.KillWithFire`、`WhisperingHollow.Hug`、`EndlessConveyor.JellyLiver` | `transformations[]` は `deck_effect_targets.rows` の各 `deck_index/card_id` に、`CardFactory.GetDefaultTransformationOptions(original, false)` の `candidates` を結ぶ。候補は ID 順で `id/multiplicity` と札表示。元0枚は空。個々の元に対して本体の列挙が例外を返す場合はその `candidates: null` と理由。`Trial.NondescriptInnocent` は呪い追加後に元を選ぶため、選択前の候補表は得られない |
+| `PotionCourier.Ransack`、`Wellspring.Bottle`、`WuppyInTrouble.Ignore`、`TheLegendsWereTrue.SlowlyFindAnExit`、`EndlessConveyor.SuspiciousCondiment` | 本人の `player.potion_generation_pool` から `potion_candidates[]`（`id/rarity/multiplicity`）を作る。 `potion_draw_rule: "uniform"`、`potion_draw_count: 1`。運び屋だけ `Uncommon` |
+| `WhisperingHollow.Gold`、`WarHistorianRepy.UnlockChest` | `potion_draw_rule: "independent_reward_rarity_rolls"`、`potion_draw_count: 2`。各 `PotionReward.Populate` は `PotionFactory.CreateRandomPotions` のレア度分岐の後に同レア度から1本。 `potion_rarity_thresholds` は `rare_at_most: 0.1` と `uncommon_at_most: 0.35`（Rare を先に照合し、残りは Common）。歴史家の宝箱のレリックには別途欠測理由を返す |
+| `MuseumOfTorture.TakeRelic`、`TrashHeap.Grab/DiveIn`、`DollRoom.ChooseRandom/TakeSomeTime/Examine` | `card_candidates` または `relic_candidates`。博物館は解放済み `CurseCardPool` にマルチ制約と `CanBeGeneratedByModifiers` を適用する。ガラクタは `TrashHeap.Cards/Relics` の固定集合。人形は `DollRoom._dolls` の固定集合で、`draw_count` は順に 1・2・3、後者2行は `choose_from_draw: true` |
+| `InfestedAutomaton.Study/TouchCore`、`WaterfallOfObviousSecrets.Negotiate`、`BrainLeech.ShareKnowledge/Rip`、`RoomFullOfCheese.Gorge`、`ColorfulPhilosophers.OfferRewards`、`TheFutureOfPotions.Trade`、`EndlessConveyor.FriedEel` | `card_rewards[]` に各生成の入力を返す。下記の規則を適用する |
+
+強化対象の行は既存の `upgrade_preview`（`name/description/cost/star_cost/keywords`）と、
+`CardCmd.Upgrade` が行う `CardModel.FinalizeUpgradeInternal` 後のデッキ表示 `upgrade_after` を持つ。
+後者に `upgrade_level/max_upgrade_level/is_upgradable` も含める。星コストなしは `star_cost: null`。
+降格対象の `downgrade_preview` は隔離コピーで `CardModel.DowngradeInternal(1)` を適用した同じ形の表示。
+鏡で降格後に強化可能なら `downgrade_preview.reupgrade_after` にそのコピーを1段強化・確定した表示を返す。
+同じ行のプレビューと確定表示は別々に参照できる。手動対象は従来の `deck_effect_targets`・`enchantment_targets` を使う。
+
+`card_rewards[]` は `CardCreationOptions.GetPossibleCards` と `CardFactory.CreateForReward/FilterForRun` の
+基礎母集団、`draw_count/choose_count/destination/flags/rarity_odds` を持つ。 `destination` は `deck`（直接追加）、
+`grid`（一覧で選択）、`reward`（報酬画面）。札候補には `id/type/rarity/multiplicity` と段階付きの札表示がある。
+同一生成の既出 canonical を除き、`uniform` は `Basic/Ancient` を除く。 `regular_encounter_base` は
+`CardFactory.RollForRarity` が `CardRarityOdds.RollWithBaseOdds` を使う設定で、Rare と Uncommon の比較境界を
+`rarity_thresholds` に出す。ここで扱う行は `PlayerOdds.CardRarity.CurrentValue` を用いる `Roll` の分岐に入らない。
+強化抽選が有効な行は `upgrade_thresholds` と、適格な候補の `upgrade_after` を出す。
+ポーション交換では現在の行に表示された札種とレア度を使い、`trade_potion_id/trade_card_type/trade_card_rarity` と
+生成後の `upgrade_after_generation: true` を返す。 `BrainLeech.Rip` の `reward_batches` は報酬画面の回数。
+
+候補の札形はフック適用前。 `CardFactory.CreateForReward` の生成前後のフック、`RewardsSet.GenerateWithoutOffering`、
+`CardPileCmd.Add` の追加フックに関わる本体リスナーや外部のランフック購読がある場合は `card_rewards.hooks` に欠測理由を出す。
+活性化条件の試行は行わない。先行する報酬選択の後で内容が決まる場合は `card_rewards.later_batches`。
+固定品・変化先は取得前の母集団を示す。 `RelicFactory.PullNextRelicFromFront` を使う行はレリック候補を未取得とする。
+戦闘の結果に依存する `BattlewornDummy.Resume` と `PunchOff.Fight` も、選択前から結果を確定できない理由を返す。
+次の皿のような即時効果の後に続く新しいページは、そのページの現在の選択肢から読む。
 
 ### `rest_site` — Rest Site
 

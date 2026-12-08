@@ -428,7 +428,7 @@ public static partial class McpMod
         return null;
     }
 
-    private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<IHoverTip> tips)
+    private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<IHoverTip> tips, bool strict = false)
     {
         var result = new List<Dictionary<string, object?>>();
         try
@@ -448,8 +448,10 @@ public static partial class McpMod
                     }
                     else if (tip is CardHoverTip cardTip)
                     {
-                        title = SafeGetText(() => cardTip.Card.Title);
-                        description = SafeGetCardDescription(cardTip.Card);
+                        title = strict ? cardTip.Card.Title : SafeGetText(() => cardTip.Card.Title);
+                        description = strict
+                            ? StripRichTextTags(cardTip.Card.GetDescriptionForPile(PileType.Hand)).Replace("\n", " ")
+                            : SafeGetCardDescription(cardTip.Card);
                     }
 
                     // Some keywords ship with no description text at all (Sly is one),
@@ -478,10 +480,10 @@ public static partial class McpMod
 
                     result.Add(entry);
                 }
-                catch (Exception ex) { Warn("keywords.tip", ex); }
+                catch (Exception ex) when (!strict) { Warn("keywords.tip", ex); }
             }
         }
-        catch (Exception ex) { Warn("keywords", ex); }
+        catch (Exception ex) when (!strict) { Warn("keywords", ex); }
         return result;
     }
 

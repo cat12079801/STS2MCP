@@ -1,0 +1,254 @@
+using System.Text;
+using System.Text.Json;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+
+namespace STS2_MCP;
+
+public static partial class McpMod
+{
+    private sealed class ChangingCardReward : RelicModel
+    {
+        public override bool TryModifyCardRewardOptions() => throw new InvalidOperationException("Do not invoke the hook.");
+    }
+
+    private static void CheckEventRandomInputs()
+    {
+        var run = new RunState();
+        var alternate = new CardModel("OTHER", CardType.Skill);
+        var destination = new CardModel("TARGET", CardType.Attack);
+        var single = new CardModel("STRIKE", CardType.Attack) { TransformationOptions = [destination, destination, alternate] };
+        var enchantment = new EnchantmentModel("APPLIED");
+        var multi = new CardModel("STRIKE", CardType.Attack)
+        {
+            UpgradeLevel = 2, MaxUpgradeLevel = 3, FinalDisplayDiffers = true,
+            TransformationOptions = [alternate], StarCost = "X", Attached = enchantment
+        };
+        var cap = new CardModel("ASCENDERS_BANE", CardType.Curse) { MaxUpgradeLevel = 0, Eternal = true };
+        var player = new Player(new CardPile([single, multi, cap])) { RunState = run };
+        run.Players = [player];
+        foreach (var card in player.Deck!.Cards)
+        {
+            card.Owner = player;
+            card.Pile = player.Deck;
+        }
+        var ui = new NEventRoom();
+        NEventRoom.Instance = ui;
+        EventModel local = new EndlessConveyor();
+        EventRoom room = new(local, local);
+
+        void Show(EventModel canonical, EventModel mutable, params string[] keys)
+        {
+            local = mutable;
+            local.Owner = player;
+            room = new(canonical, mutable);
+            run.CurrentRoom = room;
+            local.CurrentOptions = keys.Select(key => new EventOption(new("option"), new("description"))
+            {
+                TextKey = canonical.Id.Entry + ".pages." + key
+            }).ToArray();
+            ui.Buttons = local.CurrentOptions.Select(option => new NEventOptionButton(option) { Event = local }).ToArray();
+        }
+
+        (JsonElement Options, JsonElement Deck, string Markdown) Read(Player? reading = null,
+            Action<Dictionary<string, object?>>? alter = null, bool multiplayer = false)
+        {
+            reading ??= player;
+            BeginStateWarnings();
+            var playerState = new Dictionary<string, object?>();
+            AddDeckState(playerState, reading, false);
+            alter?.Invoke(playerState);
+            var state = multiplayer ? BuildMultiplayerEventState(room, run, reading, playerState)
+                : BuildEventState(room, run, reading, playerState);
+            EndStateWarnings(state);
+            var markdown = new StringBuilder();
+            FormatEventMarkdown(markdown, state);
+            if (alter == null) FormatMasterDeckMarkdown(markdown, playerState);
+            var options = JsonSerializer.SerializeToElement(state, WireOptions).GetProperty("options");
+            var deck = JsonSerializer.SerializeToElement(playerState, WireOptions).GetProperty("deck");
+            return (options, deck, markdown.ToString());
+        }
+
+        static JsonElement Inputs(JsonElement options, int i = 0) => options[i].GetProperty("random_effect_inputs");
+        static int[] Indices(JsonElement input, string key) => input.GetProperty(key).EnumerateArray().Select(value => value.GetInt32()).ToArray();
+        static bool Missing(JsonElement options, int i = 0) => !options[i].TryGetProperty("random_effect_inputs", out _);
+        static bool Known(JsonElement input) => input.GetProperty("known").GetBoolean();
+        static bool Reason(JsonElement input, string field) => input.GetProperty("unavailable_reasons").TryGetProperty(field, out _);
+
+        var conveyor = new EndlessConveyor();
+        Show(conveyor, new EndlessConveyor { CanonicalInstance = conveyor }, "ALL.options.JELLY_LIVER", "INITIAL.options.OBSERVE_CHEF");
+        var before = Read();
+        var chef = Inputs(before.Options, 1);
+        Check(Known(chef) && Indices(chef, "upgrade_deck_indices").SequenceEqual(new[] { 0, 1 })
+            && chef.GetProperty("upgrade_count").GetInt32() == 1
+            && !before.Options[1].TryGetProperty("deck_effect_targets", out _)
+            && !chef.TryGetProperty("min_select", out _), "chef uses positions, with no manual selector");
+        Check(before.Deck[1].GetProperty("upgrade_preview").GetProperty("description").GetString() == "Next level 3 (preview)"
+            && before.Deck[1].GetProperty("upgrade_after").GetProperty("description").GetString() == "Next level 3 (final)"
+            && before.Deck[1].GetProperty("upgrade_after").GetProperty("star_cost").GetString() == "X"
+            && !before.Deck[2].TryGetProperty("upgrade_preview", out _) && before.Markdown.Contains("Finalized upgrade (level 3)"),
+            "legacy preview and stable finalized display remain separate");
+        var actual = multi.ToMutable();
+        actual.UpgradeInternal(true);
+        actual.FinalizeUpgradeInternal();
+        var published = BuildCardInfo(actual, PileType.Deck);
+        foreach (string key in new[] { "name", "cost", "star_cost", "description", "keywords", "upgrade_level", "max_upgrade_level", "is_upgradable" })
+            Check(before.Deck[1].GetProperty("upgrade_after").GetProperty(key).GetRawText() ==
+                JsonSerializer.Serialize(published[key], WireOptions), $"finalized display matches next deck read at {key}");
+
+        var origins = Inputs(before.Options).GetProperty("transformations");
+        Check(before.Options[0].GetProperty("deck_effect_targets").GetProperty("known").GetBoolean()
+            && origins.GetArrayLength() == 2
+            && origins[0].GetProperty("deck_index").GetInt32() == 0
+            && origins[1].GetProperty("deck_index").GetInt32() == 1
+            && origins[0].GetProperty("card_id").GetString() == origins[1].GetProperty("card_id").GetString()
+            && origins[0].GetProperty("candidates")[1].GetProperty("id").GetString() == "TARGET"
+            && origins[0].GetProperty("candidates")[1].GetProperty("multiplicity").GetInt32() == 2
+            && origins[1].GetProperty("candidates").GetArrayLength() == 1, "per-instance transform stays alongside manual targets");
+        var repeat = Read(multiplayer: true);
+        Check(before.Options.GetRawText() == repeat.Options.GetRawText() && before.Deck.GetRawText() == repeat.Deck.GetRawText()
+            && multi.UpgradeLevel == 2 && ReferenceEquals(multi.Attached, enchantment) &&
+            local.Rng.Next() == new Random(EventModel.RngSeed).Next() && player.Gold == 120 && player.HitPoints == 45 &&
+            player.RelicBag.SequenceEqual(new[] { "sentinel", "second" }) && player.RewardQueue.Count == 0 &&
+            local.CurrentOptions.All(option => !option.WasChosen), "rereads preserve the deck, event RNG, bag, queue and resources");
+        var wrong = new Player(new CardPile([])) { RunState = run };
+        Check(Missing(Read(wrong).Options, 1), "omit a different owner's inputs");
+        ui.Buttons[1].Visible = false;
+        Check(Missing(Read().Options, 1), "omit hidden button");
+        ui.Buttons[1].Visible = true;
+        local.CurrentOptions[0].WasChosen = true;
+        Check(Missing(Read().Options, 1), "omit while another option is chosen");
+        local.CurrentOptions[0].WasChosen = false;
+        var oldButton = ui.Buttons[1];
+        ui.Buttons[1] = new(oldButton.Option with { }) { Event = local };
+        Check(Missing(Read().Options, 1), "omit a stale option instance");
+        ui.Buttons[1] = oldButton;
+        run.GameMode = GameMode.Blitz;
+        Check(Missing(Read().Options, 1), "omit Blitz");
+        run.GameMode = GameMode.Standard;
+        var mismatch = Inputs(Read(alter: state => state["deck_count"] = 5).Options, 1);
+        Check(!Known(mismatch) && Reason(mismatch, "player.deck_count") && !mismatch.TryGetProperty("upgrade_deck_indices", out _),
+            "deck count failure is distinct from empty");
+        multi.FailClone = true;
+        var failed = Inputs(Read().Options, 1);
+        Check(!Known(failed) && failed.GetProperty("upgrade_deck_indices").ValueKind == JsonValueKind.Null,
+            "clone failure does not return a partial population");
+        multi.FailClone = false;
+
+        Show(conveyor, new EndlessConveyor { CanonicalInstance = conveyor }, "AFTER.options.OBSERVE_CHEF");
+        Check(Missing(Read().Options), "ignore an unregistered page even when the option suffix matches");
+        Show(conveyor, new EndlessConveyor { CanonicalInstance = conveyor }, "ALL.options.SPICY_SNAPPY");
+        Check(Known(Inputs(Read().Options)), "spicy dish uses the same upgrade population");
+
+        var mirror = new Reflections();
+        Show(mirror, new Reflections { CanonicalInstance = mirror }, "INITIAL.options.TOUCH_A_MIRROR");
+        var reflection = Read();
+        var down = reflection.Deck[1].GetProperty("downgrade_preview");
+        Check(Indices(Inputs(reflection.Options), "downgrade_deck_indices").SequenceEqual(new[] { 1 })
+            && down.GetProperty("upgrade_level").GetInt32() == 1
+            && down.GetProperty("is_upgradable").GetBoolean()
+            && down.GetProperty("reupgrade_after").GetProperty("upgrade_level").GetInt32() == 2
+            && down.GetProperty("reupgrade_after").GetProperty("description").GetString() == "Next level 2 (final)",
+            "mirror downgrades one level and re-upgrades from that copy");
+        var wongos = new WelcomeToWongos();
+        Show(wongos, new WelcomeToWongos { CanonicalInstance = wongos }, "INITIAL.options.LEAVE", "INITIAL.options.BARGAIN_BIN");
+        var leaving = Read();
+        Check(!leaving.Deck[1].GetProperty("downgrade_preview").TryGetProperty("reupgrade_after", out _)
+            && !Known(Inputs(leaving.Options, 1)) && Reason(Inputs(leaving.Options, 1), "effect"),
+            "Wongos does one downgrade, with a separate hidden bag diagnosis");
+
+        var tablet = new TabletOfTruth();
+        for (int i = 0; i < 5; i++)
+        {
+            int cost = new[] { 3, 6, 12, 24, 79 }[i];
+            Show(tablet, new TabletOfTruth(i) { CanonicalInstance = tablet },
+                i == 0 ? "INITIAL.options.DECIPHER_1" : $"DECIPHER_{i}.options.DECIPHER");
+            local.SetDynamicVars(new() { ["DecipherMaxHpLoss"] = new(cost) });
+            var decipher = Inputs(Read().Options);
+            Check(Known(decipher) && decipher.GetProperty("decipher_count").GetInt32() == i &&
+                decipher.GetProperty("max_hp_loss").GetDecimal() == cost &&
+                decipher.GetProperty("upgrade_count").ToString() == (i == 4 ? "all" : "1"), $"tablet count {i} and displayed cost");
+        }
+        local.SetDynamicVars(new() { ["DecipherMaxHpLoss"] = new(80) });
+        Check(Indices(Inputs(Read().Options), "upgrade_deck_indices").Length == 0, "lethal tablet branch has no upgrades");
+        Show(tablet, new TabletOfTruth { CanonicalInstance = tablet }, "DECIPHER_2.options.DECIPHER");
+        Check(Reason(Inputs(Read().Options), "decipher_count") && !local.HasInitializedVars, "tablet page and counter must agree");
+        Show(tablet, new TabletOfTruth { CanonicalInstance = tablet }, "INITIAL.options.DECIPHER_1");
+        Check(Reason(Inputs(Read().Options), "max_hp_loss") && !local.HasInitializedVars, "missing variables do not initialize on read");
+
+        var empty = new Player(new CardPile([])) { RunState = run };
+        Show(conveyor, new EndlessConveyor { CanonicalInstance = conveyor }, "INITIAL.options.OBSERVE_CHEF", "ALL.options.JELLY_LIVER");
+        local.Owner = empty;
+        var zero = Read(empty);
+        Check(Known(Inputs(zero.Options)) && Indices(Inputs(zero.Options), "upgrade_deck_indices").Length == 0
+            && Known(Inputs(zero.Options, 1)) && Inputs(zero.Options, 1).GetProperty("transformations").GetArrayLength() == 0,
+            "known zero upgrades and zero transformation origins");
+        var one = new Player(new CardPile([multi])) { RunState = run };
+        local.Owner = one;
+        multi.Owner = one;
+        multi.Pile = one.Deck;
+        Check(Indices(Inputs(Read(one).Options), "upgrade_deck_indices").SequenceEqual(new[] { 0 }),
+            "one eligible already upgraded card can advance a level");
+        multi.Owner = player;
+        multi.Pile = player.Deck;
+
+        var courier = new PotionCourier();
+        Show(courier, new PotionCourier { CanonicalInstance = courier }, "INITIAL.options.RANSACK");
+        var potions = Inputs(Read(alter: state =>
+        {
+            state["potion_generation_pool"] = new Dictionary<string, object?>
+            {
+                ["known"] = true, ["player_id"] = "1",
+                ["potions"] = new List<Dictionary<string, object?>>
+                {
+                    new() { ["id"] = "U", ["rarity"] = "Uncommon" }, new() { ["id"] = "R", ["rarity"] = "Rare" },
+                    new() { ["id"] = "U", ["rarity"] = "Uncommon" }
+                }
+            };
+        }).Options);
+        Check(Known(potions) && potions.GetProperty("potion_candidates").GetArrayLength() == 1
+            && potions.GetProperty("potion_candidates")[0].GetProperty("multiplicity").GetInt32() == 2
+            && potions.GetProperty("potion_draw_rule").GetString() == "uniform", "ransack filters only uncommon potions");
+        Check(Reason(Inputs(Read().Options), "potion_candidates"), "missing pool is distinct from zero");
+
+        var heap = new TrashHeap();
+        Show(heap, new TrashHeap { CanonicalInstance = heap }, "INITIAL.options.GRAB", "INITIAL.options.DIVE_IN");
+        var trash = Read();
+        Check(Inputs(trash.Options).GetProperty("card_candidates").GetArrayLength() == 2
+            && Inputs(trash.Options, 1).GetProperty("relic_candidates").GetArrayLength() == 2, "fixed pools are read without a draw");
+        var museum = new MuseumOfTorture();
+        Show(museum, new MuseumOfTorture { CanonicalInstance = museum }, "DISPLAY.options.TAKE");
+        Check(Inputs(Read().Options).GetProperty("card_candidates")[0].GetProperty("id").GetString() == "DOUBT",
+            "museum applies its modifier predicate");
+
+        var automaton = new InfestedAutomaton();
+        Show(automaton, new InfestedAutomaton { CanonicalInstance = automaton }, "INITIAL.options.STUDY", "INITIAL.options.TOUCH_CORE");
+        var power = new CardModel("POWER", CardType.Power);
+        player.Character.CardPool = new()
+        {
+            Cards = [power, power, new("ZERO", CardType.Attack) { CanonicalCost = 0 },
+                new("X", CardType.Skill) { CanonicalCost = 0, CostsX = true },
+                new("EXCLUDED", CardType.Power) { AllowedInRun = false }]
+        };
+        var machine = Read();
+        var study = Inputs(machine.Options).GetProperty("card_rewards")[0];
+        var touch = Inputs(machine.Options, 1).GetProperty("card_rewards")[0];
+        Check(Known(Inputs(machine.Options)) && study.GetProperty("candidates").GetArrayLength() == 1 &&
+            study.GetProperty("candidates")[0].GetProperty("multiplicity").GetInt32() == 1 &&
+            study.GetProperty("rarity_odds").GetString() == "regular_encounter_base" &&
+            touch.GetProperty("candidates")[0].GetProperty("id").GetString() == "ZERO", "reward filter, run constraint, distinct and base odds");
+        player.Relics = [new ChangingCardReward()];
+        Check(Reason(Inputs(Read().Options), "card_rewards.hooks"), "read stock hook metadata without invoking a hook");
+        player.Relics = [];
+        RunSubscriberCount = 1;
+        Check(Reason(Inputs(Read().Options), "card_rewards.hooks"), "external hooks make the output uncertain");
+        RunSubscriberCount = 0;
+    }
+}
