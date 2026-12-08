@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.18.0",      // Contract version (semver) — see below
+  "schema": "2.19.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.18.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.19.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.18.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.19.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -314,6 +314,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.16.0** — [通常イベント9件](#通常イベントの付与先enchantment_targetsschema-2160)の初期行に原語キーを出し、付与候補に量と要求枚数を加える。[付与画面](#開いている付与画面schema-2160)に画面の付与 ID・量と候補のデッキ位置を加える（`cat12079801/sts2#1791`）。
 - **2.17.0** — 単人で指定順にマスの中心を結ぶ [`draw_map_route`](#draw_map_route) を加える（`cat12079801/sts2#1834`）。
 - **2.18.0** — `map` の本人の `player` に[ポーション報酬基礎率](#ポーション報酬基礎率schema-2180)を加える（`cat12079801/sts2#1835`）。
+- **2.19.0** — 通常イベントの[デッキ効果対象](#通常イベントのデッキ効果対象schema-2190)、選択前のデッキ表示、イベント・鍛冶の一覧のデッキ位置を加える（`cat12079801/sts2#1847`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4001,6 +4002,86 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
 非付与行のうち、`DRINK` の回復要求量は最大 HP の 33% の整数部分（`SpiralingWhirlpool.CalculateVars/Drink`）。
 `BLOODY_INK` は最大 HP を6増やし、増えた分を回復する（`WaterloggedScriptorium.BloodyInk` と `CreatureCmd.GainMaxHp`）。
 
+#### 通常イベントのデッキ効果対象（schema 2.19.0）
+
+ソロ・マルチの下表の通常イベントでは、本人の現在のページと参照が一致する表示中の選択肢に
+`event.options[].text_key` として完全な `EventOption.TextKey` を返す。ロック行や同時提示の非対象行にもキーを返す。
+有効な対象行にだけ `deck_effect_targets` が付く。続行、終了、選択済みページ、非表示、移動中、Blitz ではこの契約を適用しない。
+操作は引き続き `choose_event_option` に同じ行の `index` を渡す。
+
+```json
+{
+  "effect": "upgrade",
+  "min_select": 1,
+  "max_select": 1,
+  "required_count": 1,
+  "known": true,
+  "rows": [
+    {"deck_index": 1, "card_id": "STRIKE_IRONCLAD"},
+    {"deck_index": 2, "card_id": "STRIKE_IRONCLAD"}
+  ],
+  "unavailable_reasons": {}
+}
+```
+
+- `effect` は `upgrade`、`remove`、`transform`。枚数は `CardSelectorPrefs` への指定値。下限と上限が等しいとき
+  `required_count` はその値。全対応行は固定枚数の指定なので、3つの値が一致する。候補が要求数未満でも要求値は保つ。
+  選択画面が出るかどうかは `CardSelectCmd.FromDeckForUpgrade/FromDeckGeneric/FromDeckForTransformation` の手動確認条件と候補数による。
+- 成功時は `rows` に適格な全個体をデッキ順に返す。各 `deck_index` と `card_id` は同じ応答の
+  `player.deck[deck_index].index/id` に対応する。同名・同強化の札も位置で区別する。
+  既知の空集合は `known: true, rows: [], unavailable_reasons: {}`。
+- 部屋・本人・ボタンの照合に失敗すると確定キーを省略する。対象候補の照合・読み取りに失敗すると
+  `known: false, rows: []` とし、`unavailable_reasons` と応答の `warnings` に欄と理由を返す。
+  読めた枚数は保持し、枚数が読めなければ3つとも `null`。デッキの枚数・位置・ID・所有者・パイルを全件照合し、重複参照は失敗とする。
+- `result_card_id` は表の固定変化先だけに付く。ランダム変化の行は変化元だけを返す。
+  `Trial` の対象判決はゲームがデッキを変えてから開くので、選択前は要求2枚と `known: false, rows: []`、
+  `unavailable_reasons.rows` を返す。開いた一覧の位置は追加後のデッキを参照する。
+- 現在の部屋と `EventRoom.LocalMutableEvent.CanonicalInstance/Owner` を照合し、`NEventOptionButton.Event/Option` と
+  `EventModel._currentOptions[index]` の参照を検査する。枚数の可変値は初期化済みの `EventModel._dynamicVars` を読む。
+  イベント処理、セレクタ、変化先の生成、抽選はゲームの操作経路に属する。
+  付与は `enchantment_targets`、エンシェントは `deck_targets` の各契約に従う。
+- `CardSelectCmd.FromDeckForUpgrade` は `CardModel.IsUpgradable`、`FromDeckForRemoval` は `IsRemovable` と追加フィルタ、
+  `FromDeckForTransformation` は `Type != Quest && IsTransformable` を使う。恒久デッキでは `CardModel.IsRemovable/IsTransformable`
+  が `Eternal` を除く。`CardModel.IsUpgradable` は上限と現在段階を比較するため、強化済みの多段階札も候補になり得る。
+
+出典は v0.114.0（`sts2-ae309f85`）。完全なキーは各イベントの `<event_id>.pages.<ページ>.options.<キー>`。
+各クラスの `GenerateInitialOptions` またはページを作るメソッドと下表のコールバックを参照する。
+
+| `event_id` | ページとキー | 効果と要求数 | ゲーム側の根拠 |
+|---|---|---|---|
+| `DOORS_OF_LIGHT_AND_DARK` | INITIAL / LIGHT、DARK | 強化1、削除1 | `DoorsOfLightAndDark.Light/Dark` |
+| `AROMA_OF_CHAOS` | INITIAL / MAINTAIN_CONTROL、LET_GO | 強化1、変化1 | `AromaOfChaos.MaintainControl/LetGo` |
+| `SPIRIT_GRAFTER` | INITIAL / REJECTION | 強化1 | `SpiritGrafter.Rejection` は選択・強化後にダメージ |
+| `SAPPHIRE_SEED` | INITIAL / EAT | 強化1 | `SapphireSeed.Eat` は選択前に `CreatureCmd.Heal` |
+| `WELLSPRING` | INITIAL / BATHE | 削除1 | `Wellspring.Bathe` は削除後に呪いを追加 |
+| `LUMINOUS_CHOIR` | INITIAL / REACH_INTO_THE_FLESH | 削除2 | `LuminousChoir.ReachIntoTheFlesh` は削除後に呪いを追加 |
+| `FIELD_OF_MAN_SIZED_HOLES` | INITIAL / RESIST | 削除、`Cards.IntValue` | `FieldOfManSizedHoles.Resist` は削除後に Normality を追加 |
+| `ZEN_WEAVER` | INITIAL / EMOTIONAL_AWARENESS、ARACHNID_ACUPUNCTURE | 削除1、削除2 | `ZenWeaver.EmotionalAwareness/ArachnidAcupuncture/RemoveCardsAndProceed` は削除後に支払い |
+| `AMALGAMATOR` | INITIAL / COMBINE_STRIKES、COMBINE_DEFENDS | 各削除2 | `Amalgamator.CombineStrikes/CombineDefends/IsValid` は Basic かつ Strike／Defend タグかつ削除可 |
+| `WHISPERING_HOLLOW` | INITIAL / HUG | 変化1 | `WhisperingHollow.Hug` |
+| `MORPHIC_GROVE` | INITIAL / GROUP | 変化2 | `MorphicGrove.Group` は選択前に `PlayerCmd.LoseGold` |
+| `SYMBIOTE` | INITIAL / KILL_WITH_FIRE | 変化、`Cards.IntValue` | `Symbiote.KillWithFire` |
+| `WOOD_CARVINGS` | INITIAL / BIRD、TORUS | 各変化1 | `WoodCarvings.Bird/Torus` は `FromDeckGeneric` に `IsTransformable && Rarity == Basic` を渡す。変化先は `PECK`、`TORIC_TOUGHNESS` |
+| `ENDLESS_CONVEYOR` | ALL / JELLY_LIVER | 変化1 | `EndlessConveyor.GenerateGrabSomethingOffTheBeltOption/GrabSomethingOffTheBelt/JellyLiver` が表示済みの料理を解決する |
+| `TRIAL` | MERCHANT / INNOCENT、NONDESCRIPT / INNOCENT | 強化2、変化2 | `Trial.Accept` が判決ページを提示し、`MerchantInnocent/NondescriptInnocent` が Shame／Doubt を追加してから選択を開く |
+
+#### 選択前のデッキ表示（schema 2.19.0）
+
+上の効果を提示するページと、鍛冶ボタンを表示する休憩所の `player.deck[]` には `tags`（`CardModel.Tags` の enum 値順の名前配列）、
+`is_removable` と `is_transformable`（`CardModel.IsRemovable/IsTransformable`）が付く。
+通常店で除去枠が在庫ありの場合は、同じ本人のデッキに `tags` と `is_removable` が付く。
+鍛冶の有効状態は `rest_site.options[].is_enabled`、価格・在庫は `shop.items[]` の除去枠を参照する。
+出典は `SmithRestSiteOption.IsEnabled/OnSelect` と `MerchantCardRemovalEntry.IsStocked/DoCardRemoval`。
+
+イベントの有効な強化行または鍛冶ボタンがあると、強化可能な本人の各札に一段階先の `upgrade_preview` を返す。
+表示は実個体を隔離して複製し、`CardModel.UpgradeInternal(silent: true)` と
+`CardModel.GetDescriptionForPile` を使う。戦闘外の既存の強化プレビューと同じ `name/cost/star_cost/description/keywords` を持つ。
+元の強化段階・本文・コスト・キーワードは親の行にある。通常の星コストなしは `star_cost: null`。
+上限に達した札ではプレビューを省略する。強化可能で複製や必須表示の取得に失敗した場合は `upgrade_preview: null` と
+行の `unavailable_reasons`（例 `upgrade_preview.description`）、応答の `warnings` を返す。本文は整形に成功した表示を要する。
+候補集合の `known` は、プレビューの取得結果とは独立する。
+Markdown は選択肢のキー・要求数と候補位置または取得失敗、該当するデッキの個体ごとの表示を出す。
+
 ### `rest_site` — Rest Site
 
 ```jsonc
@@ -4279,6 +4360,21 @@ Combat-pile screens retain their game class name as `screen_type` (e.g. `NCombat
 プレビュー中は `cards[].selected` から選択済みの行を識別し、`preview_cards` の表示と照合する。
 出典（`sts2-ae309f85`）は `MerchantCardRemovalEntry.DoCardRemoval`、`CardSelectCmd.FromDeckForRemoval/FromDeckGeneric`、
 `NDeckCardSelectScreen.OnCardClicked/PreviewSelection/ConfirmSelection`。
+
+#### 通常イベントと鍛冶のデッキ位置（schema 2.19.0）
+
+戦闘外の `decision_context` が本人の selector・外側の selector・opener を示し、現在の部屋と実際の画面クラスが対応する場合、
+候補行に `deck_index` を返す。イベントの強化と `SmithRestSiteOption.OnSelect` は `FromDeckForUpgrade` の `upgrade`、
+削除は `FromDeckForRemoval`（内側が `FromDeckGeneric` の場合も含む）の `select`、
+通常の変化は `FromDeckForTransformation` の `transform`、木彫りは `FromDeckGeneric` の `select` が対応する。
+出典（`sts2-ae309f85`）は上表のイベントメソッド、`CardSelectCmd` の各 selector、
+`NDeckUpgradeSelectScreen/NDeckCardSelectScreen/NDeckTransformSelectScreen` の `ShowScreen`。
+
+`deck_index` は本人の `Player.Deck.Cards` 内で参照が一意に一致する現物の位置。画面の `index` と `selected` はグリッドの候補と
+画面の選択集合が出典で、`preview_cards` は表示用。削除候補は `CardSelectCmd.FromDeckForRemoval` が呪いを先に並べる。
+一覧の出典が未確定なら `card_select.unavailable_reasons.deck_index`、候補の紐付けが未確定なら
+行の `deck_index: null` と `unavailable_reasons.deck_index` を返し、警告にも理由を載せる。
+確定後は新しいデッキの位置を読み直す。Markdown は候補の画面位置と対応するデッキ位置を表示する。
 
 #### 開いている付与画面（schema 2.16.0）
 

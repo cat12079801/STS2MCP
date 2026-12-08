@@ -605,8 +605,8 @@ public static partial class McpMod
 
     /// <summary>
     /// The master deck, out of combat only (in a fight the piles already list every card).
-    /// Identical copies are collapsed into one line with a count - a 30-card deck is mostly
-    /// Strikes and Defends, and printing each one separately buried the cards that matter.
+    /// Deck effects refer to individual positions. Other screens group identical
+    /// copies to keep the deck summary compact.
     /// Keywords are left off here on purpose: the glossary section already explains every
     /// keyword that appears anywhere in the state, including these cards.
     /// </summary>
@@ -618,6 +618,24 @@ public static partial class McpMod
 
         object? countObj = player.GetValueOrDefault("deck_count") ?? deck.Count;
         sb.AppendLine($"### Deck ({countObj} cards)");
+
+        if (deck.Any(card => card.ContainsKey("tags")))
+        {
+            foreach (var card in deck)
+            {
+                string tags = card.GetValueOrDefault("tags") is string[] names ? string.Join(", ", names) : "unknown";
+                string eligibility = string.Join(", ", new[] { "is_removable", "is_transformable" }
+                    .Where(card.ContainsKey).Select(key => $"{key}: {card[key] ?? "unknown"}"));
+                string starCost = card.GetValueOrDefault("star_cost") is string sc ? $" + {sc} star" : "";
+                sb.AppendLine($"- [{card["index"]}] **{card["name"]}** ({card["cost"]} energy{starCost}) [{card["type"]}] - {card["description"]}");
+                sb.AppendLine($"  - Tags: {(tags.Length == 0 ? "none" : tags)} | {eligibility}");
+                AppendUpgradePreviewLine(sb, card);
+                if (card.GetValueOrDefault("unavailable_reasons") is Dictionary<string, string> reasons)
+                    sb.AppendLine($"  - Unavailable: {string.Join(", ", reasons.Select(reason => $"{reason.Key}: {reason.Value}"))}");
+            }
+            sb.AppendLine();
+            return;
+        }
 
         // Group key has to include the upgrade state: an upgraded Strike is a different card
         // to reason about, and merging it with its base version would misreport the deck.
@@ -703,6 +721,7 @@ public static partial class McpMod
                 sb.AppendLine($"- [{opt["index"]}] **{opt["title"]}**{tag}{relic} - {opt["description"]}");
                 FormatAncientDeckTargetsMarkdown(sb, opt);
                 FormatEventEnchantmentOptionMarkdown(sb, opt);
+                FormatEventDeckOptionMarkdown(sb, opt);
             }
             sb.AppendLine();
         }

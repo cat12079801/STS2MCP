@@ -120,6 +120,7 @@ public static partial class McpMod
         CheckEventBody();
         Console.WriteLine("Event body contract checks passed (solo and multiplayer).");
         CheckEventEnchantmentOptions();
+        CheckEventDeckOptions();
         Console.WriteLine("Event enchantment targets contract checks passed (solo and multiplayer).");
     }
 

@@ -1,9 +1,13 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
     public enum CardType { Attack, Skill, Power, Curse, Quest, Status }
+    public enum CardRarity { Basic, Common }
+    public enum CardTag { Strike, Defend }
+    public enum PileType { Deck, Hand }
 }
 
 namespace MegaCrit.Sts2.Core.Entities.Players
@@ -26,15 +30,43 @@ namespace MegaCrit.Sts2.Core.Models
         public string Title => GetType().Name;
         public string DynamicDescription => "";
     }
-    public enum CardTag { Strike, Defend }
-
     public sealed class CardModel(string id, CardType type)
     {
         public ModelId Id { get; } = new(id);
         public CardType Type { get; } = type;
         public CardTag[] CanonicalTags { get; init; } = [];
         public bool IsBasic { get; init; }
-        public int UpgradeLevel { get; init; }
+        private int _level;
+        private CardTag[]? _tags;
+        public bool TagsInitialized => _tags != null;
+        public int UpgradeLevel { get => _level; init => _level = value; }
+        public int MaxUpgradeLevel { get; init; } = 1;
+        public bool IsUpgradable => _level < MaxUpgradeLevel;
+        public CardRarity Rarity => IsBasic ? CardRarity.Basic : CardRarity.Common;
+        public Player? Owner { get; set; }
+        public CardPile? Pile { get; set; }
+        public string Title => Id.Entry;
+        public string? StarCost { get; init; }
+        public bool IsMutable => true;
+        public bool FailClone { get; set; }
+        public bool FailUpgradedDescription { get; set; }
+        public bool FailUpgradedCost { get; set; }
+        public bool FailRemovalRead { get; set; }
+        public int[] Clones { get; } = [0];
+        public CardModel ToMutable()
+        {
+            Clones[0]++;
+            return FailClone ? throw new InvalidOperationException("cannot clone") : (CardModel)MemberwiseClone();
+        }
+        public void UpgradeInternal(bool silent)
+        {
+            if (!silent) throw new InvalidOperationException("preview must be silent");
+            _level++;
+        }
+        public IEnumerable<object> HoverTips => [];
+        public string ReadCost() => FailUpgradedCost ? throw new InvalidOperationException("cannot read cost") : "1";
+        public string GetDescriptionForPile(PileType pile) => FailUpgradedDescription
+            ? throw new FormatException("Cannot format upgraded description") : $"Next level {_level}";
         public bool Eternal { get; init; }
         public bool Unplayable { get; init; }
         public bool GainsBlock { get; init; }
@@ -47,7 +79,7 @@ namespace MegaCrit.Sts2.Core.Models
         public int EnchantmentReadFailuresRemaining { get; set; }
 
         public IEnumerable<CardTag> Tags => FailTagsRead
-            ? throw new InvalidOperationException("Tags read failed.") : CanonicalTags;
+            ? throw new InvalidOperationException("Tags read failed.") : _tags ??= CanonicalTags;
         public EnchantmentModel? Enchantment
         {
             get
@@ -63,7 +95,8 @@ namespace MegaCrit.Sts2.Core.Models
             }
         }
         public bool IsBasicStrikeOrDefend => IsBasic && Tags.Any(tag => tag is CardTag.Strike or CardTag.Defend);
-        public bool IsRemovable => !Eternal;
+        public bool IsRemovable => FailRemovalRead
+            ? throw new InvalidOperationException("Removal read failed.") : !Eternal;
         public bool IsTransformable => IsRemovable;
     }
 

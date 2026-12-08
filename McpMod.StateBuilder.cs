@@ -663,6 +663,7 @@ public static partial class McpMod
         {
             result["player"] = BuildPlayerState(_player, screen,
                 result.GetValueOrDefault("hand_select") as Dictionary<string, object?>);
+            AttachRestOrShopDeckFields(result, runState, _player);
         }
         if (screen == "event" && currentRoom is EventRoom visibleEventRoom)
             result["event"] = BuildEventState(visibleEventRoom, runState, _player,
@@ -2469,6 +2470,7 @@ public static partial class McpMod
                 options.Add(optData);
                 index++;
             }
+            AttachEventDeckOptions(options, buttons, eventRoom, runState, localPlayer, playerState);
         }
         state["options"] = options;
 
@@ -3332,22 +3334,39 @@ public static partial class McpMod
         if (selection == null)
             Warn("card_select.selected", "screen has no readable _selectedCards field");
 
-        Dictionary<string, object?>? shopDecision = null;
-        Player? deckPlayer = null;
-        bool enchantSelection = false;
-        if (screen is NDeckCardSelectScreen && runState.CurrentRoom is MerchantRoom && runState.GameMode != GameMode.Blitz)
+        // In a fight, the grid screens CardSelectCmd opens (StratagemPower.AfterShuffle's FromCombatPile, FromSimpleGrid)
+        // carry who opened them and the listeners still to run.
+        string? choiceScreen = screen switch
         {
-            shopDecision = BuildDecisionContext("deck", null, runState, null);
-            if (LocalContext.GetMe(runState) is { } local && IsShopRemovalSelection(shopDecision, local.NetId.ToString()))
-                deckPlayer = local;
-        }
-        else if (screen is NDeckEnchantSelectScreen enchantScreen && runState.GameMode != GameMode.Blitz)
+            NCombatPileCardSelectScreen => "combat_pile",
+            NSimpleCardSelectScreen => "simple_grid",
+            _ => null
+        };
+        if (choiceScreen != null && GetLiveCombatStateForSelection() != null)
+            state["choice_source"] = BuildChoiceSource(choiceScreen, null, runState);
+        // Every grid screen: which entry point opened it and who called it (McpMod.DecisionContext.cs).
+        string decisionScreen = choiceScreen ?? screen switch
         {
-            enchantSelection = true;
+            NDeckCardSelectScreen or NDeckUpgradeSelectScreen or NDeckTransformSelectScreen or NDeckEnchantSelectScreen => "deck",
+            _ => "unknown"
+        };
+        var decision = BuildDecisionContext(decisionScreen, null, runState,
+            state.GetValueOrDefault("choice_source") as Dictionary<string, object?>);
+
+        state["decision_context"] = decision;
+
+        Player? deckPlayer = ReadDeckEffectSelectionPlayer(screen, runState, LocalContext.GetMe(runState), decision,
+            out string? deckIndexUnavailable);
+        bool deckEffectSelection = deckPlayer != null;
+        bool enchantSelection = screen is NDeckEnchantSelectScreen && runState.GameMode != GameMode.Blitz;
+        if (enchantSelection && screen is NDeckEnchantSelectScreen enchantScreen)
+        {
             AttachCardSelectEnchantment(state, enchantScreen);
             deckPlayer = LocalContext.GetMe(runState.Players);
         }
-        state["cards"] = BuildCardSelectCardRows(screen, selection, deckPlayer, enchantSelection);
+        if (deckIndexUnavailable != null)
+            RecordInternalStateFailure(state, "deck_index", new InvalidOperationException(deckIndexUnavailable), "card_select");
+        state["cards"] = BuildCardSelectCardRows(screen, selection, deckPlayer, enchantSelection, deckEffectSelection);
 
         // Counts come from the game's set; all candidates now appear in cards[].
         // required_count is null for a range, described by min_select/max_select.
@@ -3415,25 +3434,6 @@ public static partial class McpMod
                 canConfirm = FindAll<NConfirmButton>(screen).Any(b => b.IsEnabled && b.IsVisibleInTree());
         }
         state["can_confirm"] = canConfirm;
-
-        // In a fight, the grid screens CardSelectCmd opens (StratagemPower.AfterShuffle's FromCombatPile, FromSimpleGrid)
-        // carry who opened them and the listeners still to run.
-        string? choiceScreen = screen switch
-        {
-            NCombatPileCardSelectScreen => "combat_pile",
-            NSimpleCardSelectScreen => "simple_grid",
-            _ => null
-        };
-        if (choiceScreen != null && GetLiveCombatStateForSelection() != null)
-            state["choice_source"] = BuildChoiceSource(choiceScreen, null, runState);
-        // Every grid screen: which entry point opened it and who called it (McpMod.DecisionContext.cs).
-        string decisionScreen = choiceScreen ?? screen switch
-        {
-            NDeckCardSelectScreen or NDeckUpgradeSelectScreen or NDeckTransformSelectScreen or NDeckEnchantSelectScreen => "deck",
-            _ => "unknown"
-        };
-        state["decision_context"] = shopDecision ?? BuildDecisionContext(decisionScreen, null, runState,
-            state.GetValueOrDefault("choice_source") as Dictionary<string, object?>);
 
         return state;
     }

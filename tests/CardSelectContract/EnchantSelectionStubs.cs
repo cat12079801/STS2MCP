@@ -8,11 +8,25 @@ namespace MegaCrit.Sts2.Core.Models
 {
     public sealed record ModelId(string Entry);
     public sealed record EnchantmentModel(ModelId Id, int Amount);
+    public sealed record TestText(string Text);
+    public class EventModel(ModelId id, TestText title)
+    {
+        public ModelId Id { get; } = id;
+        public TestText Title { get; } = title;
+        public EventModel CanonicalInstance { get; set; } = null!;
+        public Player? Owner { get; set; }
+        public bool IsFinished { get; set; }
+    }
 }
 
 namespace MegaCrit.Sts2.Core.Runs
 {
     public enum GameMode { Standard, Blitz }
+    public sealed class RunManager
+    {
+        public static RunManager Instance { get; } = new();
+        public bool IsChangingRooms { get; set; }
+    }
     public sealed class RunState
     {
         public GameMode GameMode { get; set; }
@@ -34,6 +48,17 @@ namespace MegaCrit.Sts2.Core.Context
 namespace MegaCrit.Sts2.Core.Rooms
 {
     public sealed class MerchantRoom;
+    public sealed class RestSiteRoom;
+    public sealed record EventRoom(MegaCrit.Sts2.Core.Models.EventModel CanonicalEvent,
+        MegaCrit.Sts2.Core.Models.EventModel LocalMutableEvent);
+}
+
+namespace MegaCrit.Sts2.Core.Entities.RestSite
+{
+    public sealed class SmithRestSiteOption
+    {
+        public void OnSelect() { }
+    }
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.CommonUi
@@ -80,8 +105,9 @@ namespace STS2_MCP
         private static object? GetLiveCombatStateForSelection() => null;
         private static Dictionary<string, object?> BuildChoiceSource(string screen, object? cards, RunState run)
             => throw new InvalidOperationException("The run is outside combat");
+        private static Dictionary<string, object?>? DeckDecision;
         private static Dictionary<string, object?> BuildDecisionContext(string screen, object? cards, RunState run,
-            Dictionary<string, object?>? source) => new()
+            Dictionary<string, object?>? source) => DeckDecision ?? new()
         {
             ["screen"] = screen,
             ["chooser_player_id"] = "1",

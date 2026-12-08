@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+
+namespace STS2_MCP;
+
+public static partial class McpMod
+{
+    private static void AttachEventDeckOptions(List<Dictionary<string, object?>> options,
+        IReadOnlyList<NEventOptionButton> buttons, EventRoom room, RunState run, Player? player,
+        Dictionary<string, object?>? playerState)
+    {
+        if (run.GameMode == GameMode.Blitz || RunManager.Instance.IsChangingRooms ||
+            !EventDeckOptions.TryGetValue(room.CanonicalEvent.GetType(), out var definitions))
+            return;
+
+        var active = new List<(int Index, EventDeckOption Definition, EventModel? Event, string? Path, Exception? Error)>();
+        for (int i = 0; i < buttons.Count; i++)
+        {
+            var button = buttons[i];
+            var opt = button.Option;
+            if (!IsNodeVisible(button) || opt.IsProceed || opt.WasChosen || (!opt.IsLocked && !button.IsEnabled))
+                continue;
+
+            string textKey = opt.TextKey;
+            if (textKey == null || !textKey.StartsWith($"{room.CanonicalEvent.Id.Entry}.pages.", StringComparison.Ordinal))
+                continue;
+
+            var definition = opt.IsLocked ? null : Array.Find(definitions, entry => entry.TextKey == textKey);
+            string path = "event_room";
+            try
+            {
+                var localEvent = ReadCurrentEventOption(i, button, room, run, player, ref path, skipChosenPage: true);
+                if (localEvent == null)
+                    continue;
+                options[i][EventOptionTextKey] = textKey;
+                if (definition != null)
+                    active.Add((i, definition, localEvent, null, null));
+            }
+            catch (Exception ex)
+            {
+                if (definition != null)
+                    active.Add((i, definition, null, path, ex));
+                else
+                    Warn($"event.options[{i}].{EventOptionTextKey}.{path}", ex);
+            }
+        }
+
+        string deckPath = "player.deck";
+        Exception? deckError = null;
+        PublishedDeck? deck = null;
+        if (active.Any(entry => entry.Event != null))
+        {
+            try
+            {
+                deck = ReadPublishedDeck(player, playerState, ref deckPath, verifyInstances: true);
+                AttachDeckCardFields(deck, includeTransformable: true,
+                    includePreviews: active.Any(entry => entry.Event != null && entry.Definition.Effect == "upgrade"));
+            }
+            catch (Exception ex)
+            {
+                deckError = ex;
+                deck = null;
+            }
+        }
+
+        foreach (var (index, definition, localEvent, optionPath, optionError) in active)
+        {
+            var rows = new List<Dictionary<string, object?>>();
+            var reasons = new Dictionary<string, string>();
+            void Fail(string path, Exception error)
+            {
+                reasons[path] = Flatten($"{error.GetType().Name}: {error.Message}");
+                Warn($"event.options[{index}].deck_effect_targets.{path}", error);
+            }
+
+            int? count = definition.Count;
+            if (optionError != null)
+                Fail(optionPath!, optionError);
+            else
+            {
+                if (count == null)
+                {
+                    try
+                    {
+                        count = ReadInitializedEventVars(localEvent!).Cards.IntValue;
+                        if (count < 0) throw new InvalidOperationException("Selection count is negative.");
+                    }
+                    catch (Exception ex)
+                    {
+                        count = null;
+                        Fail("required_count", ex);
+                    }
+                }
+
+                if (definition.DeckChangesFirst)
+                    Fail("rows", new InvalidOperationException("The deck changes before selection opens."));
+                if (deckError != null)
+                    Fail(deckPath, deckError);
+
+                if (reasons.Count == 0 && deck != null)
+                {
+                    string path = "player.deck";
+                    try
+                    {
+                        for (int i = 0; i < deck.Cards.Count; i++)
+                        {
+                            if (IsEligibleEventDeckCard(definition, deck.Cards[i], deck.Rows[i], i, ref path))
+                                rows.Add(new() { ["deck_index"] = i, ["card_id"] = deck.Rows[i]["id"] });
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        rows.Clear();
+                        Fail(path, ex);
+                    }
+                }
+            }
+
+            var targets = new Dictionary<string, object?>
+            {
+                ["effect"] = definition.Effect,
+                ["min_select"] = count,
+                ["max_select"] = count,
+                ["required_count"] = count,
+                ["known"] = reasons.Count == 0,
+                ["rows"] = rows,
+                ["unavailable_reasons"] = reasons
+            };
+            if (optionError == null && definition.ResultCardId != null)
+                targets["result_card_id"] = definition.ResultCardId;
+            options[index]["deck_effect_targets"] = targets;
+        }
+    }
+
+    private static string EligibilityField(EventDeckOption option) => option.Effect switch
+    {
+        "upgrade" => "is_upgradable",
+        "remove" => "is_removable",
+        _ => "is_transformable"
+    };
+
+    private static bool IsEligibleEventDeckCard(EventDeckOption option, CardModel card,
+        Dictionary<string, object?> row, int index, ref string path)
+    {
+        string field = EligibilityField(option);
+        path = $"player.deck[{index}].{field}";
+        if (row.GetValueOrDefault(field) is not bool eligible)
+            throw new InvalidOperationException($"Cannot read {field}.");
+        if (!eligible) return false;
+
+        if (option.BasicTag != null || option.ResultCardId != null)
+        {
+            path = $"player.deck[{index}].rarity";
+            if (card.Rarity != CardRarity.Basic) return false;
+            if (option.BasicTag == null) return true;
+
+            path = $"player.deck[{index}].tags";
+            if (row.GetValueOrDefault("tags") is not string[] tags)
+                throw new InvalidOperationException("Cannot read tags.");
+            return tags.Contains(option.BasicTag.Value.ToString(), StringComparer.Ordinal);
+        }
+        if (option.Effect != "transform") return true;
+        path = $"player.deck[{index}].type";
+        return card.Type != CardType.Quest;
+    }
+
+    private static void FormatEventDeckOptionMarkdown(StringBuilder sb, Dictionary<string, object?> option)
+    {
+        if (option.GetValueOrDefault("deck_effect_targets") is not Dictionary<string, object?> targets)
+            return;
+
+        string result = targets.GetValueOrDefault("result_card_id") is string id ? $" into `{id}`" : "";
+        string count = targets["required_count"]?.ToString() ?? "unknown";
+        sb.AppendLine($"  - Deck effect: {targets["effect"]}{result} | Required cards: {count}");
+        if (targets["known"] is true && targets["rows"] is List<Dictionary<string, object?>> rows)
+        {
+            var cards = rows.Select(row => $"[{row["deck_index"]}] `{row["card_id"]}`");
+            sb.AppendLine($"  - Targets: {(rows.Count == 0 ? "0 eligible cards" : string.Join(", ", cards))}");
+        }
+        else if (targets["unavailable_reasons"] is Dictionary<string, string> reasons)
+            sb.AppendLine($"  - Targets: unavailable ({string.Join(", ", reasons.Select(reason => $"{reason.Key}: {reason.Value}"))})");
+    }
+}

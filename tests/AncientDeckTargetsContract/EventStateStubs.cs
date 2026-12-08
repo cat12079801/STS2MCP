@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Localization;
@@ -65,12 +66,8 @@ namespace MegaCrit.Sts2.Core.Models.Events
 {
     public sealed class SelfHelpBook() : EventModel(new("SELF_HELP_BOOK"), new("自己啓発本"));
     public sealed class StoneOfAllTime() : EventModel(new("STONE_OF_ALL_TIME"), new("万古の石"));
-    public sealed class Symbiote() : EventModel(new("SYMBIOTE"), new("共生体"));
-    public sealed class SapphireSeed() : EventModel(new("SAPPHIRE_SEED"), new("サファイアの種"));
-    public sealed class WoodCarvings() : EventModel(new("WOOD_CARVINGS"), new("木彫り"));
     public sealed class SpiralingWhirlpool() : EventModel(new("SPIRALING_WHIRLPOOL"), new("らせんの渦巻き"));
     public sealed class WaterloggedScriptorium() : EventModel(new("WATERLOGGED_SCRIPTORIUM"), new("水浸しの写字室"));
-    public sealed class FieldOfManSizedHoles() : EventModel(new("FIELD_OF_MAN_SIZED_HOLES"), new("人型の穴"));
     public sealed class GraveOfTheForgotten() : EventModel(new("GRAVE_OF_THE_FORGOTTEN"), new("忘れられし者の墓"));
 }
 
@@ -164,8 +161,6 @@ namespace MegaCrit.Sts2.Core.Runs
 
 namespace STS2_MCP
 {
-    public enum PileType { Deck }
-
     public static partial class McpMod
     {
         private static T? FindFirst<T>(NEventRoom room) where T : class => null;
@@ -174,7 +169,19 @@ namespace STS2_MCP
         private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<object> tips) => [];
         private static List<Dictionary<string, object?>> BuildAllPlayersState(RunState runState) => [];
         private static Dictionary<string, object?> BuildCardInfo(CardModel card, PileType pile)
-            => new() { ["id"] = card.Id.Entry, ["upgrade_level"] = card.UpgradeLevel };
+            => new()
+            {
+                ["id"] = card.Id.Entry, ["name"] = card.Title, ["upgrade_level"] = card.UpgradeLevel,
+                ["max_upgrade_level"] = card.MaxUpgradeLevel, ["is_upgradable"] = card.IsUpgradable,
+                ["description"] = $"Base level {card.UpgradeLevel}", ["cost"] = "1", ["star_cost"] = null,
+                ["keywords"] = new List<Dictionary<string, object?>>(), ["type"] = card.Type.ToString()
+            };
+        private static readonly System.Reflection.MethodInfo ShallowCloneMethod =
+            typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic)!;
+        private static CardModel CreateIsolatedMutableClone(CardModel card) => card.ToMutable();
+        private static string GetCostDisplay(CardModel card) => card.ReadCost();
+        private static string? GetStarCostDisplay(CardModel card) => card.StarCost;
         private static void AttachAllowlistedState(Dictionary<string, object?> row, string section, CardModel card, string context) { }
     }
 }

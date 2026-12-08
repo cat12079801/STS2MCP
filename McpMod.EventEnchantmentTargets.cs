@@ -33,14 +33,14 @@ public static partial class McpMod
             (SelfHelpBook, "SELF_HELP_BOOK.pages.INITIAL.options.READ_ENTIRE_BOOK") =>
                 new(() => ModelDb.Enchantment<Swift>(), _ => 2, Restriction: CardType.Power),
             (StoneOfAllTime, "STONE_OF_ALL_TIME.pages.INITIAL.options.PUSH") =>
-                new(() => ModelDb.Enchantment<Vigorous>(), local => ReadEventEnchantmentVars(local)["PushVigorousAmount"].IntValue),
+                new(() => ModelDb.Enchantment<Vigorous>(), local => ReadInitializedEventVars(local)["PushVigorousAmount"].IntValue),
             (Symbiote, "SYMBIOTE.pages.INITIAL.options.APPROACH") => new(() => ModelDb.Enchantment<Corrupted>()),
             (SapphireSeed, "SAPPHIRE_SEED.pages.INITIAL.options.PLANT") => new(() => ModelDb.Enchantment<Sown>()),
             (WoodCarvings, "WOOD_CARVINGS.pages.INITIAL.options.SNAKE") => new(() => ModelDb.Enchantment<Slither>()),
             (SpiralingWhirlpool, "SPIRALING_WHIRLPOOL.pages.INITIAL.options.OBSERVE") => new(() => ModelDb.Enchantment<Spiral>()),
             (WaterloggedScriptorium, "WATERLOGGED_SCRIPTORIUM.pages.INITIAL.options.TENTACLE_QUILL") => new(() => ModelDb.Enchantment<Steady>()),
             (WaterloggedScriptorium, "WATERLOGGED_SCRIPTORIUM.pages.INITIAL.options.PRICKLY_SPONGE") =>
-                new(() => ModelDb.Enchantment<Steady>(), ReadCount: local => ReadEventEnchantmentVars(local).Cards.IntValue),
+                new(() => ModelDb.Enchantment<Steady>(), ReadCount: local => ReadInitializedEventVars(local).Cards.IntValue),
             (FieldOfManSizedHoles, "FIELD_OF_MAN_SIZED_HOLES.pages.INITIAL.options.ENTER_YOUR_HOLE") =>
                 new(() => ModelDb.Enchantment<PerfectFit>()),
             (GraveOfTheForgotten, "GRAVE_OF_THE_FORGOTTEN.pages.INITIAL.options.CONFRONT") => new(() => ModelDb.Enchantment<SoulsPower>()),
@@ -49,7 +49,7 @@ public static partial class McpMod
 
     // EventModel.DynamicVars initializes on access. ToMutable already clones these
     // variables for the player; an absent backing set means the amount is unavailable.
-    private static DynamicVarSet ReadEventEnchantmentVars(EventModel localEvent)
+    private static DynamicVarSet ReadInitializedEventVars(EventModel localEvent)
         => GetInstanceFieldValue(localEvent, "_dynamicVars") as DynamicVarSet
             ?? throw new InvalidOperationException("Local event dynamic variables are unavailable.");
 
@@ -84,32 +84,9 @@ public static partial class McpMod
         EventModel? localEvent = null;
         try
         {
-            if (RunManager.Instance.IsChangingRooms || !ReferenceEquals(runState.CurrentRoom, eventRoom))
-                throw new InvalidOperationException("Event room is changing or is no longer current.");
-
-            path = "local_event";
-            localEvent = eventRoom.LocalMutableEvent;
-            if (localEvent == null || !ReferenceEquals(localEvent.CanonicalInstance, canonical))
-                throw new InvalidOperationException("Local event is unavailable or belongs to another template.");
-            if (localEvent.IsFinished)
+            localEvent = ReadCurrentEventOption(index, button, eventRoom, runState, localPlayer, ref path);
+            if (localEvent == null)
                 return;
-
-            path = "owner";
-            if (localPlayer == null || !ReferenceEquals(localEvent.Owner, localPlayer) ||
-                !ReferenceEquals(localPlayer.RunState, runState))
-                throw new InvalidOperationException("Local event owner does not match the player in this run.");
-
-            path = "button.event";
-            if (!ReferenceEquals(button.Event, localEvent))
-                throw new InvalidOperationException("Button belongs to a different event instance.");
-
-            path = "current_options";
-            // CurrentOptions initializes its list on demand. Observe the existing list
-            // so even an input seen partway through room setup leaves the event untouched.
-            if (GetInstanceFieldValue(localEvent, "_currentOptions") is not IReadOnlyList<EventOption> currentOptions ||
-                index >= currentOptions.Count || !ReferenceEquals(currentOptions[index], opt) ||
-                currentOptions.Any(currentOption => currentOption.WasChosen))
-                throw new InvalidOperationException("Button does not match a current, unchosen event page.");
 
             option[EventOptionTextKey] = textKey;
         }
@@ -138,38 +115,15 @@ public static partial class McpMod
                 path = "required_count";
                 requiredCount = definition.ReadCount?.Invoke(localEvent!) ?? 1;
 
-                path = "player.deck";
-                var cards = localPlayer?.Deck?.Cards;
-                if (cards == null || playerState?.GetValueOrDefault("deck") is not List<Dictionary<string, object?>> deck ||
-                    deck.Count != cards.Count)
-                    throw new InvalidOperationException("Published deck is unavailable or differs in size.");
-                path = "player.deck_count";
-                if (!Equals(playerState.GetValueOrDefault("deck_count"), cards.Count))
-                    throw new InvalidOperationException("Published deck count does not match the local deck.");
-
-                // AddDeckState and this reader share one main-thread snapshot. Match
-                // every position before evaluating eligibility, including excluded cards.
-                var cardIds = new string[cards.Count];
-                for (int i = 0; i < cards.Count; i++)
-                {
-                    path = $"player.deck[{i}].id";
-                    string cardId = cards[i].Id.Entry;
-                    if (string.IsNullOrWhiteSpace(cardId) || !Equals(deck[i].GetValueOrDefault("id"), cardId))
-                        throw new InvalidOperationException("Card ID does not match the published deck.");
-                    path = $"player.deck[{i}].index";
-                    if (!Equals(deck[i].GetValueOrDefault("index"), i))
-                        throw new InvalidOperationException("Card index does not match the published deck.");
-                    cardIds[i] = cardId;
-                }
-
-                for (int i = 0; i < cards.Count; i++)
+                var deck = ReadPublishedDeck(localPlayer, playerState, ref path);
+                for (int i = 0; i < deck.Cards.Count; i++)
                 {
                     path = $"player.deck[{i}].can_enchant";
                     // ObserveTheSpiral's additional filter repeats CanEnchant.
                     // SelectAndEnchant adds the book's card-type restriction.
-                    var card = cards[i];
+                    var card = deck.Cards[i];
                     if (enchantment.CanEnchant(card) && (definition.Restriction == null || card.Type == definition.Restriction))
-                        rows.Add(new Dictionary<string, object?> { ["deck_index"] = i, ["card_id"] = cardIds[i] });
+                        rows.Add(new Dictionary<string, object?> { ["deck_index"] = i, ["card_id"] = deck.Rows[i]["id"] });
                 }
             }
         }
@@ -188,6 +142,44 @@ public static partial class McpMod
             ["rows"] = rows,
             ["unavailable_reasons"] = reasons
         };
+    }
+
+    private static EventModel? ReadCurrentEventOption(int index, NEventOptionButton button,
+        EventRoom eventRoom, RunState runState, Player? localPlayer, ref string path, bool skipChosenPage = false)
+    {
+        var canonical = eventRoom.CanonicalEvent;
+        if (RunManager.Instance.IsChangingRooms || !ReferenceEquals(runState.CurrentRoom, eventRoom))
+            throw new InvalidOperationException("Event room is changing or is no longer current.");
+
+        path = "local_event";
+        var localEvent = eventRoom.LocalMutableEvent;
+        if (localEvent == null || !ReferenceEquals(localEvent.CanonicalInstance, canonical))
+            throw new InvalidOperationException("Local event is unavailable or belongs to another template.");
+        if (localEvent.IsFinished)
+            return null;
+
+        path = "owner";
+        if (localPlayer == null || !ReferenceEquals(localEvent.Owner, localPlayer) ||
+            !ReferenceEquals(localPlayer.RunState, runState))
+            throw new InvalidOperationException("Local event owner does not match the player in this run.");
+
+        path = "button.event";
+        if (!ReferenceEquals(button.Event, localEvent))
+            throw new InvalidOperationException("Button belongs to a different event instance.");
+
+        path = "current_options";
+        // CurrentOptions initializes its list on demand. Observe the existing list
+        // so even an input seen partway through room setup leaves the event untouched.
+        if (GetInstanceFieldValue(localEvent, "_currentOptions") is not IReadOnlyList<EventOption> currentOptions ||
+            index >= currentOptions.Count || !ReferenceEquals(currentOptions[index], button.Option))
+            throw new InvalidOperationException("Button does not match a current, unchosen event page.");
+
+        if (currentOptions.Any(currentOption => currentOption.WasChosen))
+        {
+            if (skipChosenPage) return null;
+            throw new InvalidOperationException("Button does not match a current, unchosen event page.");
+        }
+        return localEvent;
     }
 
     private static void FormatEventEnchantmentOptionMarkdown(StringBuilder sb, Dictionary<string, object?> option)

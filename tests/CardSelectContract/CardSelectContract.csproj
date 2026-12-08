@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../McpMod.DeckEffectSelections.cs" Link="DeckEffectSelections.cs" />
+    <Compile Include="../../McpMod.EventDeckOptions.cs" Link="EventDeckOptions.cs" />
+    <Compile Include="../AncientDeckTargetsContract/DeckEventModelStubs.cs" Link="DeckEventModelStubs.cs" />
     <Compile Include="../../McpMod.CardSelection.cs" Link="CardSelection.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
     <Compile Include="../../McpMod.ScenarioGuard.cs" Link="ScenarioGuard.cs" />

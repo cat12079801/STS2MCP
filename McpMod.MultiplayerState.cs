@@ -266,6 +266,7 @@ public static partial class McpMod
         {
             result["player"] = BuildPlayerState(localPlayer, screen,
                 result.GetValueOrDefault("hand_select") as Dictionary<string, object?>);
+            AttachRestOrShopDeckFields(result, runState, localPlayer);
         }
         if (screen == "event" && currentRoom is EventRoom visibleEventRoom)
             result["event"] = BuildMultiplayerEventState(visibleEventRoom, runState, localPlayer,

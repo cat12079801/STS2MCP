@@ -1846,6 +1846,13 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "グリッドの候補を本人のデッキ内の実札と参照照合する。"
                "[通常イベントと付与画面の契約](raw-full.md#通常イベントの付与先enchantment_targetsschema-2160)を参照。\n")
 
+    out.append("通常イベント15件のデッキ効果は、表示中のボタンと `EventModel._currentOptions` を参照照合する。"
+               "`deck_effect_targets` の候補は本人の公開デッキを各 selector の述語で絞り、"
+               "動的枚数は初期化済みの `EventModel._dynamicVars` から読む。"
+               "対象局面のデッキには `CardModel.Tags/IsRemovable/IsTransformable` に由来する表示と、"
+               "強化提示時の一段階先のプレビューを出す。"
+               "[通常イベントのデッキ効果対象の契約](raw-full.md#通常イベントのデッキ効果対象schema-2190)を参照。\n")
+
     out.append("ポーション報酬の基礎率は、`Player.PlayerOdds` を hidden とし、"
                "`Player.PlayerOdds.PotionReward.CurrentValue` だけを専用 reader で公開する。"
                "専用 reader は map の本人の `player.potion_reward_base_odds` に `float` の実値を出す。"

@@ -182,7 +182,7 @@
  },
  "CardModel._keywords": {
   "class": "exposed",
-  "note": "キーワードはカードの keywords（HoverTips。McpMod.StateBuilder.cs:1826）に出る"
+  "note": "キーワードはカードの keywords（CardModel.HoverTips）に出る。恒久デッキでは Eternal が IsRemovable/IsTransformable を決め、対象の通常イベント・鍛冶・通常店の player.deck と event.options[].deck_effect_targets の削除・変化適格性に反映する。"
  },
  "CardModel._keywordsAddedFromOutside": {
   "class": "public",
@@ -230,7 +230,7 @@
  },
  "CardModel._tags": {
   "class": "static/derived",
-  "note": "CardModel.Tags は CanonicalTags から作るキャッシュ。戦闘のカード詳細と、タリスマン・湿布が提示されているときの deck_targets.rows に enum 名を出す。値は札の定義から決まる（sts2#1348）"
+  "note": "CardModel.Tags は CanonicalTags から作るキャッシュ。戦闘のカード詳細、タリスマン・湿布の deck_targets.rows と、対象の通常イベント・鍛冶・通常店の player.deck[].tags に enum 名を出す。通常イベントの Amalgamator.IsValid の判定にも使う。戦闘外の専用 reader はコピーの上で Tags を読む（sts2#1348、#1847）。"
  },
  "CardModel._transformIntoAfterPlay": {
   "class": "public",
@@ -563,7 +563,7 @@
  },
  "EventModel.Owner": {
   "class": "static/derived",
-  "note": "BeginEvent が結び付けるプレイヤー。今回の state を作る本人との参照照合に使う。"
+  "note": "BeginEvent が結び付けるプレイヤー。通常イベントの text_key・enchantment_targets・deck_effect_targets と、開いた対象一覧の本人との参照照合に使う。"
  },
  "EventModel._canonicalInstance": {
   "class": "static/derived",
@@ -571,15 +571,15 @@
  },
  "EventModel._currentOptions": {
   "class": "static/derived",
-  "note": "SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避けて既存リストを読み、表示中のボタンと参照を照合する。"
+  "note": "SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントの text_key・enchantment_targets・deck_effect_targets の出典として表示中のボタンと現在のページの参照を照合する。"
  },
  "EventModel._dynamicVars": {
   "class": "static/derived",
-  "note": "DeepCloneFields が所有イベント用に複製した変数集合。選択肢の照合後、PushVigorousAmount と Cards の IntValue を付与量と要求枚数に使う。"
+  "note": "DeepCloneFields が所有イベント用に複製した変数集合。選択肢の照合後、PushVigorousAmount と Cards の IntValue を付与量と要求枚数に使う。FieldOfManSizedHoles.Resist と Symbiote.KillWithFire は Cards.IntValue を deck_effect_targets の要求枚数に使う。"
  },
  "EventModel._isFinished": {
   "class": "static/derived",
-  "note": "IsFinished が立つと NEventRoom.SetOptions が続行ボタンを作る。付与先の読み取りは初期ページに限る。"
+  "note": "IsFinished が立つと NEventRoom.SetOptions が続行ボタンを作る。付与先の読み取りは初期ページに限り、deck_effect_targets は照合済みの後続ページも扱う。"
  },
  "EventOption.IsLocked": {
   "class": "exposed",
@@ -598,16 +598,16 @@
   "type_full": "MegaCrit.Sts2.Core.Events.EventOption",
   "cs_type": "string",
   "kind": "auto_property",
-  "note": "event.options[].text_key は通常イベント9件の表示中の初期ボタンを現在の選択肢と参照照合して公開する。"
+  "note": "event.options[].text_key は付与を扱う通常イベント9件の初期行と、デッキ効果を扱う通常イベント15件の初期・後続行で、表示中のボタンと現在の EventModel._currentOptions を参照照合して公開する（sts2#1847）。"
  },
  "EventOption.WasChosen": {
   "class": "exposed",
   "json_key": "event.options[].was_chosen",
-  "note": "Chosen がコールバックの実行前に立てる。初期ページの付与候補は未選択の間だけ計算する。"
+  "note": "Chosen がコールバックの実行前に立てる。付与候補とデッキ効果候補は現在のページが未選択の間に読む。"
  },
  "EventRoom.CanonicalEvent": {
   "class": "static/derived",
-  "note": "部屋が保持する正規モデルの参照。event_id の出典で、付与先の読み取りでローカル個体の作成元を照合する。"
+  "note": "部屋が保持する正規モデルの参照。event_id の出典で、通常イベントの付与先・デッキ効果候補と開いた対象一覧でローカル個体の作成元を照合する。"
  },
  "ExtraPlayerFields.CardShopRemovalsUsed": {
   "class": "public",

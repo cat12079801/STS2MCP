@@ -8,6 +8,11 @@
   <ItemGroup>
     <Compile Include="../../McpMod.AncientDeckTargets.cs" Link="AncientDeckTargets.cs" />
     <Compile Include="../../McpMod.EventEnchantmentTargets.cs" Link="EventEnchantmentTargets.cs" />
+    <Compile Include="../../McpMod.EventDeckOptions.cs" Link="EventDeckOptions.cs" />
+    <Compile Include="../../McpMod.EventDeckTargets.cs" Link="EventDeckTargets.cs" />
+    <Compile Include="../../McpMod.DeckDecisionCards.cs" Link="DeckDecisionCards.cs" />
+    <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
+    <Compile Include="../../McpMod.UpgradePreviewFormatting.cs" Link="UpgradePreviewFormatting.cs" />
     <Compile Include="../../McpMod.StateAllowlist.Generated.cs" Link="StateAllowlist.Generated.cs" />
     <Compile Include="../../McpMod.Warnings.cs" Link="Warnings.cs" />
     <None Include="../../McpMod.StateBuilder.cs;../../McpMod.MultiplayerState.cs;../../McpMod.Formatting.cs"
@@ -28,8 +33,10 @@
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static object\? GetInstanceFieldValue\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_EventBuilderSource), '(?ms)^    private static void AddDeckState\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatEventMarkdown\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static CardModel BuildUpgradedCardPreview\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatMasterDeckMarkdown\(.*?^    \}').Value)))" />
     </ItemGroup>
-    <WriteLinesToFile File="$(IntermediateOutputPath)EventContractSource.g.cs" Lines="#nullable enable;using System.Runtime.CompilerServices%3B;using System.Text%3B;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Models%3B;using MegaCrit.Sts2.Core.Nodes.Events%3B;using MegaCrit.Sts2.Core.Nodes.GodotExtensions%3B;using MegaCrit.Sts2.Core.Nodes.Rooms%3B;using MegaCrit.Sts2.Core.Rooms%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_EventContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)EventContractSource.g.cs" Lines="#nullable enable;using System.Runtime.CompilerServices%3B;using System.Text%3B;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Cards%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Models%3B;using MegaCrit.Sts2.Core.Nodes.Events%3B;using MegaCrit.Sts2.Core.Nodes.GodotExtensions%3B;using MegaCrit.Sts2.Core.Nodes.Rooms%3B;using MegaCrit.Sts2.Core.Rooms%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_EventContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)EventContractSource.g.cs" />
     </ItemGroup>

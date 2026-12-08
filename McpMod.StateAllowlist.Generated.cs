@@ -137,7 +137,7 @@ public static partial class McpMod
     private const string PetPowerIdsKey = "power_ids";
     // Discovery._mockSelectedCard（個体ごとのテスト用上書き。安定入力で実手札の親 UID ごとに有無だけを通常選択経路の判定に使う。指定された札は公開しない。）
     private const string DiscoveryObservationContextKey = "discovery_observation_context";
-    // EventOption.TextKey（event.options[].text_key は通常イベント9件の表示中の初期ボタンを現在の選択肢と参照照合して公開する。）
+    // EventOption.TextKey（event.options[].text_key は付与を扱う通常イベント9件の初期行と、デッキ効果を扱う通常イベント15件の初期・後続行で、表示中のボタンと現在の EventModel._currentOptions を参照照合して公開する（sts2#1847）。）
     private const string EventOptionTextKey = "text_key";
     // ImpaledPower.Data.arrowSources（戦闘中の player.arrow_state.impalements[].slot_indices。ImpaledPower.Applier が所有者の Creature と一致する行だけ、公開された射撃・刺突から確定する矢の列を ImpaledPower.Arrows の順で所有者の枠添字に変換する。#1296（親指締め具の多段の入力）のため範囲に入れる。付与はフールのカード）
     private const string ArrowImpalementsKey = "impalements";

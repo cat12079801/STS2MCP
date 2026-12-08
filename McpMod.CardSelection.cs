@@ -161,7 +161,7 @@ public static partial class McpMod
 
     private static List<Dictionary<string, object?>>? BuildCardSelectCardRows(
         NCardGridSelectionScreen screen, HashSet<CardModel>? selection, Player? deckPlayer = null,
-        bool enchantSelection = false)
+        bool enchantSelection = false, bool deckEffectSelection = false)
     {
         if (!TryGetCardSelectCandidates(screen, out _, out var candidates, out var reason))
         {
@@ -183,6 +183,11 @@ public static partial class McpMod
             catch (Exception ex) { deckReadError = ex; }
         }
 
+        var duplicateCandidates = deckEffectSelection
+            ? candidates.GroupBy(card => card, ReferenceEqualityComparer.Instance)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key).ToHashSet(ReferenceEqualityComparer.Instance)
+            : null;
         var rows = new List<Dictionary<string, object?>>(candidates.Length);
         int selectedCount = 0;
         for (int i = 0; i < candidates.Length; i++)
@@ -198,9 +203,11 @@ public static partial class McpMod
                         throw new InvalidOperationException("Local player is unavailable");
                     if (deckReadError != null)
                         throw deckReadError;
-                    if (enchantSelection && (!ReferenceEquals(card.Owner, deckPlayer)
+                    if ((enchantSelection || deckEffectSelection) && (!ReferenceEquals(card.Owner, deckPlayer)
                         || !ReferenceEquals(card.Pile, deckPlayer.Deck)))
                         throw new InvalidOperationException("Candidate does not belong to the local deck");
+                    if (duplicateCandidates?.Contains(card) == true)
+                        throw new InvalidOperationException("Candidate occurs more than once in the selection.");
                     return deckIndices!.GetValueOrDefault(card)
                         ?? throw new InvalidOperationException("Candidate does not identify a unique card in the local deck");
                 }, $"card_select.cards[{i}]");

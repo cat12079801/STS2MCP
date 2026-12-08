@@ -123,7 +123,8 @@ public static partial class McpMod
     /// 2.17.0: singleplayer map route drawing from ordered map coordinates (sts2#1834).
     /// 2.18.0: local player's potion_reward_base_odds on map states (sts2#1835).
     /// </summary>
-    public const string StateSchema = "2.18.0";
+    /// 2.19.0: normal event deck effects, deck upgrade previews and selection indices (sts2#1847).
+    public const string StateSchema = "2.19.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

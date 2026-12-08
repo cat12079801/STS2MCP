@@ -209,8 +209,8 @@ namespace STS2_MCP
             Check(builder.Contains("battle[\"attempt_identity\"] = BuildBattleAttemptIdentity(attempt);")
                 && builder.Contains("battle[\"combat_log\"] = BuildCombatLogState(attempt);"), "battle の試行 ID と combat_log は同じ試行から読む");
             Check(Regex.Matches(builder, "state\\[\"decision_context\"\\] = BuildDecisionContext\\(").Count == 2
-                && builder.Contains("state[\"decision_context\"] = decision;")
-                && builder.Contains("state[\"decision_context\"] = shopDecision ?? BuildDecisionContext(")
+                && Regex.Matches(builder, "state\\[\"decision_context\"\\] = decision;").Count == 2
+                && builder.Contains("var decision = BuildDecisionContext(decisionScreen, null, runState,")
                 && builder.Contains("var context = BuildDecisionContext(\"relic\", input.Shown, runState, null, relicSelection: input);")
                 && builder.Contains("[\"decision_context\"] = context"), "5 つの選択画面に decision_context を付ける");
             Check(builder.Contains("state[\"potion_generation_pool\"] = BuildPotionGenerationPool(player);"), "player.potion_generation_pool");

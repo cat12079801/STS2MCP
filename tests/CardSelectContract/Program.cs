@@ -439,6 +439,7 @@ namespace STS2_MCP
 
             CheckShopRemovalRows();
             CheckEnchantSelection();
+            CheckDeckEffectSelections();
 
             // Lightweight integration assertions for entry points not linked into this
             // small boundary project (the entire state/action builders depend on Godot).
@@ -446,8 +447,7 @@ namespace STS2_MCP
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains("public const int StateSchemaVersion = 12;"), "published schema is 12 (sts2#1020)");
             Check(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(sources, "McpMod.cs")), @"public const string StateSchema = ""2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 2 (the exact version is checked in V0113CompatContract)");
             var stateSource = File.ReadAllText(Path.Combine(sources, "McpMod.StateBuilder.cs"));
-            Check(stateSource.Contains("IsShopRemovalSelection(shopDecision, local.NetId.ToString())")
-                && !stateSource.Contains("selected_outside_grid"), "state identifies shop removal via its local decision context");
+            Check(!stateSource.Contains("selected_outside_grid"), "state reports selected rows from the owning grid");
             var actionSource = File.ReadAllText(Path.Combine(sources, "McpMod.Actions.cs"));
             Check(actionSource.Contains("return ExecuteSelectGridCard(gridScreen, index, expectedUid);"), "action dispatches linked implementation with expected_uid");
             Check(actionSource.Contains("RevealCardSelectScreen(chooseScreen, revealed)")

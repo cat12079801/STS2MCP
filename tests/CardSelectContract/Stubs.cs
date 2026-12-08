@@ -33,6 +33,7 @@ namespace MegaCrit.Sts2.Core.Models
 
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
+    public enum CardTag { Strike, Defend }
     public enum PileType { Deck, Draw, Discard, Exhaust, Play }
     public class CardPile(PileType type)
     {
@@ -51,6 +52,7 @@ namespace MegaCrit.Sts2.Core.Entities.Players
     public class Player
     {
         public ulong NetId { get; init; }
+        public MegaCrit.Sts2.Core.Runs.RunState? RunState { get; set; }
         public MegaCrit.Sts2.Core.Entities.Cards.CardPile? Deck { get; set; }
     }
 }
@@ -61,6 +63,8 @@ namespace MegaCrit.Sts2.Core.Commands
     {
         public static void FromDeckForRemoval() { }
         public static void FromDeckGeneric() { }
+        public static void FromDeckForUpgrade() { }
+        public static void FromDeckForTransformation() { }
     }
 }
 
