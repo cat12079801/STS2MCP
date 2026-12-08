@@ -93,6 +93,7 @@ namespace MegaCrit.Sts2.Core.Entities.Players
         public PlayerCombatState? PlayerCombatState { get; set; }
         public Creatures.Creature Creature { get; }
         public ExtraPlayerFields ExtraFields { get; set; } = new();
+        public Odds.PlayerOddsSet? PlayerOdds { get; init; }
         public Player(Creatures.Creature? creature = null) => Creature = creature!;
     }
     // v0.114.0: auto-properties { get; set; }.
@@ -102,6 +103,23 @@ namespace MegaCrit.Sts2.Core.Entities.Players
         public int WongoPoints { get; set; }
         // 手書きの getter（backing field が無い）。自動実装プロパティとして読もうとすると null と理由になる。
         public int Computed => CardShopRemovalsUsed + 1;
+    }
+}
+namespace MegaCrit.Sts2.Core.Odds
+{
+    public class PlayerOddsSet
+    {
+        public PotionRewardOdds? PotionReward { get; init; }
+    }
+
+    public abstract class AbstractOdds(float value)
+    {
+        public float CurrentValue { get; protected set; } = value;
+    }
+
+    public class PotionRewardOdds(float value) : AbstractOdds(value)
+    {
+        public void SetCurrentValue(float next) => CurrentValue = next;
     }
 }
 namespace MegaCrit.Sts2.Core.Runs

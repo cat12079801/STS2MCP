@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.17.0",      // Contract version (semver) — see below
+  "schema": "2.18.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.17.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.18.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.17.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.18.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -313,6 +313,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.15.0** — [標準ソロのキャラクター選択画面](#標準ソロで選択済みのキャラクターschema-2150)に `selected_character_id` を加える（`cat12079801/sts2#1787`）。
 - **2.16.0** — [通常イベント9件](#通常イベントの付与先enchantment_targetsschema-2160)の初期行に原語キーを出し、付与候補に量と要求枚数を加える。[付与画面](#開いている付与画面schema-2160)に画面の付与 ID・量と候補のデッキ位置を加える（`cat12079801/sts2#1791`）。
 - **2.17.0** — 単人で指定順にマスの中心を結ぶ [`draw_map_route`](#draw_map_route) を加える（`cat12079801/sts2#1834`）。
+- **2.18.0** — `map` の本人の `player` に[ポーション報酬基礎率](#ポーション報酬基礎率schema-2180)を加える（`cat12079801/sts2#1835`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3841,9 +3842,26 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
     }
   },
   "run": { ... },
-  "player": { ... }
+  "player": {
+    "potion_reward_base_odds": 0.4
+    // ... other player fields
+  }
 }
 ```
+
+#### ポーション報酬基礎率（schema 2.18.0）
+
+`state_type == "map"` のとき、ソロ・マルチとも本人の `player.potion_reward_base_odds` に
+`Player.PlayerOdds.PotionReward.CurrentValue` の現在値を JSON number で返す。単位は 1 = 100% で、0 も有効な値。
+`map.travel_enabled`、部屋・マスの種別、経路によらず、読み取りごとに `AbstractOdds.CurrentValue` の有限な
+`float` をそのまま出す。根拠は v0.114.0（`sts2-ae309f85`）の `PotionRewardOdds.Roll`。
+エリート補正は抽選時の比較値にだけかかり、`WhiteBeastStatue.ShouldForcePotionReward` が強制提示を成立させると、
+`Roll` は抽選と基礎率の更新を飛ばす。像を所持する場合も欄には現在の基礎率が入る。
+
+宣言された自動実装プロパティの backing field を読み取る。参照の欠落・型の不一致・非有限値では、基礎率を `null` とし、
+`player.unavailable_reasons.potion_reward_base_odds` と応答の `warnings` に理由を返す。他の `player` の項目は保持する。
+非 map とマルチの `players[]` では、このキーと対応する欠測理由を省略する。
+`PlayerOdds` 集合、カードレア度の補正、乱数、将来の抽選結果は非公開。
 
 ### `event` — Event / Ancient Encounter
 

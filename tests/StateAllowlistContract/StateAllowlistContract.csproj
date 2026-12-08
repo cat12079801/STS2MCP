@@ -13,6 +13,7 @@
     <Compile Include="../../McpMod.StateAllowlistFormatting.cs" Link="StateAllowlistFormatting.cs" />
     <Compile Include="../../McpMod.StateAllowlist.Generated.cs" Link="StateAllowlist.Generated.cs" />
     <Compile Include="../../McpMod.RunState.cs" Link="RunState.cs" />
+    <Compile Include="../../McpMod.PotionRewardBaseOdds.cs" Link="PotionRewardBaseOdds.cs" />
     <None Include="../../McpMod.StateBuilder.cs;../../McpMod.MultiplayerState.cs;../../McpMod.Formatting.cs;../../McpMod.CardDetailsFormatting.cs;../../McpMod.PowerInternalState.cs"
           Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

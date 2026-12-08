@@ -115,6 +115,7 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine", "MonsterMoveStateMachine", "entity"),
 ]
 BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
+POTION_REWARD_BASE_ODDS_PATH = "Player.PlayerOdds.PotionReward.CurrentValue"
 # ラン、商人、イベント、宝箱、クリスタル球では専用 reader に関係するメンバーを対象とする。
 BASE_MEMBER_SCOPE = {
     "RunState": {"Modifiers", "GameMode"},
@@ -172,9 +173,14 @@ MODIFIER_WORDS = {"public", "private", "protected", "internal", "readonly", "vol
                   "required", "sealed", "override", "virtual", "abstract", "static", "const",
                   "extern", "unsafe", "partial", "async", "event"}
 
-CLASS_RE = re.compile(
+CLASS_HEAD = (
     r"^(?P<indent>\t*)(?:(?:public|private|protected|internal|sealed|abstract|static|partial|file|readonly)\s+)*"
-    r"(?P<kw>class|struct|record|interface|enum)\s+(?P<name>\w+)(?:<[^>]*>)?(?:\s*:\s*(?P<bases>[^{]+))?\s*$")
+    r"(?P<kw>class|struct|record|interface|enum)\s+(?P<name>\w+)(?:<[^>]*>)?")
+CLASS_END = r"(?:\s*:\s*(?P<bases>[^{]+))?\s*$"
+CLASS_RE = re.compile(CLASS_HEAD + CLASS_END)
+PRIMARY_CTOR_CLASS_RE = re.compile(CLASS_HEAD + r"(?:\([^()]*\))?" + CLASS_END)
+POTION_REWARD_ODDS_CLASS_RE = re.compile(
+    CLASS_HEAD + r"(?=\s*:\s*(?:MegaCrit\.Sts2\.Core\.Odds\.)?AbstractOdds\s*(?:,|$))" + CLASS_END)
 FIELD_RE = re.compile(
     r"^(?P<mods>(?:(?:public|private|protected|internal|readonly|volatile|new|required)\s+)+)"
     r"(?P<type>[\w.<>\[\],?() ]+?)\s+(?P<name>\w+)\s*(?:=\s*(?P<init>.*))?;$")
@@ -288,13 +294,13 @@ def indent_of(s: str) -> int:
     return len(s) - len(s.lstrip("\t"))
 
 
-def parse_file(path: Path, family: str, namespace: str) -> list[ClassInfo]:
+def parse_file(path: Path, family: str, namespace: str, class_re=CLASS_RE) -> list[ClassInfo]:
     lines = path.read_text(encoding="utf-8-sig").splitlines()
     classes: list[ClassInfo] = []
     # まずクラスの範囲を字下げで決める
     regions = []  # (cls, start_body, end_body, indent)
     for i, raw in enumerate(lines):
-        m = CLASS_RE.match(raw)
+        m = class_re.match(raw)
         if not m or m.group("kw") not in ("class", "record", "struct"):
             continue
         ind = len(m.group("indent"))
@@ -384,7 +390,7 @@ def parse_class_body(ci: ClassInfo, lines: list[str], start: int, end: int, mind
         if pm:
             mods = pm.group("mods").split()
             name = pm.group("name")
-            if not is_static and not ({"virtual", "override", "abstract"} & set(mods) and not pm.group("setter")):
+            if not is_static and "abstract" not in mods and not ({"virtual", "override"} & set(mods) and not pm.group("setter")):
                 ci.members.append(Member(
                     owner=ci.name, name=name, ctype=pm.group("type").strip(),
                     kind="auto_property" if pm.group("setter") else "getonly_auto_property",
@@ -580,6 +586,38 @@ def collect(decompile: Path):
         if ci.outer is None and ci.family not in ("entity", "base"):
             members.extend(find_dynamic_var_mutations(ci, lines))
     return classes, members, lines_cache
+
+
+def collect_potion_reward_base_odds(decompile: Path, classes: dict[str, ClassInfo]) -> tuple[ClassInfo, Member]:
+    """専用 reader の 1 経路を照合し、末端の宣言を公開経路の行として返す。"""
+    ns = "MegaCrit.Sts2.Core.Odds"
+
+    def odds_class(name: str, class_re=CLASS_RE, *, declaration: str | None = None) -> ClassInfo:
+        path = decompile / ns / f"{name}.cs"
+        if path.is_file():
+            for ci in parse_file(path, "entity", ns, class_re):
+                if ci.name == name:
+                    return ci
+        raise ValueError(f"{declaration or f'{ns}.{name}'} の宣言が無い")
+
+    def require_property(ci: ClassInfo, name: str, ctype: str) -> Member:
+        for member in ci.members:
+            if member.name == name and member.kind == "auto_property" and member.ctype == ctype:
+                return member
+        raise ValueError(f"{type_full_name(ci)}.{name} の自動実装プロパティ（{ctype}）が無い")
+
+    player = classes.get("Player")
+    if player is None:
+        raise ValueError("MegaCrit.Sts2.Core.Entities.Players.Player の宣言が無い")
+    odds = odds_class("PlayerOddsSet")
+    odds_class("PotionRewardOdds", POTION_REWARD_ODDS_CLASS_RE, declaration="PotionRewardOdds : AbstractOdds")
+    abstract = odds_class("AbstractOdds", PRIMARY_CTOR_CLASS_RE)
+
+    require_property(player, "PlayerOdds", "PlayerOddsSet")
+    require_property(odds, "PotionReward", "PotionRewardOdds")
+    member = require_property(abstract, "CurrentValue", "float")
+    member.owner = POTION_REWARD_BASE_ODDS_PATH.rsplit(".", 1)[0]
+    return abstract, member
 
 
 def build_token_index(decompile: Path) -> dict[str, set[str]]:
@@ -1420,6 +1458,12 @@ def main() -> int:
     decompile = args.decompile.expanduser().resolve()
 
     classes, members, _ = collect(decompile)
+    declarations = [(classes[m.declared_on], m) for m in members]
+    try:
+        declarations.append(collect_potion_reward_base_odds(decompile, classes))
+    except ValueError as ex:
+        print(f"{POTION_REWARD_BASE_ODDS_PATH}: {ex}", file=sys.stderr)
+        return 2
     pool_of = assign_pools(decompile, classes)
     tok_index = build_token_index(decompile)
     mod = load_mod(mod_dir)
@@ -1430,16 +1474,17 @@ def main() -> int:
 
     rows = []
     partial_errors: list[str] = []
-    for m in members:
+    for ci, m in declarations:
         top = m.owner.split(".")[0]
-        ci = classes[m.owner] if m.owner in classes else classes[top]
         # 外部（別クラス）からの参照。公開の包みのプロパティ・公開フィールドだけ
         pub = m.wrapper if (m.wrapper and m.wrapper_access in ("public", "internal")) else (
             m.name if m.access in ("public", "internal") and m.kind != "data_field" else None)
-        if pub and pub in tok_index:
+        # 経路を限定した行に、末端の基底メンバー全体への参照や被覆を混ぜない。
+        scoped_odds = m.key == POTION_REWARD_BASE_ODDS_PATH
+        if not scoped_odds and pub and pub in tok_index:
             ext = sorted(x for x in tok_index[pub] if x != top and x not in (m.owner,))
             m.external = set(ext[:8]) | ({f"(+{len(ext) - 8})"} if len(ext) > 8 else set())
-        cov, partial_cov = mod_coverage(mod, m, classes, sx, desc)
+        cov, partial_cov = ([], []) if scoped_odds else mod_coverage(mod, m, classes, sx, desc)
         if m.kind == "dynamic_var_mutation" and m.family in generic_dv:
             cov = [generic_dv[m.family] + "（DynamicVars を丸ごと出す）"]
         entry = manual.get(m.key)
@@ -1486,7 +1531,7 @@ def main() -> int:
             "access": m.access, "wrapper": m.wrapper or "", "saved": m.saved,
             "declared_on": m.declared_on, "family": m.family, "type_full": type_full_name(ci),
             "pool": (entry or {}).get("pool") or owner_pool(m, classes, pool_of),
-            "line": f"{classes[top].file.name}:{m.line}",
+            "line": f"{ci.file.name}:{m.line}",
             "writers": sorted(m.writers), "readers": sorted(m.readers), "external": sorted(m.external),
             "coverage": cov, "class": cls, "source": source,
             "note": entry.get("note", ""), "json_key": entry.get("json_key", ""),
@@ -1800,6 +1845,11 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "開いた付与画面の専用 reader は `NDeckEnchantSelectScreen.ShowScreen` が保持したモデルの ID と量を読み、"
                "グリッドの候補を本人のデッキ内の実札と参照照合する。"
                "[通常イベントと付与画面の契約](raw-full.md#通常イベントの付与先enchantment_targetsschema-2160)を参照。\n")
+
+    out.append("ポーション報酬の基礎率は、`Player.PlayerOdds` を hidden とし、"
+               "`Player.PlayerOdds.PotionReward.CurrentValue` だけを専用 reader で公開する。"
+               "専用 reader は map の本人の `player.potion_reward_base_odds` に `float` の実値を出す。"
+               "[ポーション報酬基礎率の契約](raw-full.md#ポーション報酬基礎率schema-2180)を参照。\n")
 
     def table(title, sel, cols, intro=""):
         rs = [r for r in rows if sel(r)]

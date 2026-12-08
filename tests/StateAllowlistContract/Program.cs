@@ -525,6 +525,10 @@ public static partial class McpMod
             int player = source.IndexOf($"result[\"player\"] = BuildPlayerState({local}, screen,", StringComparison.Ordinal);
             Check(selection >= 0 && selection < common && common < player,
                 "通常の戦闘と戦闘中の選択は、画面分岐の後で同じローカル player ビルダーを通る");
+            Check(source.Contains($"var {local} = LocalContext.GetMe(runState);", StringComparison.Ordinal)
+                && System.Text.RegularExpressions.Regex.IsMatch(source,
+                    $@"var screen = result.GetValueOrDefault\(""state_type""\) as string;\s*if \({local} != null\)\s*\{{\s*result\[""player""\] = BuildPlayerState\({local}, screen,"),
+                "ソロ・マルチとも本人と最終 state_type を player ビルダーに渡す");
         }
         foreach (string call in new[]
                  {
@@ -539,6 +543,12 @@ public static partial class McpMod
         int playerBuilderEnd = builder.IndexOf("return state;", playerBuilder, StringComparison.Ordinal);
         Check(builder[playerBuilder..playerBuilderEnd].Contains("AttachPlayerAllowlistedState(state, player);"),
             "共通のローカル player ビルダーで、渡された Player に許可リストの項目を付ける");
+        Check(System.Text.RegularExpressions.Regex.IsMatch(builder[playerBuilder..playerBuilderEnd],
+                @"(?m)^        AttachPotionRewardBaseOdds\(state, player, screen\);\r?$")
+            && builder.Split("AttachPotionRewardBaseOdds(").Length == 2
+            && !multiplayer.Contains("AttachPotionRewardBaseOdds(", StringComparison.Ordinal)
+            && multiplayer.Split("BuildPlayerState(").Length == 2,
+            "基礎率は共通の本人用 builder の戦闘分岐の外でのみ読み、仲間の要約には付けない");
         Check(builder.Split("AttachAllowlistedState(entry, \"power\", power, $\"status.{entry[\"id\"]}\");").Length == 3,
             "パワーの行の 2 経路（通常・説明を読めないとき）とも");
         Check(System.Text.RegularExpressions.Regex.Matches(builder,
@@ -563,6 +573,7 @@ public static partial class McpMod
         while (root != null && !File.Exists(Path.Combine(root.FullName, "tools", "state_inventory.py")))
             root = root.Parent;
         Check(root != null, "リポジトリのルート（tools/state_inventory.py）が見つかる");
+        CheckPotionRewardBaseOddsClassification(root!.FullName);
         string python = Environment.GetEnvironmentVariable("STS2_PYTHON") is { Length: > 0 } configured ? configured : "python3";
         var start = new System.Diagnostics.ProcessStartInfo(python)
         {
@@ -582,6 +593,7 @@ public static partial class McpMod
     {
         RunGeneratedIsCurrentContract();
         RunGeneratedTableContract();
+        RunPotionRewardBaseOddsContract();
         RunCreatureActivityContract();
         RunCardContract();
         RunPowerContract();

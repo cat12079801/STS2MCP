@@ -151,6 +151,8 @@ public static partial class McpMod
     private const string CardSelectEnchantmentAmountKey = "enchantment_amount";
     // NTreasureRoomRelicCollection._isEmptyChest（InitializeRelics が立てる空箱の印。開封演出で画面に現れた後と選択完了後に treasure.empty_chest へ出す。）
     private const string TreasureEmptyChestKey = "empty_chest";
+    // Player.PlayerOdds.PotionReward.CurrentValue（state_type が map のとき、本人の player.potion_reward_base_odds に未加工の float を JSON number（1 = 100%）で出す。PotionRewardOdds.Roll が部屋補正の前に読む AbstractOdds.CurrentValue。2026-12-08 の公開例外（sts2#1835）。）
+    private const string PotionRewardBaseOddsKey = "potion_reward_base_odds";
     // Player._potionSlots（所持行は player.potions。安定した戦闘入力で三択瓶に既存の介入源があるときは同じ物理 slot を choice_potion_context に出す。PotionModel.RemoveBeforeUse で消える個体だけを通知の列から除く（sts2#1353）。）
     private const string ChoicePotionContextKey = "choice_potion_context";
     // PlayerCombatState._arrows（戦闘中の player.arrow_state.slots。PlayerCombatState.Arrows の順で、所有者の画面の矢枠と公開された射撃・回収・破壊から確定できる状態を枠添字・状態・使用可否・破壊予定に整形する）

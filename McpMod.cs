@@ -121,8 +121,9 @@ public static partial class McpMod
     /// 2.15.0: selected character ID on the standard solo character-select screen (sts2#1787).
     /// 2.16.0: normal event enchantment candidates and open enchantment selections (sts2#1791).
     /// 2.17.0: singleplayer map route drawing from ordered map coordinates (sts2#1834).
+    /// 2.18.0: local player's potion_reward_base_odds on map states (sts2#1835).
     /// </summary>
-    public const string StateSchema = "2.17.0";
+    public const string StateSchema = "2.18.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

@@ -1158,7 +1158,18 @@
  },
  "Player.PlayerOdds": {
   "class": "hidden",
-  "note": "カードのレア度・ポーションの出現率のオフセット（CardRarityOdds・PotionRewardOdds）。見た報酬の履歴から決まるが、画面には出ないので出さない（人間に見えない情報で遊ばない。調整役の判断 2026-11-19）"
+  "note": "odds 集合・カードレア度・乱数・将来の抽選結果は非公開。公開例外は Player.PlayerOdds.PotionReward.CurrentValue のみ（2026-12-08 ユーザー指示、sts2#1835）。"
+ },
+ "Player.PlayerOdds.PotionReward.CurrentValue": {
+  "class": "public",
+  "note": "state_type が map のとき、本人の player.potion_reward_base_odds に未加工の float を JSON number（1 = 100%）で出す。PotionRewardOdds.Roll が部屋補正の前に読む AbstractOdds.CurrentValue。2026-12-08 の公開例外（sts2#1835）。",
+  "json_key": "potion_reward_base_odds",
+  "effect": "PotionRewardOdds.Roll・WhiteBeastStatue.ShouldForcePotionReward",
+  "written": "AbstractOdds..ctor・AbstractOdds.OverrideCurrentValue・PotionRewardOdds.Roll",
+  "reader_key": "PotionRewardBaseOddsKey",
+  "type_full": "MegaCrit.Sts2.Core.Odds.AbstractOdds",
+  "cs_type": "float",
+  "kind": "auto_property"
  },
  "Player.RelicGrabBag": {
   "class": "hidden",

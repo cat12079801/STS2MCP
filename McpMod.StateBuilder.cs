@@ -1757,6 +1757,7 @@ public static partial class McpMod
         state["gold"] = player.Gold;
         AttachPetsState(state, player, "player");
         AttachPlayerAllowlistedState(state, player);
+        AttachPotionRewardBaseOdds(state, player, screen);
 
         // Powers (status effects)
         state["status"] = creature == null ? null : BuildPowersState(creature);
