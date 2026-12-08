@@ -146,6 +146,7 @@ namespace MegaCrit.Sts2.Core.Runs
         public IReadOnlyList<AbstractModel> RunModels { get; } = [];
         public IReadOnlyList<AbstractModel> BadgeModels { get; } = [];
         public IReadOnlyList<AbstractModel> Modifiers { get; } = [];
+        public AbstractModel? Dominion { get; set; }
         public int CurrentActIndex { get; set; }
         public int CardMultiplayerConstraint => 0;
         public MegaCrit.Sts2.Core.Rooms.EventRoom? CurrentRoom { get; set; }

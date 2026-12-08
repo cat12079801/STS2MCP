@@ -16,6 +16,15 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    // CardPileCmd.Add and CardCmd.Transform both run these hooks on deck additions.
+    private static readonly IReadOnlySet<string> EventDeckAdditionHooks = new HashSet<string>(StringComparer.Ordinal)
+    {
+        nameof(AbstractModel.TryModifyCardBeingAddedToDeck),
+        nameof(AbstractModel.TryModifyCardBeingAddedToDeckLate),
+        nameof(AbstractModel.AfterCardChangedPiles),
+        nameof(AbstractModel.AfterCardChangedPilesLate)
+    };
+
     private sealed record EventCardReward(CardCreationOptions Options, int Draw, int Choose,
         string Destination, bool UpgradeAfterGeneration = false);
 
@@ -70,10 +79,9 @@ public static partial class McpMod
         }
         inputs["card_rewards"] = rows;
 
-        var hooks = new HashSet<string>(StringComparer.Ordinal)
+        var hooks = new HashSet<string>(EventDeckAdditionHooks, StringComparer.Ordinal)
         {
-            "TryModifyCardRewardOptions", "TryModifyCardRewardOptionsLate",
-            "TryModifyCardBeingAddedToDeck", "TryModifyCardBeingAddedToDeckLate"
+            "TryModifyCardRewardOptions", "TryModifyCardRewardOptionsLate"
         };
         if (rewards.Any(reward => !reward.Options.Flags.HasFlag(CardCreationFlags.NoCardPoolModifications)))
             hooks.UnionWith(new[] { "ModifyCardRewardCreationOptions", "ModifyCardRewardCreationOptionsLate" });
@@ -83,26 +91,33 @@ public static partial class McpMod
             hooks.UnionWith(new[] { "TryModifyCardRewardAlternatives", "TryModifyRewards", "TryModifyRewardsLate" });
         if (definition.Source == "TheFutureOfPotions.Trade")
             hooks.Add("AfterPotionDiscarded");
-        try
-        {
-            if (HasEventCardHooks(player, hooks))
-                reasons["card_rewards.hooks"] = "An active model or external subscriber can change generation, reward options or deck addition.";
-        }
-        catch (Exception)
-        {
-            reasons["card_rewards.hooks"] = "The active card reward hooks could not be verified.";
-        }
+        CheckEventCardHooks(player, reasons, "card_rewards.hooks", hooks, "generation, reward options or deck addition");
         if (inputs.GetValueOrDefault("reward_batches") is int batches && batches > 1)
             reasons["card_rewards.later_batches"] = "Later batches follow a reward choice that can change the run.";
     }
 
+    private static void CheckEventCardHooks(Player owner, Dictionary<string, string> reasons, string field,
+        IReadOnlySet<string>? hooks = null, string effects = "deck addition")
+    {
+        try
+        {
+            if (HasEventCardHooks(owner, hooks ?? EventDeckAdditionHooks))
+                reasons[field] = $"An active model or external subscriber can change {effects}.";
+        }
+        catch (Exception)
+        {
+            reasons[field] = $"The active hooks for {effects} could not be verified.";
+        }
+    }
+
     // Inspect stock listener types only. RunState.IterateHookListeners also invokes
     // ModHelper's subscriber delegates, which must not run during observation.
-    private static bool HasEventCardHooks(Player owner, HashSet<string> hooks)
+    private static bool HasEventCardHooks(Player owner, IReadOnlySet<string> hooks)
     {
         if (CountModHookSubscribers("_runHookSubscribers") > 0) return true;
         var run = (RunState)owner.RunState;
         IEnumerable<AbstractModel> models = run.Modifiers.Cast<AbstractModel>().Concat(run.RunModels).Concat(run.BadgeModels);
+        if (run.Dominion is { } dominion) models = models.Append(dominion);
         foreach (var player in run.Players.Where(player => player.IsActiveForHooks))
         {
             var deck = player.Deck?.Cards ?? throw new InvalidOperationException("Hook owner deck is unavailable.");

@@ -79,6 +79,7 @@ static class EntropicBrewChecks
             typeof(Flight), typeof(DebufferModel), typeof(MultiplayerScalingModel), typeof(KinDominion),
             typeof(Strawberry), typeof(Pear), typeof(Mango), typeof(NutritiousOyster),
             typeof(LoomingFruit), typeof(Circlet), typeof(JeweledMask), typeof(Neow),
+            typeof(DaughterOfTheWind), typeof(MrStruggles), typeof(BingBong),
             typeof(MegaCrit.Sts2.Core.Models.Monsters.Wuppy) }).ToArray());
         typeof(ModelDb).GetField("_allPotionPools", PrivateStatic)!.SetValue(null,
             new PotionPoolModel[] { ModelDb.PotionPool<IroncladPotionPool>(), ModelDb.PotionPool<SharedPotionPool>() });

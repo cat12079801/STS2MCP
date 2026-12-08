@@ -21,6 +21,10 @@ static class EventRandomPreviewChecks
     {
         object? Call(string name, params object?[] args) => mod.GetMethod(name, Static)!.Invoke(null, args);
         static Dictionary<string, object?> Row(object? value) => (Dictionary<string, object?>)value!;
+        var dolls = (IEnumerable<string>)Call("ReadDollRoomRelicIds")!;
+        check(dolls.OrderBy(id => id, StringComparer.Ordinal)
+            .SequenceEqual(new[] { "BING_BONG", "DAUGHTER_OF_THE_WIND", "MR_STRUGGLES" }),
+            "the installed DLL's DollRoom._dolls yields the three fixed relic IDs");
         const string strikeDescription = "Deal {Damage:diff()} damage.";
         var locator = (LocManager)RuntimeHelpers.GetUninitializedObject(typeof(LocManager));
         typeof(LocManager).GetField("_tables", Instance)!.SetValue(locator, new Dictionary<string, LocTable>

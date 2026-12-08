@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -70,6 +71,7 @@ public static partial class McpMod
                     break;
                 case EventRandomKind.Transform:
                     path = "transformations";
+                    CheckEventCardHooks(owner, reasons, "transformations.hooks");
                     if (deck == null) Fail(deckPath, deckError ?? new InvalidOperationException("Deck is unavailable."));
                     else AttachEventTransformations(option, inputs, deck, owner, Fail);
                     break;
@@ -82,12 +84,14 @@ public static partial class McpMod
                     break;
                 case EventRandomKind.Curse:
                     path = "card_candidates";
+                    CheckEventCardHooks(owner, reasons, "card_candidates.hooks");
                     inputs["card_candidates"] = BuildEventCardCandidates(ModelDb.CardPool<CurseCardPool>()
                         .GetUnlockedCards(owner.UnlockState, owner.RunState.CardMultiplayerConstraint)
                         .Where(card => card.CanBeGeneratedByModifiers), owner);
                     break;
                 case EventRandomKind.TrashCards:
                     path = "card_candidates";
+                    CheckEventCardHooks(owner, reasons, "card_candidates.hooks");
                     inputs["card_candidates"] = BuildEventCardCandidates(ReadTrashHeapPool<CardModel>("Cards"), owner);
                     break;
                 case EventRandomKind.TrashRelics:
@@ -95,7 +99,8 @@ public static partial class McpMod
                     inputs["relic_candidates"] = EventIdCounts(ReadTrashHeapPool<RelicModel>("Relics").Select(relic => relic.Id.Entry));
                     break;
                 case EventRandomKind.Dolls:
-                    inputs["relic_candidates"] = EventIdCounts(new[] { "DAUGHTER_OF_THE_WIND", "MR_STRUGGLES", "BING_BONG" });
+                    path = "relic_candidates";
+                    inputs["relic_candidates"] = EventIdCounts(ReadDollRoomRelicIds());
                     inputs["draw_count"] = definition.Key switch
                     {
                         "INITIAL.options.TAKE_SOME_TIME" => 2,
@@ -271,8 +276,24 @@ public static partial class McpMod
             }).ToList();
 
     private static IEnumerable<T> ReadTrashHeapPool<T>(string property) =>
-        typeof(TrashHeap).GetProperty(property, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+        typeof(TrashHeap).GetProperty(property, BindingFlags.Static | BindingFlags.NonPublic)
             ?.GetValue(null) as T[] ?? throw new InvalidOperationException($"TrashHeap.{property} is unavailable.");
+
+    private static IEnumerable<string> ReadDollRoomRelicIds()
+    {
+        var field = typeof(DollRoom).GetField("_dolls", BindingFlags.Static | BindingFlags.NonPublic);
+        if (field?.GetValue(null) is not Array dolls)
+            throw new InvalidOperationException("DollRoom._dolls is unavailable.");
+        var relicField = field.FieldType.GetElementType()?.GetField("relic", BindingFlags.Instance | BindingFlags.Public);
+        if (relicField == null)
+            throw new InvalidOperationException("DollRoom.DollChoice.relic is unavailable.");
+        foreach (var doll in dolls)
+        {
+            if (relicField.GetValue(doll) is not RelicModel relic || string.IsNullOrWhiteSpace(relic.Id.Entry))
+                throw new InvalidOperationException("A DollRoom choice has no readable relic ID.");
+            yield return relic.Id.Entry;
+        }
+    }
 
     private static List<Dictionary<string, object?>> EventIdCounts(IEnumerable<string> ids)
         => ids.GroupBy(id => id, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal)

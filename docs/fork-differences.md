@@ -310,7 +310,9 @@
   `random_effect_inputs` を出す。`EndlessConveyor.ObserveChef/SpicySnappy`、`TabletOfTruth.LoseMaxHpAndUpgrade`、
   `Reflections.TouchAMirror`、`WelcomeToWongos.Leave` の候補をデッキ位置で結ぶ。降格後の再強化と
   `CardModel.FinalizeUpgradeInternal` 後の表示も返す。`CardFactory.GetDefaultTransformationOptions` の戦闘外候補は元個体ごとに多重度を返す。
-  ポーション・固定品・カード報酬の候補を公開し、取得不能な箇所は理由を返す。
+  ポーション・固定品・カード報酬の候補を公開する。人形の候補は `DollRoom._dolls` の固定集合から読む。
+  札報酬・変化・博物館とガラクタの山の札では、`CardPileCmd.Add` / `CardCmd.Transform` のデッキ追加フックに
+  関わるリスナーがいると、候補とともに `known: false` と理由を返す。
   [JSON 契約とゲーム側の出典](raw-full.md#通常イベントの無作為効果の入力schema-2200)
 - **選択前のデッキ表示**（schema 2.19.0）は、対象イベントと鍛冶で `tags/is_removable/is_transformable`、
   通常店の除去提示中は `tags/is_removable` を本人のデッキ行に出す。強化を提示する局面は強化可能な札に

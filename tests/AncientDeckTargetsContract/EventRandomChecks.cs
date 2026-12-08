@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
@@ -17,6 +18,18 @@ public static partial class McpMod
     private sealed class ChangingCardReward : RelicModel
     {
         public override bool TryModifyCardRewardOptions() => throw new InvalidOperationException("Do not invoke the hook.");
+    }
+
+    private sealed class LatePileChange : AbstractModel
+    {
+        public override Task AfterCardChangedPilesLate(CardModel card, PileType oldPile, AbstractModel? clonedBy)
+            => throw new InvalidOperationException("Do not invoke a Dominion's notification.");
+    }
+
+    private sealed class LateDeckReplacement : RelicModel
+    {
+        public override bool TryModifyCardBeingAddedToDeckLate(CardModel card, out CardModel? replacement)
+            => throw new InvalidOperationException("Do not invoke the late replacement hook.");
     }
 
     private static void CheckEventRandomInputs()
@@ -250,5 +263,63 @@ public static partial class McpMod
         RunSubscriberCount = 1;
         Check(Reason(Inputs(Read().Options), "card_rewards.hooks"), "external hooks make the output uncertain");
         RunSubscriberCount = 0;
+
+        static bool HookUncertain(JsonElement input, string path) => !Known(input)
+            && input.GetProperty("unavailable_reasons").TryGetProperty(path, out var reason)
+            && reason.GetString()!.StartsWith("An active model or external subscriber", StringComparison.Ordinal);
+
+        var bingBong = new BingBong();
+        player.Relics = [bingBong];
+        Check(HookUncertain(Inputs(Read().Options), "card_rewards.hooks"), "BingBong can duplicate the Automaton's card");
+
+        var aroma = new AromaOfChaos();
+        Show(aroma, new AromaOfChaos { CanonicalInstance = aroma }, "INITIAL.options.LET_GO");
+        foreach (var relic in new RelicModel[] { bingBong, new FrozenEgg(), new LateDeckReplacement() })
+        {
+            player.Relics = [relic];
+            var option = Read().Options[0];
+            var input = option.GetProperty("random_effect_inputs");
+            Check(HookUncertain(input, "transformations.hooks")
+                && input.GetProperty("transformations").GetArrayLength() == 2
+                && option.GetProperty("deck_effect_targets").GetProperty("known").GetBoolean(),
+                $"{relic.Id.Entry} makes transformation outcomes uncertain while keeping manual targets and base candidates");
+        }
+        bingBong.IsMelted = true;
+        player.Relics = [bingBong];
+        Check(Known(Inputs(Read().Options)), "a melted relic is outside the hook roster");
+        bingBong.IsMelted = false;
+        player.Relics = [];
+        run.Dominion = new LatePileChange();
+        Check(HookUncertain(Inputs(Read().Options), "transformations.hooks"), "Dominion's late pile hook is included");
+        run.Dominion = null;
+        Check(Known(Inputs(Read().Options)), "ordinary transformations recover after a listener leaves");
+
+        player.Relics = [bingBong];
+        Show(heap, new TrashHeap { CanonicalInstance = heap }, "INITIAL.options.GRAB", "INITIAL.options.DIVE_IN");
+        var heapWithBing = Read();
+        Check(HookUncertain(Inputs(heapWithBing.Options), "card_candidates.hooks")
+            && Inputs(heapWithBing.Options).GetProperty("card_candidates").GetArrayLength() == 2
+            && Known(Inputs(heapWithBing.Options, 1)), "BingBong affects Trash Heap's card but the relic pool remains known");
+        Show(museum, new MuseumOfTorture { CanonicalInstance = museum }, "DISPLAY.options.TAKE");
+        var museumWithBing = Inputs(Read().Options);
+        Check(HookUncertain(museumWithBing, "card_candidates.hooks")
+            && museumWithBing.GetProperty("card_candidates")[0].GetProperty("id").GetString() == "DOUBT",
+            "BingBong affects Museum's curse addition");
+
+        var dolls = new DollRoom();
+        Show(dolls, new DollRoom { CanonicalInstance = dolls }, "INITIAL.options.RANDOM",
+            "INITIAL.options.TAKE_SOME_TIME", "INITIAL.options.EXAMINE");
+        var dollOptions = Read().Options;
+        for (int i = 0; i < 3; i++)
+        {
+            var input = Inputs(dollOptions, i);
+            var candidates = input.GetProperty("relic_candidates");
+            Check(Known(input) && input.GetProperty("draw_count").GetInt32() == i + 1
+                && input.GetProperty("choose_from_draw").GetBoolean() == (i > 0)
+                && candidates.EnumerateArray().Select(row => row.GetProperty("id").GetString())
+                    .SequenceEqual(new[] { "BING_BONG", "DAUGHTER_OF_THE_WIND", "MR_STRUGGLES" })
+                && candidates.EnumerateArray().All(row => row.GetProperty("multiplicity").GetInt32() == 1),
+                "Doll Room reads the fixed relic pool for each option");
+        }
     }
 }

@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Relics;
 
 namespace STS2_MCP
 {
@@ -37,7 +38,15 @@ namespace MegaCrit.Sts2.Core.Models.Events
     public sealed class WuppyInTrouble() : EventModel(new("WUPPY_IN_TROUBLE"), new("ワッピー"));
     public sealed class TheLegendsWereTrue() : EventModel(new("THE_LEGENDS_WERE_TRUE"), new("伝説"));
     public sealed class WarHistorianRepy() : EventModel(new("WAR_HISTORIAN_REPY"), new("歴史家"));
-    public sealed class DollRoom() : EventModel(new("DOLL_ROOM"), new("人形"));
+    public sealed class DollRoom() : EventModel(new("DOLL_ROOM"), new("人形"))
+    {
+        private sealed class DollChoice(RelicModel model)
+        {
+            public readonly RelicModel relic = model;
+        }
+
+        private static readonly DollChoice[] _dolls = [new(new DaughterOfTheWind()), new(new MrStruggles()), new(new BingBong())];
+    }
     public sealed class InfestedAutomaton() : EventModel(new("INFESTED_AUTOMATON"), new("機械"));
     public sealed class WaterfallOfObviousSecrets() : EventModel(new("WATERFALL_OF_OBVIOUS_SECRETS"), new("滝"));
     public sealed class BrainLeech() : EventModel(new("BRAIN_LEECH"), new("ヒル"));
@@ -50,6 +59,32 @@ namespace MegaCrit.Sts2.Core.Models.Events
     public sealed class UnrestSite() : EventModel(new("UNREST_SITE"), new("不穏"));
     public sealed class BattlewornDummy() : EventModel(new("BATTLEWORN_DUMMY"), new("ダミー"));
     public sealed class PunchOff() : EventModel(new("PUNCH_OFF"), new("拳"));
+}
+
+namespace MegaCrit.Sts2.Core.Models.Relics
+{
+    public sealed class DaughterOfTheWind : RelicModel
+    {
+        public override ModelId Id => new("DAUGHTER_OF_THE_WIND");
+    }
+
+    public sealed class MrStruggles : RelicModel
+    {
+        public override ModelId Id => new("MR_STRUGGLES");
+    }
+
+    public sealed class BingBong : RelicModel
+    {
+        public override ModelId Id => new("BING_BONG");
+        public override Task AfterCardChangedPiles(CardModel card, PileType oldPile, AbstractModel? clonedBy)
+            => throw new InvalidOperationException("Do not invoke BingBong's notification.");
+    }
+
+    public sealed class FrozenEgg : RelicModel
+    {
+        public override bool TryModifyCardBeingAddedToDeck(CardModel card, out CardModel? replacement)
+            => throw new InvalidOperationException("Do not invoke FrozenEgg's replacement hook.");
+    }
 }
 
 namespace MegaCrit.Sts2.Core.Entities.Cards

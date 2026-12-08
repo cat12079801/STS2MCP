@@ -38,10 +38,22 @@ namespace MegaCrit.Sts2.Core.Models
     public abstract class AbstractModel
     {
         public virtual bool TryModifyCardRewardOptions() => false;
+        public virtual bool TryModifyCardBeingAddedToDeck(CardModel card, out CardModel? replacement)
+        {
+            replacement = null;
+            return false;
+        }
+        public virtual bool TryModifyCardBeingAddedToDeckLate(CardModel card, out CardModel? replacement)
+        {
+            replacement = null;
+            return false;
+        }
+        public virtual Task AfterCardChangedPiles(CardModel card, PileType oldPile, AbstractModel? clonedBy) => Task.CompletedTask;
+        public virtual Task AfterCardChangedPilesLate(CardModel card, PileType oldPile, AbstractModel? clonedBy) => Task.CompletedTask;
     }
     public abstract class RelicModel : AbstractModel
     {
-        public ModelId Id => new(GetType().Name);
+        public virtual ModelId Id => new(GetType().Name);
         public bool IsMelted { get; set; }
         public string Title => GetType().Name;
         public string DynamicDescription => "";

@@ -4136,10 +4136,17 @@ Markdown は選択肢のキー・要求数と候補位置または取得失敗�
 ポーション交換では現在の行に表示された札種とレア度を使い、`trade_potion_id/trade_card_type/trade_card_rarity` と
 生成後の `upgrade_after_generation: true` を返す。 `BrainLeech.Rip` の `reward_batches` は報酬画面の回数。
 
-候補の札形はフック適用前。 `CardFactory.CreateForReward` の生成前後のフック、`RewardsSet.GenerateWithoutOffering`、
-`CardPileCmd.Add` の追加フックに関わる本体リスナーや外部のランフック購読がある場合は `card_rewards.hooks` に欠測理由を出す。
-活性化条件の試行は行わない。先行する報酬選択の後で内容が決まる場合は `card_rewards.later_batches`。
-固定品・変化先は取得前の母集団を示す。 `RelicFactory.PullNextRelicFromFront` を使う行はレリック候補を未取得とする。
+候補の札形はフック適用前。 `CardPileCmd.Add` と `CardCmd.Transform` が呼ぶ
+`TryModifyCardBeingAddedToDeck`、`TryModifyCardBeingAddedToDeckLate`、`AfterCardChangedPiles`、
+`AfterCardChangedPilesLate` のいずれかを上書きするランのリスナー、または外部のランフック購読がある場合は
+`known: false` を返す。候補は返し、理由を変化では `transformations.hooks`、博物館とガラクタの山の札では
+`card_candidates.hooks`、札報酬では `card_rewards.hooks` に入れる。リスナーは `RunState.IterateHookListeners` の
+戦闘外の構成に従って調べ、`RunState.Dominion` も含める。各フックの発動条件は試行せず、付随効果のリスナーも含めて保留する。
+例えば `BingBong.AfterCardChangedPiles` はデッキに入った札を複製し、`FrozenEgg.TryModifyCardBeingAddedToDeck` は適格なパワー札を強化する。
+
+札報酬は `CardFactory.CreateForReward`・`RewardsSet.GenerateWithoutOffering` の生成や提示を変更し得るリスナーでも
+`card_rewards.hooks` に欠測理由を返す。先行する報酬選択の後で内容が決まる場合は `card_rewards.later_batches`。
+`RelicFactory.PullNextRelicFromFront` を使う行はレリック候補を未取得とする。
 戦闘の結果に依存する `BattlewornDummy.Resume` と `PunchOff.Fight` も、選択前から結果を確定できない理由を返す。
 次の皿のような即時効果の後に続く新しいページは、そのページの現在の選択肢から読む。
 
