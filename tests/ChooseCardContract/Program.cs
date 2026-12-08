@@ -259,7 +259,9 @@ namespace STS2_MCP
             string sources = Path.Combine(AppContext.BaseDirectory, "Sources");
             string builder = File.ReadAllText(Path.Combine(sources, "McpMod.StateBuilder.cs"));
             string choose = builder[builder.IndexOf("private static Dictionary<string, object?> BuildChooseCardState", StringComparison.Ordinal)..builder.IndexOf("private static Dictionary<string, object?> BuildBundleSelectState", StringComparison.Ordinal)];
-            Check(choose.Contains("GetChooseCardHolders(screen).Select(holder => holder.CardModel)") && choose.Contains("BuildChooseCardRows(holderCards, combatState)"), "choose は holder 列（action と同じ）から行を作る");
+            Check(choose.Contains("var holders = GetChooseCardHolders(screen);")
+                && choose.Contains("holders.Select(holder => holder.CardModel)")
+                && choose.Contains("BuildChooseCardRows(holderCards, combatState)"), "choose は holder 列（action と同じ）から行を作る");
             Check(choose.Contains("state[\"continuation_context\"] = BuildChoiceContinuationContext(runState, combatState)") && choose.Contains("BuildCandidateContinuationListenersSafe"), "戦闘中の choose に継続の listener を付ける");
             Check(!choose.Contains("SetToFreeThisTurn") && !choose.Contains("CreateCard") && !choose.Contains("EmitSignal"), "GET で無料化・生成・選択をしない");
             int chooseBranch = builder.IndexOf("BuildChooseCardState(chooseCardScreen, runState);", StringComparison.Ordinal);

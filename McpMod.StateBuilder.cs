@@ -3447,7 +3447,8 @@ public static partial class McpMod
         state["prompt"] = "Choose a card.";
 
         // index = holder position, the list ExecuteSelectCard presses (null holders keep their slot).
-        var holderCards = GetChooseCardHolders(screen).Select(holder => holder.CardModel).ToList();
+        var holders = GetChooseCardHolders(screen);
+        var holderCards = holders.Select(holder => holder.CardModel).ToList();
         var combatState = GetLiveCombatStateForSelection();
         var cards = BuildChooseCardRows(holderCards, combatState);
         Dictionary<string, object?> decision;
@@ -3473,7 +3474,13 @@ public static partial class McpMod
             state["choice_source"] = source;
             decision["choice_identity"] = CombatAttempt.ChoiceIdentity(stillLive ? attempt : null, record, reason);
         }
-        else decision = BuildDecisionContext("choose", holderCards, runState, null);
+        else
+        {
+            var pickup = ObservePickupChoice(screen, runState, holders, holderCards);
+            decision = BuildDecisionContext("choose", holderCards, runState, null, pickup?.Record);
+            if (pickup != null)
+                state["pickup_choice"] = pickup.ToState();
+        }
         state["decision_context"] = decision;
         state["cards"] = cards;
 

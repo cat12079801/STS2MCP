@@ -225,7 +225,7 @@ public static partial class McpMod
             OpenCardSelection? record;
             if (screenKind == "relic")
                 record = relicSelection != null && shown != null ? MatchRelicSelection(relicSelection, shown, local, live) : null;
-            else if (screenKind == "choose" && choiceSource != null)
+            else if (screenKind == "choose" && (choiceSource != null || matchedChoose != null))
                 record = matchedChoose;
             else
                 record = OpenCardSelections.Latest(s => ReferenceEquals(s.Player, local)

@@ -28,9 +28,9 @@
 | `shop_purchase(item_index)` | Shop | Purchase an item from the shop |
 | `event_choose_option(option_index)` | Event | Choose an event option (including Proceed) |
 | `event_advance_dialogue()` | Event | Advance ancient event dialogue |
-| `deck_select_card(card_index)` | Card Select | Pick/toggle a card in the selection screen |
+| `deck_select_card(card_index, expected_pickup_input?)` | Card Select | Pick/toggle a card in the selection screen |
 | `deck_confirm_selection()` | Card Select | Confirm the current card selection |
-| `deck_cancel_selection()` | Card Select | Cancel/skip card selection |
+| `deck_cancel_selection(expected_pickup_input?)` | Card Select | Cancel/skip card selection |
 | `bundle_select(bundle_index)` | Bundle Select | Open a bundle preview |
 | `bundle_confirm_selection()` | Bundle Select | Confirm the current bundle preview |
 | `bundle_cancel_selection()` | Bundle Select | Cancel the current bundle preview |
@@ -88,9 +88,9 @@ All multiplayer tools are prefixed with `mp_`. They route through `/api/v1/multi
 | `mp_rewards_claim(reward_index)` | Rewards | Claim a post-combat reward |
 | `mp_rewards_pick_card(card_index)` | Rewards | Select a card from the card reward screen |
 | `mp_rewards_skip_card()` | Rewards | Skip the card reward |
-| `mp_deck_select_card(card_index)` | Card Select | Pick/toggle a card in the selection screen |
+| `mp_deck_select_card(card_index, expected_pickup_input?)` | Card Select | Pick/toggle a card in the selection screen |
 | `mp_deck_confirm_selection()` | Card Select | Confirm the current card selection |
-| `mp_deck_cancel_selection()` | Card Select | Cancel/skip card selection |
+| `mp_deck_cancel_selection(expected_pickup_input?)` | Card Select | Cancel/skip card selection |
 | `mp_bundle_select(bundle_index)` | Bundle Select | Open a bundle preview |
 | `mp_bundle_confirm_selection()` | Bundle Select | Confirm the current bundle preview |
 | `mp_bundle_cancel_selection()` | Bundle Select | Cancel the current bundle preview |

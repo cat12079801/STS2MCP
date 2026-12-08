@@ -101,6 +101,8 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Events", "EventOption", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "EventRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Events", "NEventOptionButton", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Cards.Holders", "NCardHolder", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Screens.CardSelection", "NChooseACardSelectionScreen", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Screens.CardSelection", "NDeckEnchantSelectScreen", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "TreasureRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Rooms", "NTreasureRoom", "entity"),
@@ -126,6 +128,8 @@ BASE_MEMBER_SCOPE = {
     "EventOption": {"TextKey", "IsLocked", "IsProceed", "WasChosen"},
     "EventRoom": {"CanonicalEvent"},
     "NEventOptionButton": {"Event", "Option"},
+    "NCardHolder": {"_isClickable"},
+    "NChooseACardSelectionScreen": {"_cards", "_openedTicks", "_screenComplete", "_completionSource", "_skipButton"},
     "NDeckEnchantSelectScreen": {"_enchantment", "_enchantmentAmount"},
     "TreasureRoom": {"_runState"},
     "NTreasureRoom": {"_room", "_isRelicCollectionOpen"},
@@ -1834,6 +1838,11 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "`NTreasureRoomRelicCollection.PickRelic` の時刻条件は操作可否にだけ反映する。"
                "候補は提示中の holder を選択列と照合したものに限り、開封前の抽選結果、袋、乱数は出さない。"
                "空箱・回・Skip と退出の判定は [宝箱の契約](raw-full.md#treasure--treasure-room) を参照。\n")
+
+    out.append("レリック取得時のカード選択は `NChooseACardSelectionScreen.ShowScreen` の札と表示 holder の実体、"
+               "保留中の `CardSelectCmd.FromChooseACardScreen` を照合する。"
+               "`SelectHolder` の時計条件と完了状態は `card_select.pickup_choice.phase` に反映する。"
+               "[レリック取得時のカード選択の契約](raw-full.md#レリック取得時のカード選択schema-2210)を参照。\n")
 
     out.append("クリスタル球の専用 reader は `NCrystalSphereScreen.UpdateDivinationsLeft` と "
                "`CrystalSphereMinigame.CellClicked` が使う残数と実効道具を読む。"

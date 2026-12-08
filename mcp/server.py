@@ -936,7 +936,8 @@ async def event_advance_dialogue() -> str:
 
 @mcp.tool()
 async def deck_select_card(
-    card_index: int, expected_uid: str | None = None, expected_selection_id: str | None = None
+    card_index: int, expected_uid: str | None = None, expected_selection_id: str | None = None,
+    expected_pickup_input: str | None = None,
 ) -> str:
     """[Card Selection] Select or deselect a card in the card selection screen.
 
@@ -959,6 +960,8 @@ async def deck_select_card(
             screen and again after; a failed second check leaves the screen revealed).
         expected_selection_id: Optional `card_select.decision_context.choice_identity.selection_id`.
             Requires expected_uid and an exact match to the current visible combat choose screen.
+        expected_pickup_input: Optional `card_select.pickup_choice.input_id` for a ready pickup choice.
+            Pass it on its own as the guard, without expected_uid or expected_selection_id.
     """
     try:
         body = {"action": "select_card", "index": card_index}
@@ -966,6 +969,8 @@ async def deck_select_card(
             body["expected_uid"] = expected_uid
         if expected_selection_id is not None:
             body["expected_selection_id"] = expected_selection_id
+        if expected_pickup_input is not None:
+            body["expected_pickup_input"] = expected_pickup_input
         return await _post(body)
     except Exception as e:
         return _handle_error(e)
@@ -989,7 +994,9 @@ async def deck_confirm_selection() -> str:
 
 
 @mcp.tool()
-async def deck_cancel_selection(expected_selection_id: str | None = None) -> str:
+async def deck_cancel_selection(
+    expected_selection_id: str | None = None, expected_pickup_input: str | None = None
+) -> str:
     """[Card Selection] Cancel the current card selection.
 
     If a preview is showing, goes back to the selection grid AND clears the selection -
@@ -1000,11 +1007,14 @@ async def deck_cancel_selection(expected_selection_id: str | None = None) -> str
     Args:
         expected_selection_id: Optional live choose selection ID. When given, only skips that
             visible combat choice and requires an enabled, visible skip button.
+        expected_pickup_input: Optional pickup input ID for a ready choice with an enabled, visible skip button.
     """
     try:
         body = {"action": "cancel_selection"}
         if expected_selection_id is not None:
             body["expected_selection_id"] = expected_selection_id
+        if expected_pickup_input is not None:
+            body["expected_pickup_input"] = expected_pickup_input
         return await _post(body)
     except Exception as e:
         return _handle_error(e)
@@ -1402,7 +1412,8 @@ async def mp_proceed_to_map(expected_treasure_input: str | None = None) -> str:
 
 @mcp.tool()
 async def mp_deck_select_card(
-    card_index: int, expected_uid: str | None = None, expected_selection_id: str | None = None
+    card_index: int, expected_uid: str | None = None, expected_selection_id: str | None = None,
+    expected_pickup_input: str | None = None,
 ) -> str:
     """[Multiplayer Card Selection] Select or deselect a card in the card selection screen.
 
@@ -1410,6 +1421,7 @@ async def mp_deck_select_card(
         card_index: 0-based index of the card.
         expected_uid: Optional candidate UID. Required with expected_selection_id.
         expected_selection_id: Optional live choose selection ID. Requires a matching visible combat choice.
+        expected_pickup_input: Optional input ID for a ready pickup choice. Pass it as the only guard.
     """
     try:
         body = {"action": "select_card", "index": card_index}
@@ -1417,6 +1429,8 @@ async def mp_deck_select_card(
             body["expected_uid"] = expected_uid
         if expected_selection_id is not None:
             body["expected_selection_id"] = expected_selection_id
+        if expected_pickup_input is not None:
+            body["expected_pickup_input"] = expected_pickup_input
         return await _mp_post(body)
     except Exception as e:
         return _handle_error(e)
@@ -1432,17 +1446,22 @@ async def mp_deck_confirm_selection() -> str:
 
 
 @mcp.tool()
-async def mp_deck_cancel_selection(expected_selection_id: str | None = None) -> str:
+async def mp_deck_cancel_selection(
+    expected_selection_id: str | None = None, expected_pickup_input: str | None = None
+) -> str:
     """[Multiplayer Card Selection] Cancel the current card selection.
 
     Args:
         expected_selection_id: Optional live choose selection ID. When given, only skips that
             visible combat choice and requires an enabled, visible skip button.
+        expected_pickup_input: Optional pickup input ID for a ready choice with an enabled, visible skip button.
     """
     try:
         body = {"action": "cancel_selection"}
         if expected_selection_id is not None:
             body["expected_selection_id"] = expected_selection_id
+        if expected_pickup_input is not None:
+            body["expected_pickup_input"] = expected_pickup_input
         return await _mp_post(body)
     except Exception as e:
         return _handle_error(e)

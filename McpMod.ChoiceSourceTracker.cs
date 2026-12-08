@@ -255,6 +255,18 @@ internal static class OpenCardSelections
         }
     }
 
+    internal static OpenCardSelection? MatchPickupChoose(IReadOnlyList<object?> screenCards)
+    {
+        if (screenCards.Count == 0 || screenCards.Any(card => card == null)) return null;
+        lock (Gate)
+        {
+            var matches = Open.Where(record => record.Selector == OpenCardSelection.ChooseSelector
+                && record.CombatState == null && record.Attempt == null && Pending(record)
+                && ShowsCandidates(record, screenCards)).Take(2).ToArray();
+            return matches.Length == 1 ? matches[0] : null;
+        }
+    }
+
     internal static bool ObserveChoose(OpenCardSelection record)
     {
         lock (Gate)

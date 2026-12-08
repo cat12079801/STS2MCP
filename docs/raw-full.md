@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.20.0",      // Contract version (semver) — see below
+  "schema": "2.21.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.20.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.21.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.20.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.21.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -316,6 +316,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.18.0** — `map` の本人の `player` に[ポーション報酬基礎率](#ポーション報酬基礎率schema-2180)を加える（`cat12079801/sts2#1835`）。
 - **2.19.0** — 通常イベントの[デッキ効果対象](#通常イベントのデッキ効果対象schema-2190)、選択前のデッキ表示、イベント・鍛冶の一覧のデッキ位置を加える（`cat12079801/sts2#1847`）。
 - **2.20.0** — 通常イベントの[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)と、確定時の札表示を加える（`cat12079801/sts2#1852`）。
+- **2.21.0** — [レリック取得時のカード選択](#レリック取得時のカード選択schema-2210)に受付状態と入力 ID、選択・スキップ時の入力照合を加える（`cat12079801/sts2#1805`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4419,6 +4420,37 @@ list could not be read; do not select using a partial or stale list. Schema 4 re
 produces a `card_select.selected` warning without rewriting the game's selection.
 Combat-pile screens retain their game class name as `screen_type` (e.g. `NCombatPileCardSelectScreen`).
 
+#### レリック取得時のカード選択（schema 2.21.0）
+
+標準モードの戦闘外で、鉛の文鎮・重い石板・巨大な巻物の取得フックに対応する `screen_type: "choose"` は `card_select.pickup_choice` を返す。
+取得元と選択者は `decision_context` の `selector: "FromChooseACardScreen"`、`in_combat: false`、`chooser_player_id` と
+`opener`（`kind: "relic"`、`method: "AfterObtained"`、下表の型と ID）で確認する。候補とスキップ可否には `cards[]` と `can_skip` を使う。
+
+```json
+{ "pickup_choice": { "input_id": "pickup/<opaque id>", "phase": "ready" } }
+```
+
+| `phase` | 意味 |
+|---|---|
+| `opening` | ゲーム時計で画面を開いてから 350 ms 以下。選択とスキップの照合付き操作は `ready` を待つ。 |
+| `ready` | 本人の画面が前面にあり、実カードと holder を照合でき、未完了で 350 ms を超えている。スキップには実ボタンの可視・有効も必要。 |
+| `closed` | 画面の完了印または選択 Task の完了を検出した。 |
+| `unavailable` | 画面が覆われている、候補や選択者が対応しない、押下済みだがまだ完了していない、または受付を確認できない。入力自体を確かめられない場合は `input_id: null`。 |
+
+`input_id` はゲームプロセス、画面個体、保留中の同じ選択呼出しと選択者、取得元、`cards[].index` 順の holder と札個体に結び付く。
+初回表示から `ready` への移行や再取得で対応が同じなら同じ ID を返す。同名の画面を開き直すと別の ID になり、候補の実体や位置が変わると以前の ID は使えない。
+選択元を特定できない画面では `pickup_choice` を省略する。返す値は提示中の候補に基づき、ゲーム時計の値や抽選の値は公開しない。
+
+| `opener.model_type` | `opener.model_id` | 取得フックがデッキ追加に渡す札 |
+|---|---|---|
+| `LeadPaperweight` | `LEAD_PAPERWEIGHT` | 選択した札。スキップ時は追加呼出しなし。 |
+| `HeftyTablet` | `HEFTY_TABLET` | 選択した札と `INJURY`。スキップ時は `INJURY`。 |
+| `MassiveScroll` | `MASSIVE_SCROLL` | 選択した札。スキップ時は追加呼出しなし。`IsAllowedInternal` はプレイヤー 2 人以上を要求する。 |
+
+出典（`sts2-ae309f85`）は上表の `AfterObtained`、`RelicCmd.Obtain`、`CardSelectCmd.FromChooseACardScreen`、
+`NChooseACardSelectionScreen.ShowScreen/_Ready/AfterOverlayOpened/SelectHolder/OnSkipButtonReleased/CardsSelected`。
+追加時の効果は `CardPileCmd.Add` の処理に従う。操作は[取得時の入力 ID で照合する選択とスキップ](#取得時の入力-id-で照合する選択とスキップ)を参照。
+
 通常店で本人が除去サービスを開いた `screen_type: "select"` の候補には `deck_index` が付く（schema 2.10.0）。
 戦闘外の `decision_context` が本人の `FromDeckForRemoval`（転送先が記録された場合は `outer_selectors` に入る）
 と `MerchantCardRemovalEntry.DoCardRemoval` を示すとき、候補の実体参照を
@@ -5864,6 +5896,7 @@ Select a card in a card selection overlay.
 | `index` (alias `card_index`) | int | Yes | 0-based index in the latest full `card_select.cards` candidate list; no scrolling required |
 | `expected_uid` | string | No | `card_select.cards[].uid` (schema 10; rows have uids only during a combat). When given, the grid candidate (same normalized snapshot the click uses) or choose-a-card holder at `index` must have this uid. A mismatch never presses. The uid is checked before anything is revealed; on a grid hidden under the map or a peek it is checked again after revealing, on the snapshot the click uses, and if that second check fails nothing is pressed but the screen stays revealed and the error carries `revealed`. Out of combat (no uids) it is always refused |
 | `expected_selection_id` | string | No | `card_select.decision_context.choice_identity.selection_id` (schema 2.6.0). Requires `expected_uid` and the currently visible combat choose screen. See [選択 ID で照合する選択とスキップ](#選択-id-で照合する選択とスキップ) |
+| `expected_pickup_input` | string | No | `card_select.pickup_choice.input_id` (schema 2.21.0). Requires a matching `ready` pickup choice. See [取得時の入力 ID で照合する選択とスキップ](#取得時の入力-id-で照合する選択とスキップ) |
 
 **Behavior varies by screen type:**
 - Grid screens: pass the original model at the full candidate index to the concrete game's
@@ -5917,6 +5950,8 @@ Cancel or close the card selection overlay.
 
 The optional `expected_selection_id` (schema 2.6.0) restricts this action to skipping the matching combat choose
 screen with an enabled, visible skip button.
+The optional `expected_pickup_input` (schema 2.21.0) restricts it to the matching `ready` pickup choice with an
+enabled, visible skip button. See [取得時の入力 ID で照合する選択とスキップ](#取得時の入力-id-で照合する選択とスキップ).
 
 **Behavior:**
 - If a preview is showing: cancels back to the selection grid. This also **clears the selection** — the game's
@@ -5945,6 +5980,24 @@ schema 2.6.0 の認証付き POST（単独・マルチ）では、現在の戦�
 古い・別試行・不明な ID、別種の overlay、隠れた画面は、覆いもボタンも操作せずに `status: error` を返す。
 `expected_selection_id` を省略した呼出しでは、従来どおり画面の表示回復・選択・キャンセルを行う。
 対応版を確認する。以前の版は未知の引数を無視する。
+
+#### 取得時の入力 ID で照合する選択とスキップ
+
+単独・マルチの `select_card` と `cancel_selection` に、直前の `card_select.pickup_choice.input_id` を任意引数として渡せる。
+`expected_pickup_input` は空白以外を含む文字列で、`expected_selection_id` と `expected_uid` は併用できない。
+
+```json
+{ "action": "select_card", "index": 0, "expected_pickup_input": "pickup/<opaque id>" }
+```
+
+```json
+{ "action": "cancel_selection", "expected_pickup_input": "pickup/<opaque id>" }
+```
+
+ゲームスレッドで GET と同じ観測を行い、現在の `ready` 入力との完全一致、本人の候補 holder または実 skip ボタンを確かめる。
+入力が古い、使用済み、照合不能、画面が裏にある場合は、覆いもボタンも操作せず `status: error` を返す。照合付き押下は 1 回だけ受け付ける。
+`status: ok` は `NChooseACardSelectionScreen.CardsSelected` が待つ Task が押下で正常完了したことを示す。次の state は独立した GET で取得する。
+`confirm_selection` は不要。引数を省略した場合は既存の手動操作、戦闘の選択 ID、鍛冶・その他の選択画面の経路を使う。
 
 ### `select_bundle`
 

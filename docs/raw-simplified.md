@@ -525,11 +525,15 @@ true のときだけ Markdown に `[exhaust-next]` を付ける。戦闘外に�
 
 | Action | Parameters | When to Use |
 |---|---|---|
-| `select_card` | `index`: int (alias `card_index`), optional `expected_uid` and `expected_selection_id`: strings | Grid: toggle any full-list candidate without scrolling. Choose-a-card: pick immediately. With `expected_uid` (schema 10; rows have uids only in combat) the candidate at `index` must have that uid. The grid checks it before and after revealing a hidden screen. A mismatch never presses, and a failed second check leaves the screen revealed and returns `revealed`. With `expected_selection_id`, also requires `expected_uid` and the exact currently visible combat choose ID. |
+| `select_card` | `index`: int (alias `card_index`), optional `expected_uid`, `expected_selection_id`, `expected_pickup_input`: strings | Grid: toggle any full-list candidate without scrolling. Choose-a-card: pick immediately. With `expected_uid` (schema 10; rows have uids only in combat) the candidate at `index` must have that uid. The grid checks it before and after revealing a hidden screen. A mismatch never presses, and a failed second check leaves the screen revealed and returns `revealed`. With `expected_selection_id`, also requires `expected_uid` and the exact currently visible combat choose ID. |
 | `confirm_selection` | _(none)_ | Open/apply a deck preview, or apply a grid with manual confirmation. Not needed for immediate completion or choose-a-card. |
-| `cancel_selection` | optional `expected_selection_id`: string | Cancel preview, skip (choose-a-card), or close screen. With an ID, only skips the matching visible combat choose with an enabled, visible skip button. |
+| `cancel_selection` | optional `expected_selection_id` or `expected_pickup_input`: string | Cancel preview, skip (choose-a-card), or close screen. With either ID, skips the matching visible choice with an enabled, visible skip button. |
 
 See the [selection ID guard](raw-full.md#選択-id-で照合する選択とスキップ) for unavailable and stale IDs.
+
+レリック取得時の choose（schema 2.21.0）では `card_select.pickup_choice.phase` が `ready` のときに
+両操作で `expected_pickup_input` に `pickup_choice.input_id` を指定できる。戦闘用の引数は併用できない。
+[取得時のカード選択の契約と出典](raw-full.md#レリック取得時のカード選択schema-2210)
 
 On the upgrade screen (`screen_type: "upgrade"`), each card with an upgrade left carries `upgrade_preview` (its upgraded form). The transform/remove screens do not.
 

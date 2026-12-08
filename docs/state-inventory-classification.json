@@ -940,6 +940,32 @@
   "class": "hidden",
   "note": "_Ready が全品のノードを作る。配置の読み取りには使わない。"
  },
+ "NCardHolder._isClickable": {
+  "class": "static/derived",
+  "note": "NCardHolder._GuiInput と OnMouseReleased が参照する操作可否。取得時の choose では holder の可視性とともに受付状態に反映する。"
+ },
+ "NChooseACardSelectionScreen._cards": {
+  "class": "static/derived",
+  "note": "ShowScreen が保持する提示列。_Ready が作った holder の実カードを保留中の FromChooseACardScreen の札と参照照合する。列自体は出さない。"
+ },
+ "NChooseACardSelectionScreen._completionSource": {
+  "class": "exposed",
+  "json_key": "phase",
+  "note": "CardsSelected が待つ Task の完了を card_select.pickup_choice.phase に反映する。Task や結果そのものは出さない。"
+ },
+ "NChooseACardSelectionScreen._openedTicks": {
+  "class": "static/derived",
+  "note": "AfterOverlayOpened が設定し SelectHolder が使うゲーム時計の起点。350 ms の境界は受付状態にだけ反映する。"
+ },
+ "NChooseACardSelectionScreen._screenComplete": {
+  "class": "exposed",
+  "json_key": "phase",
+  "note": "SelectHolder と OnSkipButtonReleased が立てる完了印。card_select.pickup_choice.phase に反映する。"
+ },
+ "NChooseACardSelectionScreen._skipButton": {
+  "class": "static/derived",
+  "note": "_Ready が OnSkipButtonReleased を接続する実ボタン。従来の can_skip と同じノードか、可視か、有効かを guard が確かめる。"
+ },
  "NDeckEnchantSelectScreen._enchantment": {
   "class": "public",
   "reader_key": "CardSelectEnchantmentIdKey",

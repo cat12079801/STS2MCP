@@ -125,7 +125,7 @@ public static partial class McpMod
     /// </summary>
     /// 2.19.0: normal event deck effects, deck upgrade previews and selection indices (sts2#1847).
     /// 2.20.0: normal event random effect inputs (sts2#1852).
-    public const string StateSchema = "2.20.0";
+    public const string StateSchema = "2.21.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

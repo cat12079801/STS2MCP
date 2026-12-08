@@ -37,8 +37,8 @@
 | affliction | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | orb | 1 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
-| entity | 85 | 0 | 0 | 12 | 12 | 31 | 0 | 0 | 0 | 140 |
-| **計** | 321 | 0 | 37 | 14 | 97 | 103 | 0 | 0 | 0 | 572 |
+| entity | 87 | 0 | 0 | 12 | 12 | 35 | 0 | 0 | 0 | 146 |
+| **計** | 323 | 0 | 37 | 14 | 97 | 107 | 0 | 0 | 0 | 578 |
 
 ### アイアンクラッドの範囲だけ（他キャラ・廃止・モックを除く）
 
@@ -53,8 +53,8 @@
 | affliction | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | orb | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
-| entity | 85 | 0 | 0 | 12 | 12 | 31 | 0 | 0 | 0 | 140 |
-| **計** | 306 | 0 | 0 | 14 | 88 | 98 | 0 | 0 | 0 | 506 |
+| entity | 87 | 0 | 0 | 12 | 12 | 35 | 0 | 0 | 0 | 146 |
+| **計** | 308 | 0 | 0 | 14 | 88 | 102 | 0 | 0 | 0 | 512 |
 
 範囲（pool）: `ironclad`・`colorless`・`curse`・`status`・`event-only`・`shared`・`ancient`・`monster`・`enchantment`・`affliction`・`base`（モデルの基底）・`entity`（Creature・Player など）を範囲に入れる。`other-character`・`deprecated`・`mock`・`unreferenced` は範囲外（一覧には残す）。ランの `RunState` は、Deck の追加通知に使う `Modifiers` と宝箱・通常イベントで参照する `GameMode` を対象にする。パワー・トークンのカード・プール外のレリックは、参照するクラスのプールから決める（アイアンクラッドの札・共有のレリックが付けるならその範囲）。
 
@@ -63,6 +63,8 @@
 豊穣+ と発見の親 UID ごとの費用は、手札の実個体について、監査済みの費用 getter を読む。通常の選択経路はローカル所有・ネットワーク種別・選択器の有無と、`TestRngInjector._combatCardGenerationOverride` の有無から判定する。発見では親ごとの `Discovery._mockSelectedCard` の有無も調べる。上書きの内容・乱数 seed は公開しない。条件と欠測時の形式は [豊穣+](raw-full.md#豊穣-の使用前の観測schema-250)・[発見](raw-full.md#発見の使用前の観測schema-260) を参照。
 
 宝箱の専用 reader は `TreasureRoom.EnterInternal` での入室完了と、現在の `NTreasureRoom` が前面にあることを確かめる。`NTreasureRoomRelicCollection.PickRelic` の時刻条件は操作可否にだけ反映する。候補は提示中の holder を選択列と照合したものに限り、開封前の抽選結果、袋、乱数は出さない。空箱・回・Skip と退出の判定は [宝箱の契約](raw-full.md#treasure--treasure-room) を参照。
+
+レリック取得時のカード選択は `NChooseACardSelectionScreen.ShowScreen` の札と表示 holder の実体、保留中の `CardSelectCmd.FromChooseACardScreen` を照合する。`SelectHolder` の時計条件と完了状態は `card_select.pickup_choice.phase` に反映する。[レリック取得時のカード選択の契約](raw-full.md#レリック取得時のカード選択schema-2210)を参照。
 
 クリスタル球の専用 reader は `NCrystalSphereScreen.UpdateDivinationsLeft` と `CrystalSphereMinigame.CellClicked` が使う残数と実効道具を読む。セルは UI に結び付いた個体から読み、品は開いたセルを根拠に型・矩形・善悪だけを出す。全配置・未開示セルの中身・乱数や報酬の抽選は公開しない。`NOverlayStack.Push/Remove` の直下関係で、球と報酬の最終盤・消費履歴を結ぶ。[クリスタル球の契約](raw-full.md#crystal_sphere--crystal-sphere-minigame)を参照。
 
@@ -242,12 +244,12 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 |---|---|---|---|
 | `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:393[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | 容器そのものは値ではない。中身は派生ごとの Data の欄（Power.Data.field の行、kind=data_field）として一つずつ分類し、出すものはその行の判断で出す（PowerInternalState の各 case・許可リストの DataField）。Data を持たない派生には読むものが無い |
 
-## exposed（出ている）（321 件）
+## exposed（出ている）（323 件）
 
 | クラス.メンバー | 範囲 | MOD の箇所 | 判定 |
 |---|---|---|---|
 | `AfflictionModel._amount` | base | McpMod.CardDetails.cs:50, McpMod.CardEnergyCost.cs:114, McpMod.CardPreview.cs:100 … | mod-scan |
-| `AbstractModel.Id` | base | McpMod.Actions.cs:1022, McpMod.Actions.cs:1623, McpMod.Actions.cs:2501 … | mod-scan |
+| `AbstractModel.Id` | base | McpMod.Actions.cs:1022, McpMod.Actions.cs:1627, McpMod.Actions.cs:2505 … | mod-scan |
 | `CardModel.Affliction` | base | McpMod.CardDetails.cs:47, McpMod.ChoiceContinuationState.cs:183, McpMod.CombatHistory.cs:126 | mod-scan |
 | `CardModel.Enchantment` | base | McpMod.StateAllowlist.Generated.cs:127 | allowlist |
 | `CardModel._baseReplayCount` | base | McpMod.CardDetails.cs:110 | mod-scan |
@@ -330,7 +332,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereItem.Position` | entity | McpMod.AutoPlayReservation.cs:248, McpMod.CombatHistory.cs:243, McpMod.CombatHistory.cs:251 … | manual |
 | `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:171 | manual |
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:169 | manual |
-| `EventOption.IsLocked` | entity | McpMod.Actions.cs:2504, McpMod.Actions.cs:585, McpMod.EventDeckTargets.cs:34 … | manual |
+| `EventOption.IsLocked` | entity | McpMod.Actions.cs:2508, McpMod.Actions.cs:585, McpMod.EventDeckTargets.cs:34 … | manual |
 | `EventOption.IsProceed` | entity | McpMod.EventDeckTargets.cs:34, McpMod.EventEnchantmentTargets.cs:67, McpMod.StateBuilder.cs:2457 | manual |
 | `EventOption.TextKey` | entity | McpMod.StateAllowlist.Generated.cs:141 | allowlist |
 | `EventOption.WasChosen` | entity | McpMod.EventDeckTargets.cs:34, McpMod.EventEnchantmentTargets.cs:177, McpMod.EventEnchantmentTargets.cs:67 … | manual |
@@ -341,6 +343,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `MonsterMoveStateMachine._currentState` | entity | McpMod.EnemyMoveState.cs:71 | mod-scan |
 | `MonsterMoveStateMachine._initialState` | entity | McpMod.EnemyMoveState.cs:76 | mod-scan |
 | `MonsterMoveStateMachine._performedFirstMove` | entity | McpMod.EnemyMoveState.cs:78 | mod-scan |
+| `NChooseACardSelectionScreen._completionSource` | entity | McpMod.PickupChoice.cs:88 | manual |
+| `NChooseACardSelectionScreen._screenComplete` | entity | McpMod.GuardedChooseAction.cs:35, McpMod.PickupChoice.cs:89 | manual |
 | `NDeckEnchantSelectScreen._enchantment` | entity | McpMod.StateAllowlist.Generated.cs:149 | allowlist |
 | `NDeckEnchantSelectScreen._enchantmentAmount` | entity | McpMod.StateAllowlist.Generated.cs:151 | allowlist |
 | `NProceedButton.IsSkip` | entity | McpMod.Treasure.cs:105, McpMod.Treasure.cs:152, McpMod.Treasure.cs:186 | manual |
@@ -348,9 +352,9 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NTreasureRoomRelicCollection._holdersInUse` | entity | InitializeRelics が提示に使う holder を集め、AnimateRelicAwards が次回の列に更新する。表示中で全件が CurrentRelics と一致する列だけを出す。 | manual |
 | `NTreasureRoomRelicCollection._isEmptyChest` | entity | McpMod.StateAllowlist.Generated.cs:153 | allowlist |
 | `NTreasureRoomRelicCollection._relicPickingCompleteTaskCompletionSource` | entity | RelicPickingFinished の Task の正常完了を通常退出できる条件に使う。 | manual |
-| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3664, McpMod.Treasure.cs:184 … | manual |
+| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3671, McpMod.Treasure.cs:184 … | manual |
 | `NTreasureRoomRelicHolder.Relic` | entity | McpMod.RelicSelection.cs:43, McpMod.StateBuilder.cs:2460, McpMod.Treasure.cs:225 | manual |
-| `Player.Character` | entity | McpMod.Actions.cs:2500, McpMod.Actions.cs:2501, McpMod.Actions.cs:2502 … | mod-scan |
+| `Player.Character` | entity | McpMod.Actions.cs:2504, McpMod.Actions.cs:2505, McpMod.Actions.cs:2506 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
 | `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:104, McpMod.CardSelection.cs:151 … | mod-scan |
 | `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:345, McpMod.Wiki.cs:74 | mod-scan |
@@ -568,7 +572,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Wuppy[relic]._currentHp` | event-only | setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271） | manual |
 | `Wuppy[relic]._maxHp` | event-only | setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271） | manual |
 
-## static/derived（出す必要が無い）（103 件）
+## static/derived（出す必要が無い）（107 件）
 
 | クラス.メンバー | 型 | 範囲 | 何から決まるか |
 |---|---|---|---|
@@ -614,6 +618,10 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `EventModel._dynamicVars` | DynamicVarSet? | entity | DeepCloneFields が所有イベント用に複製した変数集合。選択肢の照合後、PushVigorousAmount と Cards の IntValue を付与量と要求枚数に使う。FieldOfManSizedHoles.Resist と Symbiote.KillWithFire は Cards.IntValue を deck_effect_targets の要求枚数に使う。 |
 | `EventModel._isFinished` | bool | entity | IsFinished が立つと NEventRoom.SetOptions が続行ボタンを作る。付与先の読み取りは初期ページに限り、deck_effect_targets は照合済みの後続ページも扱う。 |
 | `EventRoom.CanonicalEvent` | EventModel | entity | 部屋が保持する正規モデルの参照。event_id の出典で、通常イベントの付与先・デッキ効果候補と開いた対象一覧でローカル個体の作成元を照合する。 |
+| `NCardHolder._isClickable` | bool | entity | NCardHolder._GuiInput と OnMouseReleased が参照する操作可否。取得時の choose では holder の可視性とともに受付状態に反映する。 |
+| `NChooseACardSelectionScreen._cards` | IReadOnlyList<CardModel> | entity | ShowScreen が保持する提示列。_Ready が作った holder の実カードを保留中の FromChooseACardScreen の札と参照照合する。列自体は出さない。 |
+| `NChooseACardSelectionScreen._openedTicks` | ulong | entity | AfterOverlayOpened が設定し SelectHolder が使うゲーム時計の起点。350 ms の境界は受付状態にだけ反映する。 |
+| `NChooseACardSelectionScreen._skipButton` | NChoiceSelectionSkipButton | entity | _Ready が OnSkipButtonReleased を接続する実ボタン。従来の can_skip と同じノードか、可視か、有効かを guard が確かめる。 |
 | `NCrystalSphereScreen._entity` | CrystalSphereMinigame | entity | ShowScreen が結び付けるミニゲーム。型確認して公開値だけ読む。 |
 | `NEventOptionButton.Event` | EventModel | entity | Create が保持するローカルイベント。今回の部屋の個体と参照照合する。 |
 | `NEventOptionButton.Option` | EventOption | entity | Create が結び付ける選択肢の参照。公開行の出典で、現在の選択肢と同じ位置の個体かを照合する。 |

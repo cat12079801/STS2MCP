@@ -1114,6 +1114,8 @@ public static partial class McpMod
     {
         if (!TryGetIntParam(data, out int index, "index", "card_index"))
             return MissingIntParam("card index in the grid", "index", "card_index");
+        if (data.TryGetValue("expected_pickup_input", out var expectedPickup))
+            return ExecutePickupChoiceAction(data, expectedPickup, index);
         if (ReadExpectedUid(data, out var expectedUid) is { } uidError)
             return Error(uidError);
         if (ReadExpectedSelectionId(data, out var expectedSelectionId) is { } idError)
@@ -1284,6 +1286,8 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> ExecuteCancelSelection(Dictionary<string, JsonElement> data)
     {
+        if (data.TryGetValue("expected_pickup_input", out var expectedPickup))
+            return ExecutePickupChoiceAction(data, expectedPickup);
         if (ReadExpectedSelectionId(data, out var expectedSelectionId) is { } idError)
             return Error(idError);
         var overlay = NOverlayStack.Instance?.Peek();
