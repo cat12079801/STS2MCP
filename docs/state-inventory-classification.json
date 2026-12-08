@@ -1491,7 +1491,7 @@
   "type_full": "MegaCrit.Sts2.Core.Runs.RunState",
   "cs_type": "IReadOnlyList<ActModel>",
   "kind": "auto_property",
-  "note": "単人 map の map.potion_reward_context。Acts の件数と有効な CurrentActIndex で最終幕の判定だけを出す。標準ソロ・本人・初回 Ironclad の条件を確認し、現在の本人への Hook.ShouldForcePotionReward（現行の override は WhiteBeastStatue）の判定を戦闘部屋種別ごとに読む。報酬・遭遇・乱数は生成せず、幕の列そのものも公開しない（sts2#1837）。"
+  "note": "単人 map の map.potion_reward_context。Acts の件数と有効な CurrentActIndex で最終幕の判定だけを出す。標準ソロ・本人・初回 Ironclad の条件を確認し、現在の本人への Hook.ShouldForcePotionReward（現行の override は WhiteBeastStatue）の判定を戦闘部屋種別ごとに読む。報酬・遭遇・乱数は生成せず、幕の列そのものも公開しない（sts2#1837）。ボス報酬の退出判定には件数だけを使う（RunManager.EnterNextAct が幕の残りを判断する幕の列）。"
  },
  "RunState.GameMode": {
   "class": "exposed",

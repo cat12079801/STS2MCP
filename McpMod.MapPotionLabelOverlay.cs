@@ -9,14 +9,15 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    private const string MapPotionLabelMapNode = "TheMap";
+
     private sealed class MapPotionLabelOverlay : IDisposable
     {
         private readonly Control _root = new()
         {
             Visible = false,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            FocusMode = Control.FocusModeEnum.None,
-            ZIndex = 5
+            FocusMode = Control.FocusModeEnum.None
         };
         private readonly List<(Label Label, NMapPoint Point)> _labels = new();
         private Label _legend = null!;
@@ -36,7 +37,14 @@ public static partial class McpMod
                     overlay._labels.Add((overlay.AddLabel(spec.Text, 24, font), point));
                 overlay._legend = overlay.AddLabel("ポーション報酬・通常率\n？マスとイベント戦は予測の対象外", 18, font);
                 overlay._legend.HorizontalAlignment = HorizontalAlignment.Center;
+                // Draw right above the map contents (NMapScreen._Ready: GetNode<Control>("TheMap")) with the default
+                // ZIndex, so the screen's own legend, back button and drawing tools, and the later global UI
+                // (top bar, hover tips, capstone screens), stay in front. Not a child of TheMap: the share
+                // button captures that node (NMapScreen._shareButton.Initialize(this, _mapContainer, ...)).
+                var theMap = screen.GetNodeOrNull<Control>(MapPotionLabelMapNode)
+                    ?? throw new InvalidOperationException("NMapScreen has no TheMap node");
                 screen.AddChild(overlay._root);
+                screen.MoveChild(overlay._root, theMap.GetIndex() + 1);
                 if (!overlay.TryLayout(screen))
                     throw new InvalidOperationException("Map potion label positions are unavailable");
                 return overlay;

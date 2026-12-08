@@ -340,7 +340,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `EventOption.WasChosen` | entity | McpMod.EventDeckTargets.cs:34, McpMod.EventEnchantmentTargets.cs:177, McpMod.EventEnchantmentTargets.cs:67 … | manual |
 | `ExtraPlayerFields.CardShopRemovalsUsed` | entity | McpMod.StateAllowlist.Generated.cs:46 | allowlist |
 | `MapPoint.Children` | entity | McpMod.MapPotionRewardContext.cs:195, McpMod.MapPotionRewardContext.cs:196, McpMod.StateBuilder.cs:2837 … | manual |
-| `MapPoint.PointType` | entity | McpMod.MapPotionLabels.cs:88, McpMod.MapPotionLabels.cs:90, McpMod.MapPotionRewardContext.cs:194 … | manual |
+| `MapPoint.PointType` | entity | McpMod.MapPotionLabels.cs:91, McpMod.MapPotionLabels.cs:93, McpMod.MapPotionRewardContext.cs:194 … | manual |
 | `MapPoint.coord` | entity | 幕地図上の座標。ボス報酬では第1ボスから退出する場合の第2ボス座標を公開する。分岐の現在地照合には点の参照を使う。 | manual |
 | `MerchantInventory._purchaseInFlight` | entity | McpMod.StateAllowlist.Generated.cs:145 | allowlist |
 | `MonsterMoveStateMachine.StateLog` | entity | McpMod.EnemyMoveState.cs:103, McpMod.EnemyMoveState.cs:45 | mod-scan |

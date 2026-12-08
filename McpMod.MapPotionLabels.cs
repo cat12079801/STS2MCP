@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Godot;
 using MegaCrit.Sts2.Core.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -43,6 +44,8 @@ public static partial class McpMod
             var screen = NMapScreen.Instance;
             if (screen == null || !IsLiveNode(screen) || !screen.IsInsideTree() || !screen.IsOpen || !IsNodeVisible(screen))
                 return Error("Map screen is not open and visible");
+            if (IsMapPotionScreenCovered())
+                return Error("Map screen is covered by a capstone screen");
             if (IsMapPotionTraveling(screen))
                 return Error("The map is already traveling to a node");
             if (!MatchesMapPotionScreen(screen, run))
@@ -109,6 +112,10 @@ public static partial class McpMod
         => ReferenceEquals(ReadDeclaredStateField<RunState>(screen, typeof(NMapScreen), "_runState"), run)
             && ReferenceEquals(ReadDeclaredStateField<ActMap>(screen, typeof(NMapScreen), "_map"), run.Map);
 
+    // A capstone screen (deck view, pause menu) opens over the map while it stays open and processing;
+    // NMapScreen.OnCapstoneChanged only hides its backstop under the same condition.
+    private static bool IsMapPotionScreenCovered() => NCapstoneContainer.Instance?.InUse == true;
+
     private static bool IsMapPotionTraveling(NMapScreen screen)
         => screen.IsTraveling || RunManager.Instance.IsChangingRooms || IsMapTravelActionPending();
 
@@ -172,7 +179,7 @@ public static partial class McpMod
                 ForgetMapPotionLabels(screen);
                 return;
             }
-            if (!screen.IsOpen || !IsNodeVisible(screen))
+            if (!screen.IsOpen || !IsNodeVisible(screen) || IsMapPotionScreenCovered())
             {
                 current.SetVisible(false);
                 return;

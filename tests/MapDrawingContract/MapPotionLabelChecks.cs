@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Godot;
+using System.Text.RegularExpressions;
 using MegaCrit.Sts2.Core.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -154,6 +156,25 @@ public static partial class McpMod
         CheckVisibleSet(f, "40%");
         Check(ReferenceEquals(Current(f), first), "same-input reopening restores the existing set");
 
+        // NCapstoneContainer.Open leaves the map open and processing (NMapScreen.OnCapstoneChanged only hides the backstop).
+        NCapstoneContainer.Instance = new NCapstoneContainer { InUse = true };
+        try
+        {
+            RefreshMapPotionLabels(f.Screen);
+            CheckVisibleSet(f);
+            Check(ReferenceEquals(Current(f), first) && !first!.Disposed, "a capstone over the map hides the set without discarding it");
+            CheckError(Set(f, Input(f), MonsterLabel), "covered by a capstone");
+            Check(ReferenceEquals(Current(f), first), "a request under a capstone leaves the current set");
+            NCapstoneContainer.Instance.InUse = false;
+            RefreshMapPotionLabels(f.Screen);
+            CheckVisibleSet(f, "40%");
+            Check(ReferenceEquals(Current(f), first), "closing the capstone restores the same set");
+        }
+        finally
+        {
+            NCapstoneContainer.Instance = null;
+        }
+
         HideMapPotionLabels(f.Screen);
         f.Run.VisitedMapCoords.Add(f.Monster.Point.coord);
         RefreshMapPotionLabels(f.Screen);
@@ -218,6 +239,21 @@ public static partial class McpMod
         Check(Source("McpMod.StateBuilder.cs").Contains("AttachMapPotionRewardContext(state, runState)")
             && Source("McpMod.MultiplayerState.cs").Contains("includePotionRewardContext: false"),
             "the multiplayer map omits the new context");
+
+        // The game's Label overlay cannot run here, so its draw order is checked from the source:
+        // default ZIndex, the sibling right after NMapScreen's TheMap, and never a child of TheMap.
+        string overlay = Source("McpMod.MapPotionLabelOverlay.cs");
+        Check(!Regex.IsMatch(overlay, @"\b(ZIndex|ZAsRelative|TopLevel)\s*=") && !overlay.Contains("SetZIndex")
+            && !overlay.Contains("CanvasLayer"),
+            "the label root keeps the default draw layer");
+        Check(overlay.Contains("private const string MapPotionLabelMapNode = \"TheMap\";")
+            && overlay.Contains("var theMap = screen.GetNodeOrNull<Control>(MapPotionLabelMapNode)")
+            && overlay.Contains("screen.AddChild(overlay._root);")
+            && overlay.Contains("screen.MoveChild(overlay._root, theMap.GetIndex() + 1);")
+            && !overlay.Contains("theMap.AddChild") && !overlay.Contains("theMap.MoveChild"),
+            "the label root is the sibling right after TheMap, not its child");
+        Check(Regex.Matches(overlay, @"\.AddChild\(").Count == 2 && overlay.Contains("_root.AddChild(label);"),
+            "labels are added only under the root and the root only under the map screen");
     }
 
     private static string Input(MapFixture f) => ReadMapPotionRewardContext(f.Run).InputId!;

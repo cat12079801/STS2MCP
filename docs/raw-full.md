@@ -3916,7 +3916,7 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 | `standard_projection` | bool または null | `RunState.GameMode` が `Standard`、非カスタム、1 人の単人セッションで、`LocalContext.GetMe` の本人が `Player.IsActiveForHooks` を満たすときが対象。さらに `RewardsSet.TryGenerateTutorialRewards` の候補となる Ironclad（`UnlockState.NumberOfRuns == 0` かつ `EpochUnlockCount() == 0`）はラン全体を対象外にする。既定報酬の置換の出典は `RewardsSet.WithRewardsFromRoom` と `BlitzRunModel.TryReplaceDefaultRoomRewards`。 |
 | `is_final_act` | bool または null | `RunState.CurrentActIndex` が有効範囲内にあり、`Acts.Count - 1` と一致するか。`RewardsSet.WithRewardsFromRoom` は最終幕の Boss を通常報酬生成の対象から外す。第 2 ボスにも同じ条件がかかる。 |
 | `forced_by_room` | object、各値は bool または null | `Monster`・`Elite`・`Boss` ごとに本人への `Hook.ShouldForcePotionReward` の判定。`RunState.IterateHookListeners` は溶解したレリックを除外し、`WhiteBeastStatue.ShouldForcePotionReward` は所有者の戦闘部屋で真を返す。表示可否は通常報酬の生成条件を先に適用するので、最終幕 Boss はフックの値によらず表示対象外。 |
-| `input_id` | string または null | MOD が同じラン実体の本人・幕・訪問列（末尾が現在地）・公開地図の座標と種別と辺・本人の基礎率・上記の判定を結び付ける。観測が同じ間は同じ ID を返す。未訪問の部屋の内訳、次の遭遇、シード、乱数の状態を ID に含めない。 |
+| `input_id` | string または null | MOD が同じラン実体の本人・幕・訪問列（末尾が現在地）・公開地図の座標と種別と辺・本人の基礎率・上記の判定を結び付ける。同じプロセスの同じラン実体で観測が同じ間は同じ ID を返す。ID の材料は MOD の起動時刻とラン実体ごとの番号を含むので、保存して再開した後・ゲームを再起動した後は ID も数字の表示も引き継がない。state を読み直して送り直す。未訪問の部屋の内訳、次の遭遇、シード、乱数の状態を ID に含めない。 |
 
 欠測項目は `null` とし、`map.potion_reward_context.unavailable_reasons` にキー別の理由を返す。部屋別判定の理由のキーは
 `forced_by_room.Elite` のような形式。投影対象外では `standard_projection: false` を返し、部屋別判定は `null` と
@@ -5974,17 +5974,18 @@ Travel to a map node.
 凡例は「ポーション報酬・通常率」で、「？」マスとイベント戦が予測の対象外であることを示す。
 共通の `wait`・`wait_timeout_ms`・`include_state` を指定できる。
 
-閲覧用の地図でも受け付ける。閉画面、閉じる演出中、移動中と処理待ち、古い入力 ID はエラーを返す。
+閲覧用の地図でも受け付ける。閉画面、閉じる演出中、キャップストーン画面が上に開いている間、移動中と処理待ち、古い入力 ID はエラーを返す。
 全座標を照合し、訪問済み、重複、Unknown、非戦闘、最終幕 Boss、現在の幕に対応する表示ノードがない座標を拒否する。
 投影条件または基礎率を確認できない場合は、現在の入力 ID を伴う空配列だけを受け付ける。空配列は数字と凡例を撤去し、`label_count: 0` を返す。
 
 全件の準備が済むと MOD 所有の表示一組を交換する。要求を再送しても表示は一組で、失敗時は有効な旧表示を保つ。
-地図の拡縮・スクロールに追従し、右端では数字をマスの左側に置く。同じ入力の地図を開き直すと表示が戻る。
+地図の拡縮・スクロールに追従し、マスの右に置くと画面（ビューポート）の右端からはみ出す場合は、左よりはみ出しが大きいときだけ数字をマスの左側に置く。同じ入力の地図を開き直すと表示が戻る。
+表示の root は `ZIndex` を変えず、`NMapScreen` の地図の内容（`TheMap`）の直後の兄弟に置く。`TheMap` より手前に描かれる UI（トップバー・ツールチップ・キャップストーン画面など）は数字より手前に描かれ、地図の外へスクロールしたマスの数字はそれらに隠れる。`TheMap` の子にはしない（`NMapScreen._shareButton` が `TheMap` を撮影するため）。キャップストーン画面を開いている間（`NCapstoneContainer.InUse`）は表示を隠し、新しい要求をエラーにする。閉じると同じ表示が戻る。
 幕地図の再設定、移動開始、画面・マスの解放、開いたまま基礎率や判定などの入力が変わった時点で表示は失効する。
 ゲーム標準の線・消しゴム・セーブとは独立した表示なので、同じ入力で案を変えるクライアントは空配列の成功を確認してから新しい線と数字を送る。
 
 ゲーム側の座標・表示寿命の出典（`sts2-ae309f85`）は `ActMap.GetPoint`、`NMapScreen.GetLineEndpoint`・
-`Initialize`・`SetMap`・`Open`・`Close`・`TravelToMapCoord`・`_Process`。
+`Initialize`・`SetMap`・`Open`・`Close`・`TravelToMapCoord`・`_Process`・`_Ready`（`TheMap`）・`OnCapstoneChanged`、`NCapstoneContainer.InUse`・`Open`。
 
 ### `select_card`
 

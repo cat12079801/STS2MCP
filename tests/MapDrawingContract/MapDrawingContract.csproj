@@ -15,7 +15,7 @@
     <Compile Include="../../McpMod.PotionRewardBaseOdds.cs" Link="PotionRewardBaseOdds.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
     <Compile Include="../MapPotionRewardContextContract/GameStubs.cs" Link="PotionGameStubs.cs" />
-    <Content Include="../../McpMod.Actions.cs;../../McpMod.MultiplayerActions.cs;../../McpMod.StateBuilder.cs;../../McpMod.MultiplayerState.cs"
+    <Content Include="../../McpMod.Actions.cs;../../McpMod.MultiplayerActions.cs;../../McpMod.StateBuilder.cs;../../McpMod.MultiplayerState.cs;../../McpMod.MapPotionLabelOverlay.cs"
              Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

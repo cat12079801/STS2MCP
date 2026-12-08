@@ -104,6 +104,16 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.Map
     }
 }
 
+namespace MegaCrit.Sts2.Core.Nodes.Screens.Capstones
+{
+    // NCapstoneContainer.Instance is NRun.Instance?.GlobalUi.CapstoneContainer; InUse is CurrentCapstoneScreen != null.
+    internal sealed class NCapstoneContainer
+    {
+        public static NCapstoneContainer? Instance { get; set; }
+        public bool InUse { get; set; }
+    }
+}
+
 namespace STS2_MCP
 {
     using MapDrawingContract;
