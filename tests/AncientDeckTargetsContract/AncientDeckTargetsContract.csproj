@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../../McpMod.AncientDeckTargets.cs" Link="AncientDeckTargets.cs" />
     <Compile Include="../../McpMod.EventEnchantmentTargets.cs" Link="EventEnchantmentTargets.cs" />
+    <Compile Include="../../McpMod.ArchitectInput.cs" Link="ArchitectInput.cs" />
     <Compile Include="../../McpMod.EventDeckOptions.cs" Link="EventDeckOptions.cs" />
     <Compile Include="../../McpMod.EventRandomOptions.cs;../../McpMod.EventRandomInputs.cs;../../McpMod.EventCardRewards.cs" />
     <Compile Include="../../McpMod.EventDeckTargets.cs" Link="EventDeckTargets.cs" />

@@ -563,7 +563,7 @@
  },
  "EventModel.Owner": {
   "class": "static/derived",
-  "note": "BeginEvent が結び付けるプレイヤー。通常イベントの text_key・enchantment_targets・deck_effect_targets と、開いた対象一覧の本人との参照照合に使う。"
+  "note": "BeginEvent が結び付けるプレイヤー。通常イベントの候補と対象一覧、アーキテクトの input_ready で本人との参照照合に使う。"
  },
  "EventModel._canonicalInstance": {
   "class": "static/derived",
@@ -571,7 +571,7 @@
  },
  "EventModel._currentOptions": {
   "class": "static/derived",
-  "note": "SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントの text_key・enchantment_targets・deck_effect_targets の出典として表示中のボタンと現在のページの参照を照合する。"
+  "note": "SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントのプレビューとアーキテクトの input_ready で表示中のボタンと現在のページの参照を照合する。"
  },
  "EventModel._dynamicVars": {
   "class": "static/derived",
@@ -862,6 +862,11 @@
   "class": "exposed",
   "note": "Type の getter がこの値を返し、カードの type に出る（McpMod.StateBuilder.cs:1829）"
  },
+ "MapPoint.coord": {
+  "class": "exposed",
+  "json_key": "map.nodes[].col / row, rewards.boss_exit.next_boss",
+  "note": "幕地図上の座標。ボス報酬では第1ボスから退出する場合の第2ボス座標を公開する。分岐の現在地照合には点の参照を使う。"
+ },
  "Maul._extraDamageFromMaulPlays": {
   "class": "public",
   "note": "BuffFromMaulPlay で DynamicVars.Damage と同じだけ足す累計。AfterDowngraded（DampenPower などの強化の取り消し）で基礎値に足し戻す。今の Damage は dynamic_vars に出ているが、取り消し後の値はこれが無いと決まらない",
@@ -984,13 +989,30 @@
   "kind": "field",
   "note": "ShowScreen が保持する1枚あたりの量を card_select.enchantment_amount に公開する。プレビュー中も同じ画面から読む。"
  },
+ "NClickableControl._isEnabled": {
+  "class": "exposed",
+  "json_key": "event.options[].input_ready",
+  "note": "Enable と Disable が更新する IsEnabled の元。アーキテクトでは現レイアウトと選択肢の参照、ボタンの可視性と合わせて現在の入力可否に使う。"
+ },
+ "NEventLayout._optionsContainer": {
+  "class": "static/derived",
+  "note": "AddOptions と ClearOptions が入れ替える候補ボタンの親。OptionButtons で現レイアウトに属するボタンを照合する。"
+ },
  "NEventOptionButton.Event": {
   "class": "static/derived",
   "note": "Create が保持するローカルイベント。今回の部屋の個体と参照照合する。"
  },
+ "NEventOptionButton.Index": {
+  "class": "static/derived",
+  "note": "Create で渡した選択位置。OnRelease が OptionButtonClicked に渡す位置と、アーキテクトの公開 index を照合する。"
+ },
  "NEventOptionButton.Option": {
   "class": "static/derived",
   "note": "Create が結び付ける選択肢の参照。公開行の出典で、現在の選択肢と同じ位置の個体かを照合する。"
+ },
+ "NEventRoom._eventContainer": {
+  "class": "static/derived",
+  "note": "Layout が現在のイベント画面を取得する参照。アーキテクトの候補ボタンの所属を照合する。"
  },
  "NOverlayStack._overlays": {
   "class": "static/derived",
@@ -1000,6 +1022,15 @@
   "class": "exposed",
   "json_key": "proceed_is_skip",
   "note": "UpdateText が設定する Skip 表示の印。宝箱のボタンが選択放棄か通常退出かを示す。"
+ },
+ "NRewardsScreen._isTerminal": {
+  "class": "exposed",
+  "json_key": "rewards.boss_exit.route",
+  "note": "ShowScreen が設定する報酬の終端フラグ。OnProceedButtonPressed の順で退出分岐を判定する材料として型付きで読む。"
+ },
+ "NRewardsScreen._runState": {
+  "class": "static/derived",
+  "note": "ShowScreen が設定する対象ラン。現在の取得対象と同一かを確かめ、画面の退出判定の出典として参照する。"
  },
  "NTreasureRoom._isRelicCollectionOpen": {
   "class": "exposed",
@@ -1421,10 +1452,35 @@
   "cs_type": "RelicStatus",
   "kind": "field"
  },
+ "RunManager.IsChangingRooms": {
+  "class": "exposed",
+  "json_key": "is_resolving",
+  "note": "部屋の移動中のフラグ。現在のイベント選択肢との照合にも使う。"
+ },
+ "RunManager.NetService": {
+  "class": "static/derived",
+  "note": "セッションの参照。ボス報酬とアーキテクトの入力可否は Singleplayer のときだけ扱う。"
+ },
+ "RunManager.debugAfterCombatRewardsOverride": {
+  "class": "static/derived",
+  "note": "NRewardsScreen.OnProceedButtonPressed が終端で優先するデバッグ処理。存在だけを調べて unknown にする。"
+ },
+ "RunState.Acts": {
+  "class": "static/derived",
+  "note": "RunManager.EnterNextAct が幕の残りを判断する幕の列。ボス報酬の退出判定には件数だけを使う。"
+ },
  "RunState.GameMode": {
   "class": "exposed",
   "json_key": "game_mode",
-  "note": "ラン開始時に決まるモード。宝箱の進行方法と選択回のほか、通常イベントの付与先の公開範囲に使う。"
+  "note": "ラン開始時に決まるモード。宝箱の進行方法、通常イベントの候補、ボス報酬とアーキテクトの公開範囲に使う。"
+ },
+ "RunState.IsCustomGame": {
+  "class": "static/derived",
+  "note": "カスタムランの識別。標準ソロ向けのボス報酬とアーキテクトの公開範囲を絞る。"
+ },
+ "RunState.Map": {
+  "class": "static/derived",
+  "note": "現在の幕の地図。ActMap の BossMapPoint と SecondBossMapPoint を CurrentMapPoint と参照照合する。"
  },
  "RunState.Modifiers": {
   "class": "public",
@@ -1436,6 +1492,25 @@
   "kind": "auto_property",
   "markdown": "Never",
   "note": "ラン開始時の選択・再開画面（NCustomRunScreen・NCustomRunLoadScreen）に表示される適用中の修飾子。RunState.IterateHookListeners(null) が Deck の追加通知で使う列。歯の所持中に ID を順に出す（Hoarder.AfterCardChangedPiles、sts2#1214）。"
+ },
+ "RunState._currentActIndex": {
+  "class": "exposed",
+  "json_key": "run.act",
+  "note": "CurrentActIndex の元。ボス報酬では画面のランの Acts.Count と合わせて最終幕かを調べる。"
+ },
+ "RunState._currentRooms": {
+  "class": "static/derived",
+  "note": "CurrentRoom は部屋スタックの末尾。報酬の部屋種別とイベントの現在の部屋の照合に使う。"
+ },
+ "RunState._players": {
+  "class": "exposed",
+  "json_key": "run.player_count",
+  "note": "Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。"
+ },
+ "RunState._visitedMapCoords": {
+  "class": "exposed",
+  "json_key": "map.visited",
+  "note": "CurrentMapCoord の元。CurrentMapPoint が現在の地図上の点を取得する。"
  },
  "SandpitPower._initialAmount": {
   "class": "cosmetic",

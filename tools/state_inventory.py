@@ -94,6 +94,8 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Entities.Players", "ExtraPlayerFields", "entity"),
     ("MegaCrit.Sts2.Core.Combat", "CombatState", "entity"),
     ("MegaCrit.Sts2.Core.Runs", "RunState", "entity"),
+    ("MegaCrit.Sts2.Core.Runs", "RunManager", "entity"),
+    ("MegaCrit.Sts2.Core.Map", "MapPoint", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Cards", "CardEnergyCost", "entity"),
     ("MegaCrit.Sts2.Core.Entities.Merchant", "MerchantInventory", "entity"),
     ("MegaCrit.Sts2.Core.Models", "EventModel", "entity"),
@@ -101,6 +103,10 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Events", "EventOption", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "EventRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Events", "NEventOptionButton", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Events", "NEventLayout", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Rooms", "NEventRoom", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.GodotExtensions", "NClickableControl", "entity"),
+    ("MegaCrit.Sts2.Core.Nodes.Screens", "NRewardsScreen", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Cards.Holders", "NCardHolder", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Screens.CardSelection", "NChooseACardSelectionScreen", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Screens.CardSelection", "NDeckEnchantSelectScreen", "entity"),
@@ -121,13 +127,20 @@ BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
 POTION_REWARD_BASE_ODDS_PATH = "Player.PlayerOdds.PotionReward.CurrentValue"
 # ラン、商人、イベント、宝箱、クリスタル球では専用 reader に関係するメンバーを対象とする。
 BASE_MEMBER_SCOPE = {
-    "RunState": {"Modifiers", "GameMode"},
+    "RunState": {"Modifiers", "GameMode", "IsCustomGame", "Acts", "Map",
+                 "_currentActIndex", "_currentRooms", "_players", "_visitedMapCoords"},
+    "RunManager": {"NetService", "IsChangingRooms", "debugAfterCombatRewardsOverride"},
+    "MapPoint": {"coord"},
     "MerchantInventory": {"_purchaseInFlight"},
     "EventModel": {"_canonicalInstance", "Owner", "_currentOptions", "_dynamicVars", "_isFinished"},
     "TabletOfTruth": {"_decipherCount"},
     "EventOption": {"TextKey", "IsLocked", "IsProceed", "WasChosen"},
     "EventRoom": {"CanonicalEvent"},
-    "NEventOptionButton": {"Event", "Option"},
+    "NEventOptionButton": {"Event", "Option", "Index"},
+    "NEventLayout": {"_optionsContainer"},
+    "NEventRoom": {"_eventContainer"},
+    "NClickableControl": {"_isEnabled"},
+    "NRewardsScreen": {"_isTerminal", "_runState"},
     "NCardHolder": {"_isClickable"},
     "NChooseACardSelectionScreen": {"_cards", "_openedTicks", "_screenComplete", "_completionSource", "_skipButton"},
     "NDeckEnchantSelectScreen": {"_enchantment", "_enchantmentAmount"},
@@ -1818,7 +1831,7 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
     out.append("範囲（pool）: `ironclad`・`colorless`・`curse`・`status`・`event-only`・`shared`・`ancient`・`monster`・"
                "`enchantment`・`affliction`・`base`（モデルの基底）・`entity`（Creature・Player など）を範囲に入れる。"
                "`other-character`・`deprecated`・`mock`・`unreferenced` は範囲外（一覧には残す）。"
-               "ランの `RunState` は、Deck の追加通知に使う `Modifiers` と宝箱・通常イベントで参照する `GameMode` を対象にする。"
+               "ランの `RunState` は、Deck の追加通知に使う `Modifiers`、モード、ボス報酬の退出分岐に使う現在地・残りの幕などを対象にする。"
                "パワー・トークンのカード・プール外のレリックは、参照するクラスのプールから決める（アイアンクラッドの札・共有のレリックが付けるならその範囲）。\n")
     out.append("何でも屋+ の `player.jack_observation_context`、豊穣+ の `player.abundance_observation_context`、"
                "発見の `player.discovery_observation_context` は、使用前の安定入力での派生値。"

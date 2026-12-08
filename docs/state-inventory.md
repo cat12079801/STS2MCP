@@ -37,8 +37,8 @@
 | affliction | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | orb | 1 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
-| entity | 87 | 0 | 0 | 12 | 12 | 35 | 0 | 0 | 0 | 146 |
-| **計** | 323 | 0 | 37 | 14 | 97 | 107 | 0 | 0 | 0 | 578 |
+| entity | 94 | 0 | 0 | 12 | 12 | 45 | 0 | 0 | 0 | 163 |
+| **計** | 330 | 0 | 37 | 14 | 97 | 117 | 0 | 0 | 0 | 595 |
 
 ### アイアンクラッドの範囲だけ（他キャラ・廃止・モックを除く）
 
@@ -53,10 +53,10 @@
 | affliction | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | orb | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
-| entity | 87 | 0 | 0 | 12 | 12 | 35 | 0 | 0 | 0 | 146 |
-| **計** | 308 | 0 | 0 | 14 | 88 | 102 | 0 | 0 | 0 | 512 |
+| entity | 94 | 0 | 0 | 12 | 12 | 45 | 0 | 0 | 0 | 163 |
+| **計** | 315 | 0 | 0 | 14 | 88 | 112 | 0 | 0 | 0 | 529 |
 
-範囲（pool）: `ironclad`・`colorless`・`curse`・`status`・`event-only`・`shared`・`ancient`・`monster`・`enchantment`・`affliction`・`base`（モデルの基底）・`entity`（Creature・Player など）を範囲に入れる。`other-character`・`deprecated`・`mock`・`unreferenced` は範囲外（一覧には残す）。ランの `RunState` は、Deck の追加通知に使う `Modifiers` と宝箱・通常イベントで参照する `GameMode` を対象にする。パワー・トークンのカード・プール外のレリックは、参照するクラスのプールから決める（アイアンクラッドの札・共有のレリックが付けるならその範囲）。
+範囲（pool）: `ironclad`・`colorless`・`curse`・`status`・`event-only`・`shared`・`ancient`・`monster`・`enchantment`・`affliction`・`base`（モデルの基底）・`entity`（Creature・Player など）を範囲に入れる。`other-character`・`deprecated`・`mock`・`unreferenced` は範囲外（一覧には残す）。ランの `RunState` は、Deck の追加通知に使う `Modifiers`、モード、ボス報酬の退出分岐に使う現在地・残りの幕などを対象にする。パワー・トークンのカード・プール外のレリックは、参照するクラスのプールから決める（アイアンクラッドの札・共有のレリックが付けるならその範囲）。
 
 何でも屋+ の `player.jack_observation_context`、豊穣+ の `player.abundance_observation_context`、発見の `player.discovery_observation_context` は、使用前の安定入力での派生値。`CombatState.IterateHookListeners()` と `RunState.IterateHookListeners(combat)` から型・ID ごとの件数を出す。run 側には恒久デッキの札とエンチャント、および combat 側の全モデルが入る。モード固有のモデルも同じ集計に入る。個体の位置・山札の順は公開しない。発火した通知の記録は [event inventory](event-inventory.md) を参照。
 
@@ -244,7 +244,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 |---|---|---|---|
 | `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:393[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | 容器そのものは値ではない。中身は派生ごとの Data の欄（Power.Data.field の行、kind=data_field）として一つずつ分類し、出すものはその行の判断で出す（PowerInternalState の各 case・許可リストの DataField）。Data を持たない派生には読むものが無い |
 
-## exposed（出ている）（323 件）
+## exposed（出ている）（330 件）
 
 | クラス.メンバー | 範囲 | MOD の箇所 | 判定 |
 |---|---|---|---|
@@ -333,10 +333,11 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:171 | manual |
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:169 | manual |
 | `EventOption.IsLocked` | entity | McpMod.Actions.cs:2508, McpMod.Actions.cs:585, McpMod.EventDeckTargets.cs:34 … | manual |
-| `EventOption.IsProceed` | entity | McpMod.EventDeckTargets.cs:34, McpMod.EventEnchantmentTargets.cs:67, McpMod.StateBuilder.cs:2457 | manual |
+| `EventOption.IsProceed` | entity | McpMod.EventDeckTargets.cs:34, McpMod.EventEnchantmentTargets.cs:67, McpMod.StateBuilder.cs:2458 | manual |
 | `EventOption.TextKey` | entity | McpMod.StateAllowlist.Generated.cs:141 | allowlist |
 | `EventOption.WasChosen` | entity | McpMod.EventDeckTargets.cs:34, McpMod.EventEnchantmentTargets.cs:177, McpMod.EventEnchantmentTargets.cs:67 … | manual |
 | `ExtraPlayerFields.CardShopRemovalsUsed` | entity | McpMod.StateAllowlist.Generated.cs:46 | allowlist |
+| `MapPoint.coord` | entity | 幕地図上の座標。ボス報酬では第1ボスから退出する場合の第2ボス座標を公開する。分岐の現在地照合には点の参照を使う。 | manual |
 | `MerchantInventory._purchaseInFlight` | entity | McpMod.StateAllowlist.Generated.cs:145 | allowlist |
 | `MonsterMoveStateMachine.StateLog` | entity | McpMod.EnemyMoveState.cs:103, McpMod.EnemyMoveState.cs:45 | mod-scan |
 | `MonsterMoveStateMachine.States` | entity | McpMod.EnemyMoveState.cs:72 | mod-scan |
@@ -345,15 +346,17 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `MonsterMoveStateMachine._performedFirstMove` | entity | McpMod.EnemyMoveState.cs:78 | mod-scan |
 | `NChooseACardSelectionScreen._completionSource` | entity | McpMod.PickupChoice.cs:88 | manual |
 | `NChooseACardSelectionScreen._screenComplete` | entity | McpMod.GuardedChooseAction.cs:35, McpMod.PickupChoice.cs:89 | manual |
+| `NClickableControl._isEnabled` | entity | Enable と Disable が更新する IsEnabled の元。アーキテクトでは現レイアウトと選択肢の参照、ボタンの可視性と合わせて現在の入力可否に使う。 | manual |
 | `NDeckEnchantSelectScreen._enchantment` | entity | McpMod.StateAllowlist.Generated.cs:149 | allowlist |
 | `NDeckEnchantSelectScreen._enchantmentAmount` | entity | McpMod.StateAllowlist.Generated.cs:151 | allowlist |
 | `NProceedButton.IsSkip` | entity | McpMod.Treasure.cs:105, McpMod.Treasure.cs:152, McpMod.Treasure.cs:186 | manual |
+| `NRewardsScreen._isTerminal` | entity | McpMod.BossRewardExit.cs:61 | manual |
 | `NTreasureRoom._isRelicCollectionOpen` | entity | McpMod.Treasure.cs:133 | manual |
 | `NTreasureRoomRelicCollection._holdersInUse` | entity | InitializeRelics が提示に使う holder を集め、AnimateRelicAwards が次回の列に更新する。表示中で全件が CurrentRelics と一致する列だけを出す。 | manual |
 | `NTreasureRoomRelicCollection._isEmptyChest` | entity | McpMod.StateAllowlist.Generated.cs:153 | allowlist |
 | `NTreasureRoomRelicCollection._relicPickingCompleteTaskCompletionSource` | entity | RelicPickingFinished の Task の正常完了を通常退出できる条件に使う。 | manual |
-| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3671, McpMod.Treasure.cs:184 … | manual |
-| `NTreasureRoomRelicHolder.Relic` | entity | McpMod.RelicSelection.cs:43, McpMod.StateBuilder.cs:2460, McpMod.Treasure.cs:225 | manual |
+| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3675, McpMod.Treasure.cs:184 … | manual |
+| `NTreasureRoomRelicHolder.Relic` | entity | McpMod.RelicSelection.cs:43, McpMod.StateBuilder.cs:2461, McpMod.Treasure.cs:225 | manual |
 | `Player.Character` | entity | McpMod.Actions.cs:2504, McpMod.Actions.cs:2505, McpMod.Actions.cs:2506 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
 | `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:104, McpMod.CardSelection.cs:151 … | mod-scan |
@@ -382,8 +385,12 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `PlayerCombatState._phase` | entity | McpMod.Helpers.cs:26, McpMod.Helpers.cs:36, McpMod.StateBuilder.cs:758 | mod-scan |
 | `PlayerCombatState._piles` | entity | McpMod.TransformationOptions.cs:29, McpMod.TransformationOptions.cs:44 | manual |
 | `PlayerCombatState._stars` | entity | McpMod.StateBuilder.cs:1689, McpMod.StateBuilder.cs:1691 | mod-scan |
-| `RunState.GameMode` | entity | McpMod.Actions.cs:1062, McpMod.CrystalSphere.cs:68, McpMod.DeckDecisionCards.cs:119 … | manual |
+| `RunManager.IsChangingRooms` | entity | McpMod.CrystalSphere.cs:110, McpMod.DeckDecisionCards.cs:119, McpMod.DeckEffectSelections.cs:48 … | manual |
+| `RunState.GameMode` | entity | McpMod.Actions.cs:1062, McpMod.ArchitectInput.cs:20, McpMod.BossRewardExit.cs:18 … | manual |
 | `RunState.Modifiers` | entity | McpMod.StateAllowlist.Generated.cs:103 | allowlist |
+| `RunState._currentActIndex` | entity | McpMod.BossRewardExit.cs:75, McpMod.CrystalSphere.cs:146, McpMod.EventCardRewards.cs:71 … | manual |
+| `RunState._players` | entity | Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。 | manual |
+| `RunState._visitedMapCoords` | entity | CurrentMapCoord の元。CurrentMapPoint が現在の地図上の点を取得する。 | manual |
 | `TabletOfTruth._decipherCount` | entity | McpMod.StateAllowlist.Generated.cs:165 | allowlist |
 | `TreasureRoom._runState` | entity | McpMod.Treasure.cs:110 | manual |
 | `TreasureRoomRelicSynchronizer._currentRound` | entity | McpMod.StateAllowlist.Generated.cs:167 | allowlist |
@@ -572,7 +579,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Wuppy[relic]._currentHp` | event-only | setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271） | manual |
 | `Wuppy[relic]._maxHp` | event-only | setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271） | manual |
 
-## static/derived（出す必要が無い）（107 件）
+## static/derived（出す必要が無い）（117 件）
 
 | クラス.メンバー | 型 | 範囲 | 何から決まるか |
 |---|---|---|---|
@@ -612,9 +619,9 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereMinigame._completionSource` | TaskCompletionSource | entity | 占い完了通知の同期用。報酬・退出の準備は実際の画面とボタンで判定する。 |
 | `CrystalSphereMinigame._owner` | Player | entity | Owner から本人と照合する。本人の ID は player.player_id に出ている。 |
 | `CrystalSphereMinigame._revealed` | List<CrystalSphereItem> | entity | OnItemRevealed が蓄える完成品。公開セルの霧と公開矩形で完成を判定でき、報酬は表示後に報酬 UI から読む。 |
-| `EventModel.Owner` | Player? | entity | BeginEvent が結び付けるプレイヤー。通常イベントの text_key・enchantment_targets・deck_effect_targets と、開いた対象一覧の本人との参照照合に使う。 |
+| `EventModel.Owner` | Player? | entity | BeginEvent が結び付けるプレイヤー。通常イベントの候補と対象一覧、アーキテクトの input_ready で本人との参照照合に使う。 |
 | `EventModel._canonicalInstance` | EventModel | entity | ToMutable が保存する作成元。CanonicalInstance を部屋の CanonicalEvent と照合する。 |
-| `EventModel._currentOptions` | List<EventOption>? | entity | SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントの text_key・enchantment_targets・deck_effect_targets の出典として表示中のボタンと現在のページの参照を照合する。 |
+| `EventModel._currentOptions` | List<EventOption>? | entity | SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントのプレビューとアーキテクトの input_ready で表示中のボタンと現在のページの参照を照合する。 |
 | `EventModel._dynamicVars` | DynamicVarSet? | entity | DeepCloneFields が所有イベント用に複製した変数集合。選択肢の照合後、PushVigorousAmount と Cards の IntValue を付与量と要求枚数に使う。FieldOfManSizedHoles.Resist と Symbiote.KillWithFire は Cards.IntValue を deck_effect_targets の要求枚数に使う。 |
 | `EventModel._isFinished` | bool | entity | IsFinished が立つと NEventRoom.SetOptions が続行ボタンを作る。付与先の読み取りは初期ページに限り、deck_effect_targets は照合済みの後続ページも扱う。 |
 | `EventRoom.CanonicalEvent` | EventModel | entity | 部屋が保持する正規モデルの参照。event_id の出典で、通常イベントの付与先・デッキ効果候補と開いた対象一覧でローカル個体の作成元を照合する。 |
@@ -623,9 +630,13 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NChooseACardSelectionScreen._openedTicks` | ulong | entity | AfterOverlayOpened が設定し SelectHolder が使うゲーム時計の起点。350 ms の境界は受付状態にだけ反映する。 |
 | `NChooseACardSelectionScreen._skipButton` | NChoiceSelectionSkipButton | entity | _Ready が OnSkipButtonReleased を接続する実ボタン。従来の can_skip と同じノードか、可視か、有効かを guard が確かめる。 |
 | `NCrystalSphereScreen._entity` | CrystalSphereMinigame | entity | ShowScreen が結び付けるミニゲーム。型確認して公開値だけ読む。 |
+| `NEventLayout._optionsContainer` | VBoxContainer | entity | AddOptions と ClearOptions が入れ替える候補ボタンの親。OptionButtons で現レイアウトに属するボタンを照合する。 |
 | `NEventOptionButton.Event` | EventModel | entity | Create が保持するローカルイベント。今回の部屋の個体と参照照合する。 |
+| `NEventOptionButton.Index` | int | entity | Create で渡した選択位置。OnRelease が OptionButtonClicked に渡す位置と、アーキテクトの公開 index を照合する。 |
 | `NEventOptionButton.Option` | EventOption | entity | Create が結び付ける選択肢の参照。公開行の出典で、現在の選択肢と同じ位置の個体かを照合する。 |
+| `NEventRoom._eventContainer` | NSceneContainer | entity | Layout が現在のイベント画面を取得する参照。アーキテクトの候補ボタンの所属を照合する。 |
 | `NOverlayStack._overlays` | List<IOverlayScreen> | entity | Push/Remove/Peek と同じ順で直下の実インスタンスを照合する。スタック自体は出さない。 |
+| `NRewardsScreen._runState` | IRunState | entity | ShowScreen が設定する対象ラン。現在の取得対象と同一かを確かめ、画面の退出判定の出典として参照する。 |
 | `NTreasureRoom._room` | TreasureRoom | entity | Create が対応する部屋を保持する。現在の部屋との参照照合だけに使う。 |
 | `NTreasureRoomRelicCollection._openedTicks` | ulong | entity | PickRelic の時間ガードを照合する値。時刻は公開せず操作可否に反映する。 |
 | `Player.BaseOrbSlotCount` | int | entity | オーブの枠の初期値（キャラクターの定義）。ディフェクト専用 |
@@ -634,6 +645,12 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Player.PlayerCombatState` | PlayerCombatState? | entity | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `Player._runState` | IRunState | entity | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `PlayerCombatState._player` | Player | entity | 他のモデルへの参照（所属） |
+| `RunManager.NetService` | INetGameService | entity | セッションの参照。ボス報酬とアーキテクトの入力可否は Singleplayer のときだけ扱う。 |
+| `RunManager.debugAfterCombatRewardsOverride` | Action? | entity | NRewardsScreen.OnProceedButtonPressed が終端で優先するデバッグ処理。存在だけを調べて unknown にする。 |
+| `RunState.Acts` | IReadOnlyList<ActModel> | entity | RunManager.EnterNextAct が幕の残りを判断する幕の列。ボス報酬の退出判定には件数だけを使う。 |
+| `RunState.IsCustomGame` | bool | entity | カスタムランの識別。標準ソロ向けのボス報酬とアーキテクトの公開範囲を絞る。 |
+| `RunState.Map` | ActMap | entity | 現在の幕の地図。ActMap の BossMapPoint と SecondBossMapPoint を CurrentMapPoint と参照照合する。 |
+| `RunState._currentRooms` | List<AbstractRoom> | entity | CurrentRoom は部屋スタックの末尾。報酬の部屋種別とイベントの現在の部屋の照合に使う。 |
 | `TreasureRoomRelicSynchronizer._rounds` | int | entity | BeginRelicPicking がモードから決める回数。公開する現在の回が有効範囲にあるか調べる。 |
 | `CeremonialBeast._beastCryState` | MoveState | monster | 行動の状態機械の状態オブジェクトへの参照（GenerateMoveStateMachine で作る）。今の状態・遷移は move_state に出る |
 | `Chomper._screamFirst` | bool | monster | 行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る |

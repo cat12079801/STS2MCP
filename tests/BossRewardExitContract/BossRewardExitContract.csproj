@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../McpMod.BossRewardExit.cs" Link="BossRewardExit.cs" />
+    <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
+    <None Include="../../McpMod.StateBuilder.cs" Link="Sources/StateBuilder.cs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

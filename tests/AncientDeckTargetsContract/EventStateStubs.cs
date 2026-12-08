@@ -109,9 +109,15 @@ namespace MegaCrit.Sts2.Core.Nodes.Events
 {
     public sealed record NEventOptionButton(EventOption Option)
     {
+        private int Index { get; set; }
+        public void SetIndex(int index) => Index = index;
         public EventModel? Event { get; set; }
         public bool Visible { get; set; } = true;
         public bool IsEnabled { get; set; } = true;
+    }
+    public sealed class NEventLayout
+    {
+        public IEnumerable<NEventOptionButton> OptionButtons { get; set; } = [];
     }
     public sealed class NAncientEventLayout
     {
@@ -125,6 +131,7 @@ namespace MegaCrit.Sts2.Core.Nodes.Rooms
     {
         public static NEventRoom? Instance { get; set; }
         public NEventOptionButton[] Buttons { get; set; } = [];
+        public NEventLayout? Layout { get; set; }
     }
 }
 
@@ -134,6 +141,11 @@ namespace MegaCrit.Sts2.Core.Context
     {
         public static bool IsMe(Player player) => true;
     }
+}
+
+namespace MegaCrit.Sts2.Core.Multiplayer.Game
+{
+    public enum NetGameType { Singleplayer, Host }
 }
 
 namespace MegaCrit.Sts2.Core.Runs
@@ -151,6 +163,7 @@ namespace MegaCrit.Sts2.Core.Runs
         public int CardMultiplayerConstraint => 0;
         public MegaCrit.Sts2.Core.Rooms.EventRoom? CurrentRoom { get; set; }
         public GameMode GameMode { get; set; }
+        public bool IsCustomGame { get; set; }
     }
 
     public sealed class RunManager
@@ -158,6 +171,12 @@ namespace MegaCrit.Sts2.Core.Runs
         public static RunManager Instance { get; } = new();
         public bool IsChangingRooms { get; set; }
         public EventSynchronizer EventSynchronizer { get; } = new();
+        public NetSession NetService { get; } = new();
+    }
+
+    public sealed class NetSession
+    {
+        public MegaCrit.Sts2.Core.Multiplayer.Game.NetGameType Type { get; set; }
     }
 
     public sealed class EventSynchronizer

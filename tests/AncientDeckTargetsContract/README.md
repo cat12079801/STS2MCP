@@ -29,6 +29,10 @@
 BingBong 所持時の札報酬・変化・ガラクタの山・博物館と、凍った卵所持時の変化は、候補とフックの欠測理由を返す。
 Late の追加・パイル通知、Dominion、溶けたレリック、フックのない行、人形の固定母集団も検査する。
 
+アーキテクトの `input_ready` は本番の `BuildEventState` から JSON 化する。本文が未設定で
+`is_proceed: false` の最終選択肢、現在のレイアウト、可視性・有効性、選択位置・本人・選択肢の参照、読取失敗と復旧、
+遅延初期化を起こさないこと、対象外のイベントとモードでの省略を検査する。
+
 ```fish
 dotnet run --project tests/AncientDeckTargetsContract -c Release
 ```

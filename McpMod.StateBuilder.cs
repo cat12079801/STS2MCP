@@ -2410,7 +2410,8 @@ public static partial class McpMod
 
         var eventModel = eventRoom.CanonicalEvent;
         bool isAncient = eventModel is AncientEventModel;
-        state["event_id"] = eventModel.Id.Entry;
+        string eventId = eventModel.Id.Entry;
+        state["event_id"] = eventId;
         state["event_name"] = SafeGetText(() => eventModel.Title);
         state["is_ancient"] = isAncient;
 
@@ -2471,6 +2472,8 @@ public static partial class McpMod
                 index++;
             }
             AttachEventDeckOptions(options, buttons, eventRoom, runState, localPlayer, playerState);
+            if (eventId == "THE_ARCHITECT")
+                AttachArchitectInputReadiness(options, buttons, uiRoom, eventRoom, runState, localPlayer);
         }
         state["options"] = options;
 
@@ -3204,6 +3207,7 @@ public static partial class McpMod
         state["can_proceed"] = state.ContainsKey("reward_session_id")
             ? FindCrystalSphereRewardProceedButton(rewardsScreen) != null
             : FindFirst<NProceedButton>(rewardsScreen)?.IsEnabled ?? false;
+        AttachBossRewardExit(state, rewardsScreen, runState);
 
         return state;
     }

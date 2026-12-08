@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.21.0",      // Contract version (semver) — see below
+  "schema": "2.22.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.21.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.22.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.21.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.22.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -317,6 +317,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.19.0** — 通常イベントの[デッキ効果対象](#通常イベントのデッキ効果対象schema-2190)、選択前のデッキ表示、イベント・鍛冶の一覧のデッキ位置を加える（`cat12079801/sts2#1847`）。
 - **2.20.0** — 通常イベントの[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)と、確定時の札表示を加える（`cat12079801/sts2#1852`）。
 - **2.21.0** — [レリック取得時のカード選択](#レリック取得時のカード選択schema-2210)に受付状態と入力 ID、選択・スキップ時の入力照合を加える（`cat12079801/sts2#1805`）。
+- **2.22.0** — [ボス報酬の退出分岐](#ボス報酬の退出分岐boss_exitschema-2220)と[アーキテクトの選択肢の入力可否](#アーキテクトの選択肢の入力可否input_readyschema-2220)を加える（`cat12079801/sts2#1794`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3718,6 +3719,36 @@ Appears after combat ends or when triggered by events (e.g. TheFutureOfPotions, 
 }
 ```
 
+#### ボス報酬の退出分岐（`boss_exit`、schema 2.22.0）
+
+標準ソロで、ボス戦の部屋（`CombatRoom` かつ `RoomType.Boss`）に表示されている報酬画面から `rewards.boss_exit` を返す。
+ボス以外の部屋と対象外のモードでは省略する。標準ソロで部屋を特定できないときは `unknown` を返す。
+`rewards.can_proceed` は引き続きボタンの受付状態を表す。退出分岐は `can_proceed` が false の間も観測できる。
+
+```json
+{"boss_exit":{"route":"second_boss_map","next_boss":{"col":3,"row":17}}}
+```
+
+| `route` | 観測した退出分岐 |
+|---|---|
+| `second_boss_map` | 終端報酬で、第2ボスがあり、現在地点が第1ボスの点。 `next_boss` に第2ボスの整数 `col` と `row` を返す。退出先は同じ幕・通算階の地図。第2ボスの選択は地図で行う。 |
+| `next_act_map` | 終端報酬で、現在地点がその幕の最終ボスの点で、幕が残る。退出先は次の幕の開始地図。開始地点を選ぶまでは `run.floor` が同じ値を保つ。 |
+| `architect` | 終端報酬で、現在地点が最終幕の最終ボスの点。退出先は同じ幕・通算階の `THE_ARCHITECT` イベント。その選択肢が勝利画面へ進める。 |
+| `other` | 非終端の報酬、または終端だが現在地点が該当するボスの点と一致しない。 |
+| `unknown` | 必須の値を読めない、整合しない、または終端報酬のデバッグ上書きがある。診断用の文字列 `reason` を返す（例 `screen_run_mismatch`、`boss_points_unavailable`、`debug_override`）。 |
+
+`boss_exit` は `route`、二連第1ボスの `next_boss`、不明時の `reason` を上表のとおり持つ。
+`NRewardsScreen.ShowScreen` が保持する `_runState` を取得中のランと参照で照合し、同じ画面の `_isTerminal` を読む。
+`NRewardsScreen.OnProceedButtonPressed` と同じ順で、第2ボスが存在する場合の第1ボス分岐を優先し、
+`RunState.CurrentMapPoint` と `ActMap.BossMapPoint` または `SecondBossMapPoint` の参照を照合する。
+幕の範囲は画面のランの `CurrentActIndex` と `Acts.Count` で確かめる。
+
+二連の地図は `RunManager.ProceedFromTerminalRewardsScreenAsync`、`RunManager.Proceed` と
+`StandardActMap.GenerateMap` が扱う。幕移動は `ActChangeSynchronizer.SetLocalPlayerReady`、`OnPlayerReady`、
+`MoveToNextAct` から `RunManager.EnterNextAct` に進む。 `RunManager.EnterAct` と `SetActInternal` が次幕の地図に入り、
+`RunManager.EnterMapPointInternal` で次の地点の履歴を追加する。 `run.floor` は `RunState.TotalFloor` を読む。
+最終幕では `RunManager.EnterNextAct` が `RunManager.EnterRoom` でアーキテクトに入る。
+
 ### 報酬 ID と選択状態（加算契約、schema 3）
 
 `rewards.items` の既存キーと有効ボタンだけを列挙する挙動は維持する。
@@ -3901,6 +3932,26 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 部屋の移動中（`RunManager.IsChangingRooms`）、または入室の途中でローカル個体の作成元がこの部屋のテンプレートと一致しない間は、警告を出さずに本文を `null` とする。
 本文が未設定、または取得・整形で例外が起きた場合も `null`。例外の詳細は状態の `warnings` に載る。
 エンシェントの会話進行は `in_dialogue` で示す。`options[].index` は UI のボタンの列挙順で、終了ページの「続ける」も含む。
+
+#### アーキテクトの選択肢の入力可否（`input_ready`、schema 2.22.0）
+
+標準ソロの `event.event_id == "THE_ARCHITECT"` では、`event.options[]` の各行に真偽値の `input_ready` を出す。
+
+```json
+{"index":0,"title":"進む","is_locked":false,"was_chosen":false,"is_proceed":false,"input_ready":true}
+```
+
+現在の `EventRoom.LocalMutableEvent` がこの部屋の本人用の個体で、表示中のボタンの `Event` がその個体、
+`Option` が同じ位置の現在の選択肢であるときに照合が成立する。
+さらに `NEventRoom.Layout` の `NEventLayout.OptionButtons` に属し、ボタンの入力位置が公開 `index` と一致し、
+画面上で可視かつ `IsEnabled` で、選択肢が未選択かつ非ロックの行だけが true になる。
+部屋の移動中、ボタンや選択肢の不一致、読み取れない行は false になる。
+`NEventRoom.SetOptions`、`NEventLayout.AddOptions` と `NEventOptionButton.Create/OnRelease` が対応を決める。
+`EventModel.CurrentOptions` を遅延初期化せず、設定済みの `_currentOptions` を読む。
+
+`TheArchitect.GenerateInitialOptions` と `CreateOptionForCurrentLine` が提示を進め、
+最後の `CreateProceedOption` は `is_proceed: false` の選択肢を作る。勝利画面はその選択肢から
+`TheArchitect.WinRun` と `RunManager.WinRun` に進んだ後に表示される。 `input_ready` は本文・翻訳・`is_proceed` と独立した入力判定である。
 
 #### エンシェントのデッキ対象（`deck_targets`、schema 1.17.0）
 
