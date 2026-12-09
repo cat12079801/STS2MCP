@@ -320,7 +320,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.22.0** — [ボス報酬の退出分岐](#ボス報酬の退出分岐boss_exitschema-2220)と[アーキテクトの選択肢の入力可否](#アーキテクトの選択肢の入力可否input_readyschema-2220)を加える（`cat12079801/sts2#1794`）。
 - **2.23.0** — 単人の地図に[ポーション報酬の投影条件](#ポーション報酬の投影条件schema-2230)と数値表示の一括置換操作 `set_map_potion_labels`（2.25.0 で撤去）を加える（`cat12079801/sts2#1837`）。
 - **2.24.0** — エンシェントを除く全通常イベントの照合できた行に[選択肢キー `text_key` と、全行に致死の印 `will_kill_player`](#通常イベントの選択肢キーと致死の印schema-2240)を加える。滑りやすい橋の乗り越える行の[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)に、失う札のデッキ位置を加える（`cat12079801/sts2#1879`）。
-- **2.25.0** — 地図のペンと消しゴムでポーション報酬の数字を書く [`draw_map_potion_note`](#draw_map_potion_note)・消す [`erase_map_potion_note`](#erase_map_potion_note) を加え、MOD 独自の表示を出す `set_map_potion_labels` を撤去する（固定のエラーを返す）。state の項目は変えない（`cat12079801/sts2#1876`）。操作の撤去なので上の規則では MAJOR に当たるが、state を読む engine の契約に関わらない MOD 独自の表示の操作の撤去として、人間の承認のうえで MINOR とする例外（承認待ち、2026-12-09）。
+- **2.25.0** — 地図のペンと消しゴムでポーション報酬の数字を書く [`draw_map_potion_note`](#draw_map_potion_note)・消す [`erase_map_potion_note`](#erase_map_potion_note) を加え、MOD 独自の表示を出す `set_map_potion_labels` を撤去する（固定のエラーを返す）。state の項目は変えない（`cat12079801/sts2#1876`）。操作の撤去なので上の規則では MAJOR に当たるが、state を読む engine の契約に関わらない MOD 独自の表示の操作の撤去として、人間の承認のうえで MINOR とする例外（2026-12-09 に人間が承認）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
