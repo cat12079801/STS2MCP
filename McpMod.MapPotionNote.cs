@@ -400,28 +400,100 @@ public static partial class McpMod
     private static int CountMapNoteCrossings(List<MapNoteStroke> strokes, MapNoteGeometry geometry)
     {
         var area = geometry.Erase.Grow(geometry.DrawHalfWidth);
-        return strokes.Count(s => !s.IsEraser && CrossesMapNoteArea(s.Points, area));
+        return LiveMapNoteStrokes(strokes, geometry).Count(points => CrossesMapNoteArea(points, area));
     }
 
     // (a) strokes lying wholly in the box are the note's and are erased; (b) other strokes crossing the erased area
     // are redrawn after the eraser, once per distinct point sequence, in their original order; (c) the rest is untouched.
+    // Only strokes no later eraser stroke reaches count: an earlier note or a line a player erased stays erased.
     private static (int Erased, List<Vector2[]> Redraw) ClassifyMapNoteStrokes(
         List<MapNoteStroke> strokes, MapNoteGeometry geometry)
     {
         int erased = 0;
         var redraw = new List<Vector2[]>();
         var area = geometry.Erase.Grow(geometry.DrawHalfWidth);
-        foreach (var stroke in strokes)
+        foreach (var points in LiveMapNoteStrokes(strokes, geometry))
         {
-            if (stroke.IsEraser || stroke.Points.Length == 0)
-                continue;
-            if (stroke.Points.All(p => geometry.Match.HasPoint(p) || OnMapNoteEdge(geometry.Match, p)))
+            if (points.All(p => geometry.Match.HasPoint(p) || OnMapNoteEdge(geometry.Match, p)))
                 erased++;
-            else if (CrossesMapNoteArea(stroke.Points, area)
-                && !redraw.Any(r => r.AsSpan().SequenceEqual(stroke.Points)))
-                redraw.Add(stroke.Points);
+            else if (CrossesMapNoteArea(points, area)
+                && !redraw.Any(r => r.AsSpan().SequenceEqual(points)))
+                redraw.Add(points);
         }
         return (erased, redraw);
+    }
+
+    // Pen strokes, in child order, that no later eraser stroke comes within the eraser's and the pen's half widths of.
+    // NMapDrawings' eraser is a subtractive Line2D in the same SubViewport: it only takes from strokes drawn before it.
+    // A stroke an eraser touched was erased (wholly or in part) by a player or an earlier erase_map_potion_note,
+    // whose redrawn copies come after that eraser and stay live, so dropping the touched originals restores nothing
+    // that was erased and redraws each visible line once.
+    private static List<Vector2[]> LiveMapNoteStrokes(List<MapNoteStroke> strokes, MapNoteGeometry geometry)
+    {
+        float reach = geometry.EraseWidth * 0.5f + geometry.DrawHalfWidth;
+        var live = new List<Vector2[]>();
+        for (int i = 0; i < strokes.Count; i++)
+        {
+            var stroke = strokes[i];
+            if (stroke.IsEraser || stroke.Points.Length == 0)
+                continue;
+            bool erased = false;
+            for (int j = i + 1; j < strokes.Count && !erased; j++)
+                erased = strokes[j].IsEraser && strokes[j].Points.Length > 0
+                    && PolylinesWithin(stroke.Points, strokes[j].Points, reach);
+            if (!erased)
+                live.Add(stroke.Points);
+        }
+        return live;
+    }
+
+    private static bool PolylinesWithin(Vector2[] a, Vector2[] b, float distance)
+    {
+        var boundsA = PointBounds(a).Grow(distance);
+        if (!boundsA.Intersects(PointBounds(b), includeBorders: true))
+            return false;
+        for (int i = 0; i < Math.Max(1, a.Length - 1); i++)
+        {
+            var a0 = a[i];
+            var a1 = a[Math.Min(i + 1, a.Length - 1)];
+            for (int j = 0; j < Math.Max(1, b.Length - 1); j++)
+            {
+                if (SegmentDistance(a0, a1, b[j], b[Math.Min(j + 1, b.Length - 1)]) <= distance)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static Rect2 PointBounds(Vector2[] points)
+    {
+        var rect = new Rect2(points[0], Vector2.Zero);
+        foreach (var p in points)
+            rect = rect.Expand(p);
+        return rect;
+    }
+
+    private static float SegmentDistance(Vector2 a0, Vector2 a1, Vector2 b0, Vector2 b1)
+    {
+        if (SegmentsIntersect(a0, a1, b0, b1))
+            return 0;
+        return Math.Min(Math.Min(PointSegmentDistance(a0, b0, b1), PointSegmentDistance(a1, b0, b1)),
+            Math.Min(PointSegmentDistance(b0, a0, a1), PointSegmentDistance(b1, a0, a1)));
+    }
+
+    private static float PointSegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+    {
+        var d = b - a;
+        float length = d.LengthSquared();
+        float t = length == 0 ? 0 : Math.Clamp((p - a).Dot(d) / length, 0f, 1f);
+        return p.DistanceTo(a + d * t);
+    }
+
+    private static bool SegmentsIntersect(Vector2 a0, Vector2 a1, Vector2 b0, Vector2 b1)
+    {
+        float d1 = (a1 - a0).Cross(b0 - a0), d2 = (a1 - a0).Cross(b1 - a0);
+        float d3 = (b1 - b0).Cross(a0 - b0), d4 = (b1 - b0).Cross(a1 - b0);
+        return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
     }
 
     // Rect2.HasPoint excludes the right and bottom edges.

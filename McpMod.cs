@@ -128,7 +128,8 @@ public static partial class McpMod
     /// 2.24.0: option keys on every normal event, will_kill_player and SlipperyBridge's shown removal (sts2#1879).
     /// 2.25.0: draw_map_potion_note / erase_map_potion_note write and erase a map node's potion reward percentage
     /// with the game's map pen and eraser; set_map_potion_labels and its MOD-drawn labels are removed (sts2#1876).
-    /// MINOR: no state field changes; the removed action only drew the MOD's own labels.
+    /// MINOR: no state field changes; the removed action only drew the MOD's own labels. Removing an action is MAJOR
+    /// by the rule, so this MINOR is an exception pending human approval (2026-12-09).
     public const string StateSchema = "2.25.0";
 
     /// <summary>

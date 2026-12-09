@@ -192,9 +192,17 @@ public static partial class McpMod
             && ReferenceEquals(f.Drawings.Lines[6], route) && route.Count == 3,
             "one eraser stroke, then an identical copy of the crossing route; the original stays");
 
+        // Erasing again: the note and the original route lie under the first eraser and stay erased; only the copy
+        // drawn after that eraser is redrawn.
         int lines = f.Drawings.Lines.Count;
-        CheckNoteErased(EraseNote(f, 0, 1, 40, "right"), 6, 1, new Rect2(75.5f, 25, 64, 30));
-        Check(f.Drawings.Lines.Count == lines + 2, "erasing again redraws identical crossing strokes once");
+        before = f.Drawings.Calls.Count;
+        CheckNoteErased(EraseNote(f, 0, 1, 40, "right"), 0, 1, new Rect2(75.5f, 25, 64, 30));
+        Check(f.Drawings.Lines.Count == lines + 2 && f.Drawings.Lines[^1].SequenceEqual(route),
+            "erasing again adds one eraser stroke and one copy of the visible route");
+        CheckStrokeCalls(f.Drawings.Calls.Skip(before + sweep.Length + 1).ToList(),
+            new List<Vector2[]> { new Vector2[] { new(50, 30), new(65, 40) } }, DrawingMode.Drawing);
+
+        CheckNoteResurrection();
 
         // A small stroke wholly inside the box cannot be told apart from the note and is erased with it.
         var inside = new MapFixture();
@@ -223,6 +231,51 @@ public static partial class McpMod
             ("""{"col":9,"row":9,"pct":40,"side":"right"}""", "no live map node")
         })
             RejectNote(invalid, json.Replace("{\"col", "{\"action\":\"erase_map_potion_note\",\"col"), message);
+    }
+
+    // An erased note or a line erased earlier stays erased when a later note's erase area reaches it.
+    private static void CheckNoteResurrection()
+    {
+        // Monster at the drawing-local (300,200): the right box of 100% is (310.5,185)-(396.5,215), of 40% (310.5,185)-(374.5,215).
+        var f = new MapFixture();
+        f.Drawings.EmulateBeginJitter = true;
+        PlaceMonster(f, new Vector2(300, 200));
+        CheckNoteDrawn(DrawNote(f, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(310.5f, 185, 86, 30));
+        CheckNoteErased(EraseNote(f, 0, 1, 100, "right"), 6, 0, new Rect2(310.5f, 185, 86, 30));
+        // Strokes on the left keep the next note on the right; the erased 100% must not count as crossing.
+        for (int i = 0; i < 7; i++)
+            f.Drawings.Lines.Add(new List<Vector2> { new(230 + i * 5, 100), new(230 + i * 5, 300) });
+        CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(310.5f, 185, 64, 30));
+        int before = f.Drawings.Calls.Count;
+        CheckNoteErased(EraseNote(f, 0, 1, 40, "right"), 6, 0, new Rect2(310.5f, 185, 64, 30));
+        Check(f.Drawings.Calls.Skip(before).All(c => c.Method != "Begin" || c.Mode == DrawingMode.Erasing),
+            "the erased 100% is not redrawn after the 40% is erased");
+
+        // A route loaded from a save: its second point is quantized, so it is not BeginLine's exact (0,1) offset and
+        // its redrawn copy has a different point list. Only the copy after the latest eraser is redrawn each time.
+        var g = new MapFixture();
+        g.Drawings.EmulateBeginJitter = true;
+        PlaceMonster(g, new Vector2(300, 200));
+        var loaded = new List<Vector2> { new(250, 200), new(250, 200.9f), new(420, 200) };
+        g.Drawings.Lines.Add(loaded);
+        CheckNoteDrawn(DrawNote(g, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(310.5f, 185, 86, 30));
+        CheckNoteErased(EraseNote(g, 0, 1, 100, "right"), 6, 1, new Rect2(310.5f, 185, 86, 30));
+        var copy = g.Drawings.Lines[^1];
+        Check(copy.SequenceEqual(new Vector2[] { new(250, 200), new(250, 201), new(250, 200.9f), new(420, 200) }),
+            "the copy of a loaded route keeps its points after BeginLine's own second point");
+        for (int i = 0; i < 7; i++)
+            g.Drawings.Lines.Add(new List<Vector2> { new(230 + i * 5, 100), new(230 + i * 5, 300) });
+        CheckNoteDrawn(DrawNote(g, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(310.5f, 185, 64, 30));
+        for (int round = 0; round < 2; round++)
+        {
+            int lines = g.Drawings.Lines.Count;
+            before = g.Drawings.Calls.Count;
+            CheckNoteErased(EraseNote(g, 0, 1, 40, "right"), round == 0 ? 6 : 0, 1, new Rect2(310.5f, 185, 64, 30));
+            var redrawn = g.Drawings.Calls.Skip(before).Where(c => c.Method == "Begin" && c.Mode == DrawingMode.Drawing).ToList();
+            Check(redrawn.Count == 1 && redrawn[0].Position == new Vector2(250, 200) && g.Drawings.Lines.Count == lines + 2,
+                $"erase {round + 1} of the 40%: only the latest copy of the route is redrawn");
+        }
+        Check(ReferenceEquals(g.Drawings.Lines[0], loaded) && loaded.Count == 3, "the loaded route itself is left as it was");
     }
 
     private static void CheckNoteGuards()

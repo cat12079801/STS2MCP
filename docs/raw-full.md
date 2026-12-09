@@ -320,7 +320,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.22.0** — [ボス報酬の退出分岐](#ボス報酬の退出分岐boss_exitschema-2220)と[アーキテクトの選択肢の入力可否](#アーキテクトの選択肢の入力可否input_readyschema-2220)を加える（`cat12079801/sts2#1794`）。
 - **2.23.0** — 単人の地図に[ポーション報酬の投影条件](#ポーション報酬の投影条件schema-2230)と数値表示の一括置換操作 `set_map_potion_labels`（2.25.0 で撤去）を加える（`cat12079801/sts2#1837`）。
 - **2.24.0** — エンシェントを除く全通常イベントの照合できた行に[選択肢キー `text_key` と、全行に致死の印 `will_kill_player`](#通常イベントの選択肢キーと致死の印schema-2240)を加える。滑りやすい橋の乗り越える行の[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)に、失う札のデッキ位置を加える（`cat12079801/sts2#1879`）。
-- **2.25.0** — 地図のペンと消しゴムでポーション報酬の数字を書く [`draw_map_potion_note`](#draw_map_potion_note)・消す [`erase_map_potion_note`](#erase_map_potion_note) を加え、MOD 独自の表示を出す `set_map_potion_labels` を撤去する（固定のエラーを返す）。state の項目は変えない（`cat12079801/sts2#1876`）。
+- **2.25.0** — 地図のペンと消しゴムでポーション報酬の数字を書く [`draw_map_potion_note`](#draw_map_potion_note)・消す [`erase_map_potion_note`](#erase_map_potion_note) を加え、MOD 独自の表示を出す `set_map_potion_labels` を撤去する（固定のエラーを返す）。state の項目は変えない（`cat12079801/sts2#1876`）。操作の撤去なので上の規則では MAJOR に当たるが、state を読む engine の契約に関わらない MOD 独自の表示の操作の撤去として、人間の承認のうえで MINOR とする例外（承認待ち、2026-12-09）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -6031,7 +6031,7 @@ Travel to a map node.
 
 位置: マスの中心 C（`NMapScreen.GetLineEndpoint` と同じ `Position + PivotOffset`）とマスの表示幅 w（`Size.X` を描画面の倍率に直した値）から、
 箱の左端を右側なら `C.x + w/2 + 8`、左側なら `C.x − w/2 − 8 − 箱の幅`、上端を `C.y − 15` に置く。マスの真横は辺が通りにくい（`NMapScreen.SetMap` の配置）。
-左右の選択: 各側の「消す範囲」（下の `erase_map_potion_note` と同じ）と、既存の消しゴムでない線（ペンの半幅ぶん太らせる）の交差の本数を数え、少ない側を選ぶ（同数なら右）。
+左右の選択: 各側の「消す範囲」（下の `erase_map_potion_note` と同じ）と、既存の消しゴムでない線（ペンの半幅ぶん太らせる。後の消しゴムが届く線は除く）の交差の本数を数え、少ない側を選ぶ（同数なら右）。
 箱が描画面（`(0,0)`〜`NMapDrawings.Size`）からはみ出す側は選ばず、両側ともはみ出すならエラー。`side` と、描画面の座標の `box` を返す。
 ペンと消しゴムの太さは、`NMapDrawings._lineDrawScene`・`_lineEraseScene` を `Instantiate` した `Line2D.Width` の 2 倍（描画面の単位）を実行時に読む。読めなければエラー（`Map drawing line width unavailable`）。
 
@@ -6063,10 +6063,11 @@ MOD はどこに何を書いたかを覚えない。消すときは応答の `co
 `draw_map_potion_note` と同じ計算で箱 B を求める。座標は現在の幕の表示ノードなら、訪問済みでも種別を問わない。
 消しゴムの中心線は B をペンの半幅と 4 だけ広げた矩形を、左上から横向きのジグザグ（行の間隔は消しゴムの幅の 0.75 倍）で下端まで塗る 1 本（`BeginLineLocal(position, DrawingMode.Erasing)`）。
 消しゴムが届く範囲はその矩形を消しゴムの半幅だけ広げた矩形になる。
-消す前に、消しゴムでない既存の線を分ける: 全頂点が B（ペンの半幅と 2 の余裕を足す）の中にある線は数字の筆跡とみなして `erased_stroke_count` に数える。
+消す前に、消しゴムでない既存の線のうち、子の順で後にある消しゴムの線が（消しゴムの半幅＋ペンの半幅の距離で）届かない線だけを分ける。後の消しゴムが届く線は、以前の `erase_map_potion_note` や人の消しゴムで消えている（全体か一部）ので、数えも描き直しもしない（消えた数字や人が消した線を戻さない）。以前の消す操作で描き直した写しは、その消しゴムより後にあるので対象に残る。
+分けた線のうち、全頂点が B（ペンの半幅と 2 の余裕を足す）の中にある線は数字の筆跡とみなして `erased_stroke_count` に数える。
 それ以外で消す範囲と交わる線（経路の線・人の手描き）は、消しゴムの後に元の子の順で同じ頂点を描き直し、`redrawn_stroke_count` に数える。同じ頂点列の線は 1 回だけ描き直す。
 `NMapDrawings` の消しゴムは同じ `SubViewport` の減算ブレンドの `Line2D` で、先に描かれた線だけを薄くするので、描き直した線は欠けない。元の線は消さない（人が同じ線をなぞり直したのと同じ）。
-B の中だけに収まる人の小さな線は、数字の筆跡と区別できず一緒に消える。数字が無くても成功する（`erased_stroke_count: 0`）。
+B の中だけに収まる人の小さな線は、数字の筆跡と区別できず一緒に消える。人が一部だけ消していた線は描き直さないので、今回の範囲の中で見えていた部分も消える。数字が無くても成功する（`erased_stroke_count: 0`）。
 
 拒否は `draw_map_potion_note` の画面のガードと同じ（キャップストーン画面・移動中・手描き中・別の幕の地図など）。
 消しゴムの途中で例外が出たらエラーを返し、`redrawn_stroke_count: 0` を入れる。描き直しの途中で例外が出たらエラーと、そこまでに描き直した本数を返す（消しゴムは残る）。
