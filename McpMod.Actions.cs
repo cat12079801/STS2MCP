@@ -54,9 +54,6 @@ public static partial class McpMod
             return Error("No run in progress");
 
         var runState = RunManager.Instance.DebugOnlyGetState()!;
-        if (action == "set_map_potion_labels")
-            return GetGameplayActionBlockingError() ?? ExecuteSetMapPotionLabels(runState, data);
-
         var player = LocalContext.GetMe(runState);
         if (player == null)
             return Error("Could not find local player");
@@ -75,6 +72,9 @@ public static partial class McpMod
             "end_turn" => ExecuteEndTurn(player),
             "choose_map_node" => ExecuteChooseMapNode(data),
             "draw_map_route" => ExecuteDrawMapRoute(runState, data),
+            "draw_map_potion_note" => ExecuteDrawMapPotionNote(runState, data),
+            "erase_map_potion_note" => ExecuteEraseMapPotionNote(runState, data),
+            "set_map_potion_labels" => Error("set_map_potion_labels was removed in schema 2.25.0; use draw_map_potion_note / erase_map_potion_note"),
             "choose_event_option" => ExecuteChooseEventOption(data),
             "advance_dialogue" => ExecuteAdvanceDialogue(),
             "choose_rest_option" => ExecuteChooseRestOption(player, data),

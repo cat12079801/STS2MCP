@@ -126,7 +126,10 @@ public static partial class McpMod
     /// 2.19.0: normal event deck effects, deck upgrade previews and selection indices (sts2#1847).
     /// 2.20.0: normal event random effect inputs (sts2#1852).
     /// 2.24.0: option keys on every normal event, will_kill_player and SlipperyBridge's shown removal (sts2#1879).
-    public const string StateSchema = "2.24.0";
+    /// 2.25.0: draw_map_potion_note / erase_map_potion_note write and erase a map node's potion reward percentage
+    /// with the game's map pen and eraser; set_map_potion_labels and its MOD-drawn labels are removed (sts2#1876).
+    /// MINOR: no state field changes; the removed action only drew the MOD's own labels.
+    public const string StateSchema = "2.25.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

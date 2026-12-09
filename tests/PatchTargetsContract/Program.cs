@@ -68,18 +68,21 @@ Check(Harmony.GetPatchInfo(sphereClick)?.Postfixes.Any(p => p.PatchMethod.Name =
 var rewardOpened = AccessTools.DeclaredMethod(typeof(MegaCrit.Sts2.Core.Nodes.Screens.NRewardsScreen), "AfterOverlayOpened");
 Check(Harmony.GetPatchInfo(rewardOpened)?.Postfixes.Any(p => p.PatchMethod.Name == "RewardScreenOpened") == true,
     "sphere reward origin is captured when the real rewards overlay is pushed");
-foreach (var (target, prefix) in new[]
+// The map potion note uses the game's own pen and eraser; the MOD no longer patches the map screen for its own labels.
+foreach (var target in new[]
 {
-    (nameof(NMapScreen.Close), true), (nameof(NMapScreen.Open), false), (nameof(NMapScreen.SetMap), true),
-    (nameof(NMapScreen.TravelToMapCoord), true), (nameof(NMapScreen._Process), false)
+    nameof(NMapScreen.Close), nameof(NMapScreen.Open), nameof(NMapScreen.SetMap),
+    nameof(NMapScreen.TravelToMapCoord), nameof(NMapScreen._Process)
 })
 {
     var method = AccessTools.DeclaredMethod(typeof(NMapScreen), target);
     var patches = method == null ? null : Harmony.GetPatchInfo(method);
-    Check((prefix ? patches?.Prefixes : patches?.Postfixes)?.Any(p => p.owner == "com.sts2mcp"
-        && p.PatchMethod.DeclaringType?.Name.StartsWith("MapPotionLabelsOn", StringComparison.Ordinal) == true) == true,
-        $"map potion labels are installed on NMapScreen.{target}");
+    Check(patches == null || !patches.Prefixes.Concat(patches.Postfixes).Any(p => p.owner == "com.sts2mcp"
+        && p.PatchMethod.DeclaringType?.Name.StartsWith("MapPotionLabels", StringComparison.Ordinal) == true),
+        $"no map potion label patch on NMapScreen.{target}");
 }
+Check(mod.Assembly.GetTypes().All(t => !t.Name.StartsWith("MapPotionLabel", StringComparison.Ordinal)),
+    "the MOD has no map potion label overlay types");
 Check(Field(mod, "_choiceSourceTrackingError") == null, $"choice source: {Field(mod, "_choiceSourceTrackingError")}");
 Check(Field(mod, "_hookListSnapshotError") == null, $"hook list snapshot: {Field(mod, "_hookListSnapshotError")}");
 var beforeHandDraw = AccessTools.DeclaredMethod(typeof(Hook), nameof(Hook.BeforeHandDraw),

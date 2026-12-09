@@ -22,7 +22,7 @@ namespace STS2_MCP
             CheckUnavailableMap();
             CheckGameExceptions();
             CheckDispatch();
-            CheckMapPotionLabels();
+            CheckMapPotionNotes();
             Console.WriteLine($"Map drawing contract passed ({checks} checks)");
         }
 
@@ -220,6 +220,7 @@ namespace STS2_MCP
                 Screen = new NMapScreen(Run);
                 NMapScreen.Instance = Screen;
                 travelPending = false;
+                MegaCrit.Sts2.Core.Nodes.Screens.Capstones.NCapstoneContainer.Instance = null;
                 Scroll = new TestContainer { Parent = Screen };
                 Drawings = new NMapDrawings
                 {

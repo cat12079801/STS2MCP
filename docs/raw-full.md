@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.24.0",      // Contract version (semver) — see below
+  "schema": "2.25.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.24.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.25.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.24.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.25.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -318,8 +318,9 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.20.0** — 通常イベントの[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)と、確定時の札表示を加える（`cat12079801/sts2#1852`）。
 - **2.21.0** — [レリック取得時のカード選択](#レリック取得時のカード選択schema-2210)に受付状態と入力 ID、選択・スキップ時の入力照合を加える（`cat12079801/sts2#1805`）。
 - **2.22.0** — [ボス報酬の退出分岐](#ボス報酬の退出分岐boss_exitschema-2220)と[アーキテクトの選択肢の入力可否](#アーキテクトの選択肢の入力可否input_readyschema-2220)を加える（`cat12079801/sts2#1794`）。
-- **2.23.0** — 単人の地図に[ポーション報酬の投影条件](#ポーション報酬の投影条件schema-2230)と数値表示の一括置換操作 [`set_map_potion_labels`](#set_map_potion_labels) を加える（`cat12079801/sts2#1837`）。
+- **2.23.0** — 単人の地図に[ポーション報酬の投影条件](#ポーション報酬の投影条件schema-2230)と数値表示の一括置換操作 `set_map_potion_labels`（2.25.0 で撤去）を加える（`cat12079801/sts2#1837`）。
 - **2.24.0** — エンシェントを除く全通常イベントの照合できた行に[選択肢キー `text_key` と、全行に致死の印 `will_kill_player`](#通常イベントの選択肢キーと致死の印schema-2240)を加える。滑りやすい橋の乗り越える行の[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)に、失う札のデッキ位置を加える（`cat12079801/sts2#1879`）。
+- **2.25.0** — 地図のペンと消しゴムでポーション報酬の数字を書く [`draw_map_potion_note`](#draw_map_potion_note)・消す [`erase_map_potion_note`](#erase_map_potion_note) を加え、MOD 独自の表示を出す `set_map_potion_labels` を撤去する（固定のエラーを返す）。state の項目は変えない（`cat12079801/sts2#1876`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3917,12 +3918,12 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 | `standard_projection` | bool または null | `RunState.GameMode` が `Standard`、非カスタム、1 人の単人セッションで、`LocalContext.GetMe` の本人が `Player.IsActiveForHooks` を満たすときが対象。さらに `RewardsSet.TryGenerateTutorialRewards` の候補となる Ironclad（`UnlockState.NumberOfRuns == 0` かつ `EpochUnlockCount() == 0`）はラン全体を対象外にする。既定報酬の置換の出典は `RewardsSet.WithRewardsFromRoom` と `BlitzRunModel.TryReplaceDefaultRoomRewards`。 |
 | `is_final_act` | bool または null | `RunState.CurrentActIndex` が有効範囲内にあり、`Acts.Count - 1` と一致するか。`RewardsSet.WithRewardsFromRoom` は最終幕の Boss を通常報酬生成の対象から外す。第 2 ボスにも同じ条件がかかる。 |
 | `forced_by_room` | object、各値は bool または null | `Monster`・`Elite`・`Boss` ごとに本人への `Hook.ShouldForcePotionReward` の判定。`RunState.IterateHookListeners` は溶解したレリックを除外し、`WhiteBeastStatue.ShouldForcePotionReward` は所有者の戦闘部屋で真を返す。表示可否は通常報酬の生成条件を先に適用するので、最終幕 Boss はフックの値によらず表示対象外。 |
-| `input_id` | string または null | MOD が同じラン実体の本人・幕・訪問列（末尾が現在地）・公開地図の座標と種別と辺・本人の基礎率・上記の判定を結び付ける。同じプロセスの同じラン実体で観測が同じ間は同じ ID を返す。ID の材料は MOD の起動時刻とラン実体ごとの番号を含むので、保存して再開した後・ゲームを再起動した後は ID も数字の表示も引き継がない。state を読み直して送り直す。未訪問の部屋の内訳、次の遭遇、シード、乱数の状態を ID に含めない。 |
+| `input_id` | string または null | MOD が同じラン実体の本人・幕・訪問列（末尾が現在地）・公開地図の座標と種別と辺・本人の基礎率・上記の判定を結び付ける。同じプロセスの同じラン実体で観測が同じ間は同じ ID を返す。ID の材料は MOD の起動時刻とラン実体ごとの番号を含むので、保存して再開した後・ゲームを再起動した後は ID が変わる。state を読み直して最新の ID を使う。未訪問の部屋の内訳、次の遭遇、シード、乱数の状態を ID に含めない。 |
 
 欠測項目は `null` とし、`map.potion_reward_context.unavailable_reasons` にキー別の理由を返す。部屋別判定の理由のキーは
 `forced_by_room.Elite` のような形式。投影対象外では `standard_projection: false` を返し、部屋別判定は `null` と
 `standard_projection_disabled` を返す。基礎率の欠測理由は従来どおり `player.unavailable_reasons.potion_reward_base_odds` に入る。
-観測を識別できれば基礎率や判定の欠測時も撤去に使える ID を返す。
+観測を識別できれば基礎率や判定の欠測時も ID を返す。[`draw_map_potion_note`](#draw_map_potion_note) はこの ID の一致を求める。
 
 ### `event` — Event / Ancient Encounter
 
@@ -5990,32 +5991,92 @@ Travel to a map node.
 `NMouseHeldMapDrawingInput._Ready`・`_Input`、`NMapDrawings.BeginLineLocal`・`UpdateCurrentLinePositionLocal`・
 `StopLineLocal`・`CreateLineForPlayer`。
 
-### `set_map_potion_labels`
+### `draw_map_potion_note`
 
-単人の `POST /api/v1/singleplayer` で、開いている現在の幕の地図の数字と凡例を一括で置き換える（schema 2.23.0）。
-`expected_input` に最新の `map.potion_reward_context.input_id` を渡す。`labels` は各マスの
-`col`・`row`・`min_pct`・`max_pct` を JSON 整数で指定する配列で、百分率は `0 <= min_pct <= max_pct <= 100`。
+単人の `POST /api/v1/singleplayer` で、開いている現在の幕の地図の戦闘マスの横に、ポーション報酬の百分率をゲームの地図のペンで書く（schema 2.25.0）。
+`expected_input` に最新の `map.potion_reward_context.input_id`、`col`・`row` にマスの座標、`pct` に 0〜100 の百分率を、いずれも JSON 整数で渡す。
 
 ```json
-{"action":"set_map_potion_labels","expected_input":"map-potion/<opaque>","labels":[{"col":3,"row":1,"min_pct":40,"max_pct":40},{"col":2,"row":2,"min_pct":30,"max_pct":50}]}
+{"action":"draw_map_potion_note","expected_input":"map-potion/<opaque>","col":3,"row":1,"pct":40}
 ```
 
-`{"status":"ok","label_count":2}` の件数は実際に取り付けた数字の数。上の例は `40%` と `30–50%` を表示する。
-凡例は「ポーション報酬・通常率」で、「？」マスとイベント戦が予測の対象外であることを示す。
-共通の `wait`・`wait_timeout_ms`・`include_state` を指定できる。
+```json
+{"status":"ok","col":3,"row":1,"pct":40,"side":"right","stroke_count":6,"box":{"x":512.5,"y":1830,"w":64,"h":30}}
+```
 
-閲覧用の地図でも受け付ける。閉画面、閉じる演出中、キャップストーン画面が上に開いている間、移動中と処理待ち、古い入力 ID はエラーを返す。
-全座標を照合し、訪問済み、重複、Unknown、非戦闘、最終幕 Boss、現在の幕に対応する表示ノードがない座標を拒否する。
-投影条件または基礎率を確認できない場合は、現在の入力 ID を伴う空配列だけを受け付ける。空配列は数字と凡例を撤去し、`label_count: 0` を返す。
+`box` は描画面の座標の箱で、値は地図ごとに変わる（上の値は形を示す例）。
 
-全件の準備が済むと MOD 所有の表示一組を交換する。要求を再送しても表示は一組で、失敗時は有効な旧表示を保つ。
-地図の拡縮・スクロールに追従し、マスの右に置くと画面（ビューポート）の右端からはみ出す場合は、左よりはみ出しが大きいときだけ数字をマスの左側に置く。同じ入力の地図を開き直すと表示が戻る。
-表示の root は `ZIndex` を変えず、`NMapScreen` の地図の内容（`TheMap`）の直後の兄弟に置く。`TheMap` より手前に描かれる UI（トップバー・ツールチップ・キャップストーン画面など）は数字より手前に描かれ、地図の外へスクロールしたマスの数字はそれらに隠れる。`TheMap` の子にはしない（`NMapScreen._shareButton` が `TheMap` を撮影するため）。キャップストーン画面を開いている間（`NCapstoneContainer.InUse`）は表示を隠し、新しい要求をエラーにする。閉じると同じ表示が戻る。
-幕地図の再設定、移動開始、画面・マスの解放、開いたまま基礎率や判定などの入力が変わった時点で表示は失効する。
-ゲーム標準の線・消しゴム・セーブとは独立した表示なので、同じ入力で案を変えるクライアントは空配列の成功を確認してから新しい線と数字を送る。
+ボディのキーは上の 4 つと共通の `wait`・`wait_timeout_ms`・`include_state` を受け付け、他はエラーになる。
 
-ゲーム側の座標・表示寿命の出典（`sts2-ae309f85`）は `ActMap.GetPoint`、`NMapScreen.GetLineEndpoint`・
-`Initialize`・`SetMap`・`Open`・`Close`・`TravelToMapCoord`・`_Process`・`_Ready`（`TheMap`）・`OnCapstoneChanged`、`NCapstoneContainer.InUse`・`Open`。
+筆跡は、人が地図のペンで描く線と同じもの（`NMapDrawings.BeginLineLocal(position, DrawingMode.Drawing)` → `UpdateCurrentLinePositionLocal` → `StopLineLocal` を 1 本ずつ）で、
+キャラクターの標準色になる。ペンの選択（`SetDrawingModeLocal`）は変えない。MOD 独自の文字・凡例・オーバーレイは使わない。
+字は 7 セグメント風で、描画面の座標（`NMapDrawings` のローカル座標。ゲームが内部で半解像度の `SubViewport` に 0.5 倍して置く）で数字 1 文字が幅 16・高さ 30、`%` が幅 20、字の間隔 6。
+`pct` の十進表記（先頭に 0 を付けない）の各数字と `%` を、次の線分の組で書く（角は TL(0,0)・TR(16,0)・ML(0,15)・MR(16,15)・BL(0,30)・BR(16,30)、1 行の矢印の列が 1 本）。
+
+| 字 | 筆跡 |
+|---|---|
+| `0` | TL→TR→BR→BL→TL |
+| `1` | TR→BR |
+| `2` | TL→TR→MR→ML→BL→BR |
+| `3` | TL→TR→BR→BL、ML→MR |
+| `4` | TL→ML→MR、TR→BR |
+| `5` | TR→TL→ML→MR→BR→BL |
+| `6` | TR→TL→BL→BR→MR→ML |
+| `7` | TL→TR→BR |
+| `8` | TL→TR→BR→BL→TL、ML→MR |
+| `9` | MR→ML→TL→TR→BR→BL |
+| `%` | (0,30)→(20,0)、(0,0)→(7,0)→(7,7)→(0,7)→(0,0)、(13,23)→(20,23)→(20,30)→(13,30)→(13,23) |
+
+`40%` は 6 本で幅 64、`100%` は 6 本で幅 86。`stroke_count` は書いた本数。
+
+位置: マスの中心 C（`NMapScreen.GetLineEndpoint` と同じ `Position + PivotOffset`）とマスの表示幅 w（`Size.X` を描画面の倍率に直した値）から、
+箱の左端を右側なら `C.x + w/2 + 8`、左側なら `C.x − w/2 − 8 − 箱の幅`、上端を `C.y − 15` に置く。マスの真横は辺が通りにくい（`NMapScreen.SetMap` の配置）。
+左右の選択: 各側の「消す範囲」（下の `erase_map_potion_note` と同じ）と、既存の消しゴムでない線（ペンの半幅ぶん太らせる）の交差の本数を数え、少ない側を選ぶ（同数なら右）。
+箱が描画面（`(0,0)`〜`NMapDrawings.Size`）からはみ出す側は選ばず、両側ともはみ出すならエラー。`side` と、描画面の座標の `box` を返す。
+ペンと消しゴムの太さは、`NMapDrawings._lineDrawScene`・`_lineEraseScene` を `Instantiate` した `Line2D.Width` の 2 倍（描画面の単位）を実行時に読む。読めなければエラー（`Map drawing line width unavailable`）。
+
+拒否（1 本も描かない）: 閉じた地図、閉じる演出中、見えていない地図、キャップストーン画面（デッキ表示・一時停止メニュー、`NCapstoneContainer.InUse`）、
+移動中・部屋の切り替え中・移動操作の処理待ち、手描きや消しゴムの操作中（`IsLocalDrawing`）、地図が現在のラン・幕でない（`NMapScreen._runState`・`_map`）、
+`input_id` の不一致（`Map potion label input changed or is unavailable`）、投影条件や基礎率が読めない（`standard_projection` が真でない）、
+訪問済み・現在の幕に表示ノードのない座標・Monster/Elite/Boss でないマス・最終幕の Boss、
+`forced_by_room` がそのマスの種別で真なのに `pct` が 100 でない。強制でない部屋の `pct: 100` は受け付ける。
+一時停止メニューなどの共通の拒否（`GetGameplayActionBlockingError`）が先にかかる。トップバーから開いた閲覧用の地図でも書ける。
+書いている途中でゲームが例外を投げたら、その本を `StopLineLocal` で閉じてエラーを返す（書けた筆跡は残り、`stroke_count` に本数が入る）。
+
+筆跡はゲームの地図の描画そのものなので、`NMapDrawings.GetSerializableMapDrawings` でセーブされ、再開時に `LoadDrawings` で戻る。
+幕が変わると `RunManager.GenerateMap` → `NMapScreen.SetMap(clearDrawings: true)` → `ClearAllLines` で消え、消しゴムの「クリア」ボタン（`OnClearMapDrawingButtonPressed` → `ClearDrawnLinesLocal`）でも消える。
+MOD はどこに何を書いたかを覚えない。消すときは応答の `col`・`row`・`pct`・`side` をクライアントが渡す。
+
+### `erase_map_potion_note`
+
+単人の `POST /api/v1/singleplayer` で、`draw_map_potion_note` で書いた数字をゲームの消しゴムで消す（schema 2.25.0）。
+`col`・`row`・`pct`・`side`（`right` / `left`）に `draw_map_potion_note` の応答の値を渡す。`expected_input` は取らない（基礎率が変わった後に消すため）。
+
+```json
+{"action":"erase_map_potion_note","col":3,"row":1,"pct":40,"side":"right"}
+```
+
+```json
+{"status":"ok","erased_stroke_count":6,"redrawn_stroke_count":0,"box":{"x":512.5,"y":1830,"w":64,"h":30}}
+```
+
+`draw_map_potion_note` と同じ計算で箱 B を求める。座標は現在の幕の表示ノードなら、訪問済みでも種別を問わない。
+消しゴムの中心線は B をペンの半幅と 4 だけ広げた矩形を、左上から横向きのジグザグ（行の間隔は消しゴムの幅の 0.75 倍）で下端まで塗る 1 本（`BeginLineLocal(position, DrawingMode.Erasing)`）。
+消しゴムが届く範囲はその矩形を消しゴムの半幅だけ広げた矩形になる。
+消す前に、消しゴムでない既存の線を分ける: 全頂点が B（ペンの半幅と 2 の余裕を足す）の中にある線は数字の筆跡とみなして `erased_stroke_count` に数える。
+それ以外で消す範囲と交わる線（経路の線・人の手描き）は、消しゴムの後に元の子の順で同じ頂点を描き直し、`redrawn_stroke_count` に数える。同じ頂点列の線は 1 回だけ描き直す。
+`NMapDrawings` の消しゴムは同じ `SubViewport` の減算ブレンドの `Line2D` で、先に描かれた線だけを薄くするので、描き直した線は欠けない。元の線は消さない（人が同じ線をなぞり直したのと同じ）。
+B の中だけに収まる人の小さな線は、数字の筆跡と区別できず一緒に消える。数字が無くても成功する（`erased_stroke_count: 0`）。
+
+拒否は `draw_map_potion_note` の画面のガードと同じ（キャップストーン画面・移動中・手描き中・別の幕の地図など）。
+消しゴムの途中で例外が出たらエラーを返し、`redrawn_stroke_count: 0` を入れる。描き直しの途中で例外が出たらエラーと、そこまでに描き直した本数を返す（消しゴムは残る）。
+
+ゲーム側の出典（`sts2-ae309f85`）は `NMapDrawings.BeginLineLocal`・`UpdateCurrentLinePositionLocal`・`StopLineLocal`・`BeginLine`・`CreateLineForPlayer`・
+`UpdateCurrentLinePosition`・`GetDrawingStateForPlayer`・`_Ready`（`_lineDrawScene`・`_lineEraseScene`・`_eraserMaterial`）・`GetSerializableMapDrawings`・`LoadDrawings`・`ClearAllLines`・`ClearDrawnLinesLocal`、
+`NMapScreen.SetMap`・`GetLineEndpoint`・`OnClearMapDrawingButtonPressed`・`OnCapstoneChanged`、`NCapstoneContainer.InUse`、`RunManager.GenerateMap`、`ActMap.GetPoint`。
+
+`set_map_potion_labels`（schema 2.23.0〜2.24.0 の MOD 独自の文字の表示）は撤去した。呼ぶと
+`set_map_potion_labels was removed in schema 2.25.0; use draw_map_potion_note / erase_map_potion_note` のエラーを返す。
 
 ### `select_card`
 

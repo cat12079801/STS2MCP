@@ -61,26 +61,44 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.Map
     {
         public MapPoint Point { get; set; } = null!;
         public Vector2 PivotOffset { get; init; }
-        public bool FailLabelLayout { get; set; }
+        public Vector2 Size { get; init; } = new(10, 14);
     }
 
     internal sealed class NMapDrawings : TestCanvasItem
     {
         private List<Vector2>? currentLine;
         public List<DrawCall> Calls { get; } = new();
+        // Strokes in drawing-local coordinates, in child order (the game keeps them halved in its SubViewport).
         public List<List<Vector2>> Lines { get; } = new();
+        public HashSet<List<Vector2>> EraserLines { get; } = new(ReferenceEqualityComparer.Instance);
         public DrawingMode? ManualStroke { get; set; }
         public bool FailBeginAfterAddingLine { get; set; }
         public bool FailUpdate { get; set; }
         public bool FailStop { get; set; }
+        public int? FailBeginNumber { get; set; }
+        public int BeginCount { get; private set; }
+        // NMapDrawings.BeginLine adds a second point half a viewport pixel (one drawing pixel) below the first.
+        public bool EmulateBeginJitter { get; set; }
+        public Vector2 Size { get; set; } = new(1000, 1000);
+        // Full widths in drawing-local units (twice the scenes' Line2D.Width).
+        public float DrawWidth { get; set; } = 4;
+        public float EraseWidth { get; set; } = 20;
+        public bool FailWidths { get; set; }
 
         public bool IsLocalDrawing() => ManualStroke.HasValue || currentLine != null;
 
         public void BeginLineLocal(Vector2 position, DrawingMode? mode)
         {
             Calls.Add(new("Begin", position, mode));
+            BeginCount++;
+            if (FailBeginNumber == BeginCount)
+                throw new InvalidOperationException("begin failed");
             currentLine = new() { position };
+            if (EmulateBeginJitter)
+                currentLine.Add(position + new Vector2(0, 1));
             Lines.Add(currentLine);
+            if (mode == DrawingMode.Erasing)
+                EraserLines.Add(currentLine);
             if (FailBeginAfterAddingLine)
                 throw new InvalidOperationException("begin failed after adding the line");
         }
@@ -134,57 +152,12 @@ namespace STS2_MCP
         private static Dictionary<string, object?> Error(string message)
             => new() { ["status"] = "error", ["error"] = message };
 
-        private static readonly List<MapPotionLabelOverlay> _testLabelOverlays = new();
-        private static bool _failNextLabelActivation;
+        // McpMod.MapPotionNoteScene.cs reads the game's scenes, which this executable cannot instantiate.
+        private static List<MapNoteStroke> EnumerateMapNoteStrokes(NMapDrawings drawings)
+            => drawings.Lines.Select(l => new MapNoteStroke(l.ToArray(), drawings.EraserLines.Contains(l))).ToList();
 
-        // The game's native Label cannot be instantiated by the standalone .NET executable.
-        private sealed class MapPotionLabelOverlay(NMapScreen screen, string inputId) : IDisposable
-        {
-            private readonly List<NMapPoint> _points = new();
-
-            public NMapScreen Screen { get; } = screen;
-            public string InputId { get; } = inputId;
-            public List<string> Text { get; } = new();
-            public bool Visible { get; private set; }
-            public bool Disposed { get; private set; }
-
-            public static MapPotionLabelOverlay Prepare(NMapScreen screen, string inputId,
-                List<(MapPotionLabelSpec Spec, NMapPoint Point)> specs)
-            {
-                var overlay = new MapPotionLabelOverlay(screen, inputId);
-                _testLabelOverlays.Add(overlay);
-                foreach (var (spec, point) in specs)
-                {
-                    if (point.FailLabelLayout)
-                    {
-                        overlay.Dispose();
-                        throw new InvalidOperationException("simulated layout failure");
-                    }
-                    overlay._points.Add(point);
-                    overlay.Text.Add(spec.Text);
-                }
-                return overlay;
-            }
-
-            public bool TryLayout(NMapScreen screen) => !Disposed && _points.All(p => p.Live && p.IsInsideTree());
-
-            public void SetVisible(bool visible)
-            {
-                Visible = visible;
-                if (_testLabelOverlays.Count(s => s.Screen == Screen && s.Visible) > 1)
-                    throw new InvalidOperationException("multiple overlays visible during replacement");
-                if (visible && _failNextLabelActivation)
-                {
-                    _failNextLabelActivation = false;
-                    throw new InvalidOperationException("simulated activation failure");
-                }
-            }
-
-            public void Dispose()
-            {
-                Visible = false;
-                Disposed = true;
-            }
-        }
+        private static (float Draw, float Erase) ReadMapNoteLineWidths(NMapDrawings drawings)
+            => drawings.FailWidths ? throw new InvalidOperationException("scene unavailable")
+                : (drawings.DrawWidth, drawings.EraseWidth);
     }
 }
