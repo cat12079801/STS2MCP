@@ -203,6 +203,7 @@ public static partial class McpMod
             new List<Vector2[]> { new Vector2[] { new(50, 30), new(65, 40) } }, DrawingMode.Drawing);
 
         CheckNoteResurrection();
+        CheckNotePartlyErasedLine();
 
         // A small stroke wholly inside the box cannot be told apart from the note and is erased with it.
         var inside = new MapFixture();
@@ -242,7 +243,8 @@ public static partial class McpMod
         PlaceMonster(f, new Vector2(300, 200));
         CheckNoteDrawn(DrawNote(f, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(310.5f, 185, 86, 30));
         CheckNoteErased(EraseNote(f, 0, 1, 100, "right"), 6, 0, new Rect2(310.5f, 185, 86, 30));
-        // Strokes on the left keep the next note on the right; the erased 100% must not count as crossing.
+        // Strokes on the left keep the next note on the right (seven there against the six erased 100% strokes,
+        // which the side choice still counts).
         for (int i = 0; i < 7; i++)
             f.Drawings.Lines.Add(new List<Vector2> { new(230 + i * 5, 100), new(230 + i * 5, 300) });
         CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(310.5f, 185, 64, 30));
@@ -276,6 +278,23 @@ public static partial class McpMod
                 $"erase {round + 1} of the 40%: only the latest copy of the route is redrawn");
         }
         Check(ReferenceEquals(g.Drawings.Lines[0], loaded) && loaded.Count == 3, "the loaded route itself is left as it was");
+    }
+
+    // A line crossing the right box whose far end a player erased is still visible across the box: the side choice
+    // counts it and writes on the free left side, so erasing the note does not cut the line.
+    private static void CheckNotePartlyErasedLine()
+    {
+        var f = new MapFixture();
+        PlaceMonster(f, new Vector2(300, 200));
+        var route = new List<Vector2> { new(340, 100), new(340, 600) };
+        f.Drawings.Lines.Add(route);
+        var eraser = new List<Vector2> { new(330, 580), new(350, 580) };
+        f.Drawings.Lines.Add(eraser);
+        f.Drawings.EraserLines.Add(eraser);
+        CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "left", 6, new Rect2(225.5f, 185, 64, 30));
+        CheckNoteErased(EraseNote(f, 0, 1, 40, "left"), 6, 0, new Rect2(225.5f, 185, 64, 30));
+        Check(ReferenceEquals(f.Drawings.Lines[0], route) && route.Count == 2,
+            "the partly erased line is left untouched");
     }
 
     private static void CheckNoteGuards()

@@ -399,8 +399,10 @@ public static partial class McpMod
 
     private static int CountMapNoteCrossings(List<MapNoteStroke> strokes, MapNoteGeometry geometry)
     {
+        // Every pen stroke counts, erased or not: a line a player erased only in part is still visible here,
+        // and avoiding an old erased note only moves the new one.
         var area = geometry.Erase.Grow(geometry.DrawHalfWidth);
-        return LiveMapNoteStrokes(strokes, geometry).Count(points => CrossesMapNoteArea(points, area));
+        return strokes.Count(s => !s.IsEraser && CrossesMapNoteArea(s.Points, area));
     }
 
     // (a) strokes lying wholly in the box are the note's and are erased; (b) other strokes crossing the erased area
@@ -411,19 +413,18 @@ public static partial class McpMod
     {
         int erased = 0;
         var redraw = new List<Vector2[]>();
-        var area = geometry.Erase.Grow(geometry.DrawHalfWidth);
         foreach (var points in LiveMapNoteStrokes(strokes, geometry))
         {
             if (points.All(p => geometry.Match.HasPoint(p) || OnMapNoteEdge(geometry.Match, p)))
                 erased++;
-            else if (CrossesMapNoteArea(points, area)
-                && !redraw.Any(r => r.AsSpan().SequenceEqual(points)))
+            else if (!redraw.Any(r => r.AsSpan().SequenceEqual(points)))
                 redraw.Add(points);
         }
         return (erased, redraw);
     }
 
-    // Pen strokes, in child order, that no later eraser stroke comes within the eraser's and the pen's half widths of.
+    // Pen strokes crossing the erase area (which contains the box the note's strokes match), in child order, that no
+    // later eraser stroke comes within the eraser's and the pen's half widths of.
     // NMapDrawings' eraser is a subtractive Line2D in the same SubViewport: it only takes from strokes drawn before it.
     // A stroke an eraser touched was erased (wholly or in part) by a player or an earlier erase_map_potion_note,
     // whose redrawn copies come after that eraser and stay live, so dropping the touched originals restores nothing
@@ -431,11 +432,13 @@ public static partial class McpMod
     private static List<Vector2[]> LiveMapNoteStrokes(List<MapNoteStroke> strokes, MapNoteGeometry geometry)
     {
         float reach = geometry.EraseWidth * 0.5f + geometry.DrawHalfWidth;
+        var area = geometry.Erase.Grow(geometry.DrawHalfWidth);
         var live = new List<Vector2[]>();
         for (int i = 0; i < strokes.Count; i++)
         {
             var stroke = strokes[i];
-            if (stroke.IsEraser || stroke.Points.Length == 0)
+            // Narrow to the area first: only these strokes are counted or redrawn.
+            if (stroke.IsEraser || stroke.Points.Length == 0 || !CrossesMapNoteArea(stroke.Points, area))
                 continue;
             bool erased = false;
             for (int j = i + 1; j < strokes.Count && !erased; j++)
