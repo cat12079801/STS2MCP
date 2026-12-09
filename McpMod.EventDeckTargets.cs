@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Rooms;
@@ -23,7 +24,9 @@ public static partial class McpMod
         var eventType = room.CanonicalEvent.GetType();
         EventDeckOptions.TryGetValue(eventType, out var definitions);
         bool hasRandomOptions = run.GameMode == GameMode.Standard && EventRandomOptions.ContainsKey(eventType);
-        if (definitions == null && !hasRandomOptions) return;
+        // Every normal event publishes the keys of its matched current page. Ancients keep
+        // their relic-option contract (deck_targets) and have no registered rows here.
+        if (definitions == null && !hasRandomOptions && room.CanonicalEvent is AncientEventModel) return;
 
         var active = new List<(int Index, EventDeckOption Definition, EventModel? Event, string? Path, Exception? Error)>();
         var random = new List<(int Index, EventRandomOption Definition, EventModel Event)>();
@@ -75,6 +78,8 @@ public static partial class McpMod
                 if (manualDeck)
                     AttachDeckCardFields(deck, includeTransformable: true,
                         includePreviews: active.Any(entry => entry.Event != null && entry.Definition.Effect == "upgrade"));
+                else if (random.Any(entry => entry.Definition.Kind == EventRandomKind.ShownRemoval))
+                    AttachDeckCardFields(deck, includeTransformable: false, includePreviews: false);
             }
             catch (Exception ex)
             {
@@ -154,6 +159,32 @@ public static partial class McpMod
         foreach (var (index, definition, localEvent) in random)
             AttachEventRandomInputs(options[index], index, definition, localEvent, deck, deckPath, deckError, playerState, buttons[index].Option);
     }
+
+    // NEventOptionButton flashes red when EventOption.WillKillPlayer is true for the event owner
+    // (ThatDoesDamage, ThatDecreasesMaxHp, ThatWillKillPlayerIf). Rows without a predicate are null.
+    private static void AttachEventOptionWillKillPlayer(Dictionary<string, object?> option, int index,
+        EventOption opt, Player? player)
+    {
+        try
+        {
+            var predicate = opt.WillKillPlayer;
+            if (predicate == null)
+            {
+                option[EventOptionWillKillPlayerKey] = null;
+                return;
+            }
+            if (player == null)
+                throw new InvalidOperationException("Local player is unavailable.");
+            option[EventOptionWillKillPlayerKey] = predicate(player);
+        }
+        catch (Exception ex)
+        {
+            option.Remove(EventOptionWillKillPlayerKey);
+            Warn($"event.options[{index}].{EventOptionWillKillPlayerKey}", ex);
+        }
+    }
+
+    private const string EventOptionWillKillPlayerKey = "will_kill_player";
 
     private static string EligibilityField(EventDeckOption option) => option.Effect switch
     {

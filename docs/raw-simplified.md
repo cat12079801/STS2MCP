@@ -429,6 +429,11 @@ SACRIFICE の完了、REROLL の継続、中断はそれぞれ別に記録する
 `known: true, rows: []` は適格札0枚、`known: false` は理由付きの欠測。操作には `options[].index` を使う。
 [契約と出典](raw-full.md#通常イベントの付与先enchantment_targetsschema-2160)
 
+schema 2.24.0 からは、エンシェントを除く全通常イベントの照合できた行（初期以外のページを含む）に `text_key` が付き、
+全行に `will_kill_player`（ゲームがボタンを赤く点滅させる述語の本人での値。述語が無い行は `null`）が付く。
+滑りやすい橋の乗り越える行の `random_effect_inputs` は、失う札の `removal_deck_index`・`removal_card_id` を出す。
+[契約と出典](raw-full.md#通常イベントの選択肢キーと致死の印schema-2240)
+
 表示中の対象エンシェント6候補に `options[].deck_targets` が付く（schema 1.17.0）。各行は
 `player.deck` の同じ位置に対応する。値を読むときは `known` を確認する。
 [契約と出典](raw-full.md#エンシェントのデッキ対象deck_targetsschema-1170)

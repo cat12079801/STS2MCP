@@ -8,6 +8,8 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Events;
@@ -113,6 +115,10 @@ public static partial class McpMod
                     path = "card_rewards";
                     AttachEventCardRewards(inputs, index, definition, localEvent, shownOption, reasons);
                     break;
+                case EventRandomKind.ShownRemoval:
+                    path = EventRemovalDeckIndexKey;
+                    ReadEventShownRemoval(inputs, localEvent, shownOption, deck, deckPath, deckError, Fail);
+                    break;
             }
         }
         catch (Exception ex) { Fail(path, ex); }
@@ -193,6 +199,54 @@ public static partial class McpMod
         }
         if (upgrade) inputs["upgrade_deck_indices"] = complete ? upIndices : null;
         if (downgrade) inputs["downgrade_deck_indices"] = complete ? downIndices : null;
+    }
+
+    // SlipperyBridge.GetNewRandomCard stores the card in _randomCardToLose, names it in the
+    // RandomCard variable and the shown OVERCOME option previews that instance. Publish its
+    // deck position only when all three agree; the next draw and its exclusions stay hidden.
+    private static void ReadEventShownRemoval(Dictionary<string, object?> inputs, EventModel localEvent,
+        EventOption shownOption, PublishedDeck? deck, string deckPath, Exception? deckError, Action<string, Exception> fail)
+    {
+        inputs[EventRemovalDeckIndexKey] = null;
+        inputs["removal_card_id"] = null;
+        if (deck == null)
+        {
+            fail(deckPath, deckError ?? new InvalidOperationException("Deck is unavailable."));
+            return;
+        }
+
+        string path = EventRemovalDeckIndexKey;
+        try
+        {
+            if (GetInstanceFieldValue(localEvent, "_randomCardToLose") is not CardModel card)
+                throw new InvalidOperationException("The shown card to lose is unavailable.");
+            int index = -1;
+            for (int i = 0; i < deck.Cards.Count; i++)
+            {
+                if (ReferenceEquals(deck.Cards[i], card))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (index < 0)
+                throw new InvalidOperationException("The shown card to lose is not in the local deck.");
+            path = $"player.deck[{index}].is_removable";
+            if (!card.IsRemovable)
+                throw new InvalidOperationException("The shown card to lose is not removable.");
+
+            path = "removal_card.hover_tip";
+            var tips = shownOption.HoverTips.OfType<CardHoverTip>().ToList();
+            if (tips.Count != 1 || !ReferenceEquals(tips[0].Card, card))
+                throw new InvalidOperationException("The option previews a different card.");
+            path = "removal_card.title";
+            if (ReadInitializedEventVars(localEvent)["RandomCard"] is not StringVar title || title.StringValue != card.Title)
+                throw new InvalidOperationException("The option title names a different card.");
+
+            inputs[EventRemovalDeckIndexKey] = index;
+            inputs["removal_card_id"] = deck.Rows[index]["id"];
+        }
+        catch (Exception ex) { fail(path, ex); }
     }
 
     private static bool SameDisplayValue(object? left, object? right)
@@ -334,7 +388,7 @@ public static partial class McpMod
         if (option.GetValueOrDefault("random_effect_inputs") is not Dictionary<string, object?> inputs) return;
         sb.AppendLine($"  - Random effect inputs: {(inputs["known"] is true ? "known" : "unavailable")} | {inputs["source"]}");
         foreach (string key in new[] { "decipher_count", "max_hp_loss", "upgrade_count", "upgrade_deck_indices",
-            "downgrade_count", "downgrade_deck_indices", "draw_count", "potion_draw_count" })
+            "downgrade_count", "downgrade_deck_indices", "removal_deck_index", "removal_card_id", "draw_count", "potion_draw_count" })
         {
             if (!inputs.TryGetValue(key, out var value)) continue;
             sb.AppendLine($"    - {key}: {(value is IEnumerable<int> indices ? $"[{string.Join(", ", indices)}]" : value ?? "unavailable")}");

@@ -3,6 +3,7 @@ using System.Text.Json;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -321,5 +322,78 @@ public static partial class McpMod
                 && candidates.EnumerateArray().All(row => row.GetProperty("multiplicity").GetInt32() == 1),
                 "Doll Room reads the fixed relic pool for each option");
         }
+
+        // SlipperyBridge keeps OVERCOME's INITIAL key on every HOLD_ON page.
+        player.Relics = [];
+        var bridge = new SlipperyBridge();
+        void ShowBridge(CardModel? shown, object? hover, string? title, string holdKey = "INITIAL.options.HOLD_ON_0")
+        {
+            Show(bridge, new SlipperyBridge { CanonicalInstance = bridge, Shown = shown }, "INITIAL.options.OVERCOME", holdKey);
+            local.CurrentOptions = [local.CurrentOptions[0] with { HoverTips = hover == null ? [] : [hover] }, local.CurrentOptions[1]];
+            ui.Buttons = local.CurrentOptions.Select(option => new NEventOptionButton(option) { Event = local }).ToArray();
+            if (title != null)
+                local.SetDynamicVars(new() { ["RandomCard"] = new StringVar(title), ["HpLoss"] = new(3) });
+        }
+        static bool Removal(JsonElement input, int? index, string? id)
+            => (index == null ? input.GetProperty("removal_deck_index").ValueKind == JsonValueKind.Null
+                    : input.GetProperty("removal_deck_index").GetInt32() == index)
+                && (id == null ? input.GetProperty("removal_card_id").ValueKind == JsonValueKind.Null
+                    : input.GetProperty("removal_card_id").GetString() == id);
+
+        ShowBridge(multi, new MegaCrit.Sts2.Core.HoverTips.CardHoverTip(multi), multi.Title);
+        var crossing = Read();
+        var overcome = Inputs(crossing.Options);
+        Check(Known(overcome) && Removal(overcome, 1, "STRIKE")
+            && overcome.GetProperty("source").GetString() == "SlipperyBridge.Overcome;SlipperyBridge.GetNewRandomCard"
+            && !overcome.GetProperty("unavailable_reasons").EnumerateObject().Any(),
+            "the shown instance is located among same-ID cards by reference");
+        Check(crossing.Options[0].GetProperty("text_key").GetString() == "SLIPPERY_BRIDGE.pages.INITIAL.options.OVERCOME"
+            && crossing.Options[1].GetProperty("text_key").GetString() == "SLIPPERY_BRIDGE.pages.INITIAL.options.HOLD_ON_0"
+            && Missing(crossing.Options, 1), "hold on has a key and no random inputs");
+        Check(crossing.Deck.EnumerateArray().Select(row => row.GetProperty("is_removable").GetBoolean()).SequenceEqual(new[] { true, true, false })
+            && crossing.Deck.EnumerateArray().All(row => row.GetProperty("tags").ValueKind == JsonValueKind.Array
+                && !row.TryGetProperty("is_transformable", out _) && !row.TryGetProperty("upgrade_preview", out _)),
+            "the bridge publishes removal fields without transform or upgrade displays");
+        Check(crossing.Markdown.Contains("removal_deck_index: 1") && crossing.Markdown.Contains("removal_card_id: STRIKE"),
+            "Markdown shows the shown removal");
+        Check(Read(multiplayer: true).Options.GetRawText() == crossing.Options.GetRawText()
+            && ReferenceEquals(((SlipperyBridge)local).Shown, multi) && player.Deck!.Cards.Count == 3
+            && local.Rng.Next() == new Random(EventModel.RngSeed).Next(), "rereads keep the shown card, deck and event RNG");
+
+        ShowBridge(multi, new MegaCrit.Sts2.Core.HoverTips.CardHoverTip(multi), multi.Title, "HOLD_ON_3.options.HOLD_ON_4");
+        var holding = Read();
+        Check(Known(Inputs(holding.Options)) && Removal(Inputs(holding.Options), 1, "STRIKE")
+            && holding.Options[1].GetProperty("text_key").GetString() == "SLIPPERY_BRIDGE.pages.HOLD_ON_3.options.HOLD_ON_4",
+            "a later page keeps the INITIAL removal key");
+
+        void BridgeFailure(string reason, string context)
+        {
+            var input = Inputs(Read().Options);
+            Check(!Known(input) && Reason(input, reason) && Removal(input, null, null), context);
+        }
+        ShowBridge(multi, new MegaCrit.Sts2.Core.HoverTips.CardHoverTip(single), multi.Title);
+        BridgeFailure("removal_card.hover_tip", "the hover previews another same-ID instance");
+        ShowBridge(multi, null, multi.Title);
+        BridgeFailure("removal_card.hover_tip", "the option has no card preview");
+        ShowBridge(multi, new MegaCrit.Sts2.Core.HoverTips.CardHoverTip(multi), "OTHER");
+        BridgeFailure("removal_card.title", "the title names another card");
+        ShowBridge(multi, new MegaCrit.Sts2.Core.HoverTips.CardHoverTip(multi), null);
+        BridgeFailure("removal_card.title", "missing variables are a failure");
+        Check(!local.HasInitializedVars, "the bridge does not initialize the variables");
+        var stranger = new CardModel("STRIKE", CardType.Attack);
+        ShowBridge(stranger, new MegaCrit.Sts2.Core.HoverTips.CardHoverTip(stranger), stranger.Title);
+        BridgeFailure("removal_deck_index", "a card outside the local deck has no position");
+        ShowBridge(null, null, "STRIKE");
+        BridgeFailure("removal_deck_index", "no shown card");
+        ShowBridge(cap, new MegaCrit.Sts2.Core.HoverTips.CardHoverTip(cap), cap.Title);
+        BridgeFailure("player.deck[2].is_removable", "an Eternal card cannot be the removal");
+        ShowBridge(multi, new MegaCrit.Sts2.Core.HoverTips.CardHoverTip(multi), multi.Title);
+        var bridgeMismatch = Inputs(Read(alter: state => state["deck_count"] = 5).Options);
+        Check(!Known(bridgeMismatch) && Reason(bridgeMismatch, "player.deck_count") && Removal(bridgeMismatch, null, null),
+            "deck mismatch publishes no position");
+        run.GameMode = GameMode.Blitz;
+        Check(Missing(Read().Options), "omit the bridge in Blitz");
+        run.GameMode = GameMode.Standard;
+        Check(Known(Inputs(Read().Options)), "the bridge recovers after a failure");
     }
 }

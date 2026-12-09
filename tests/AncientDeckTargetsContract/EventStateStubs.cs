@@ -56,7 +56,8 @@ namespace MegaCrit.Sts2.Core.Models
 
 namespace MegaCrit.Sts2.Core.Localization.DynamicVars
 {
-    public sealed record DynamicVar(int IntValue) { public decimal BaseValue => IntValue; }
+    public record DynamicVar(int IntValue) { public decimal BaseValue => IntValue; }
+    public sealed record StringVar(string StringValue) : DynamicVar(0);
 
     public sealed class DynamicVarSet : Dictionary<string, DynamicVar>
     {
@@ -92,8 +93,14 @@ namespace MegaCrit.Sts2.Core.Events
         public bool IsLocked { get; init; }
         public bool WasChosen { get; set; }
         public RelicModel? Relic => null;
-        public IEnumerable<object> HoverTips => [];
+        public IEnumerable<object> HoverTips { get; init; } = [];
+        public Func<Player, bool>? WillKillPlayer { get; init; }
     }
+}
+
+namespace MegaCrit.Sts2.Core.HoverTips
+{
+    public sealed record CardHoverTip(CardModel Card);
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions

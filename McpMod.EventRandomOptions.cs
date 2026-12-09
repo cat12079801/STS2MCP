@@ -10,13 +10,13 @@ public static partial class McpMod
     private enum EventRandomKind
     {
         Upgrade, Tablet, Mirror, Downgrade, Transform, Curse, Potion, UncommonPotion,
-        PotionRewards, ChestRewards, TrashCards, TrashRelics, Dolls, CardRewards, Unavailable
+        PotionRewards, ChestRewards, TrashCards, TrashRelics, Dolls, CardRewards, ShownRemoval, Unavailable
     }
 
     private sealed record EventRandomOption(string Key, string Source, EventRandomKind Kind, string? Reason = null)
     {
         public bool UsesDeck => Kind is EventRandomKind.Upgrade or EventRandomKind.Tablet or EventRandomKind.Mirror
-            or EventRandomKind.Downgrade or EventRandomKind.Transform;
+            or EventRandomKind.Downgrade or EventRandomKind.Transform or EventRandomKind.ShownRemoval;
     }
 
     private static EventRandomOption? FindEventRandomOption(Type eventType, string pageOption)
@@ -37,6 +37,11 @@ public static partial class McpMod
         [typeof(TabletOfTruth)] = Enumerable.Range(0, 5).Select(count => new EventRandomOption(
             count == 0 ? "INITIAL.options.DECIPHER_1" : $"DECIPHER_{count}.options.DECIPHER",
             "TabletOfTruth.Decipher;TabletOfTruth.LoseMaxHpAndUpgrade", EventRandomKind.Tablet)).ToArray(),
+        // OVERCOME keeps the INITIAL key on every HOLD_ON page. The next card is a hidden draw.
+        [typeof(SlipperyBridge)] =
+        [
+            new("INITIAL.options.OVERCOME", "SlipperyBridge.Overcome;SlipperyBridge.GetNewRandomCard", EventRandomKind.ShownRemoval)
+        ],
         [typeof(Reflections)] = [new("INITIAL.options.TOUCH_A_MIRROR", "Reflections.TouchAMirror", EventRandomKind.Mirror)],
         [typeof(WelcomeToWongos)] =
         [

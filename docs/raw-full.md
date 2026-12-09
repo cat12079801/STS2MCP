@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.114.0", // release_info.json version; null if unavailable
   "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.23.0",      // Contract version (semver) — see below
+  "schema": "2.24.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.23.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.24.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.23.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 2.24.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -319,6 +319,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.21.0** — [レリック取得時のカード選択](#レリック取得時のカード選択schema-2210)に受付状態と入力 ID、選択・スキップ時の入力照合を加える（`cat12079801/sts2#1805`）。
 - **2.22.0** — [ボス報酬の退出分岐](#ボス報酬の退出分岐boss_exitschema-2220)と[アーキテクトの選択肢の入力可否](#アーキテクトの選択肢の入力可否input_readyschema-2220)を加える（`cat12079801/sts2#1794`）。
 - **2.23.0** — 単人の地図に[ポーション報酬の投影条件](#ポーション報酬の投影条件schema-2230)と数値表示の一括置換操作 [`set_map_potion_labels`](#set_map_potion_labels) を加える（`cat12079801/sts2#1837`）。
+- **2.24.0** — エンシェントを除く全通常イベントの照合できた行に[選択肢キー `text_key` と、全行に致死の印 `will_kill_player`](#通常イベントの選択肢キーと致死の印schema-2240)を加える。滑りやすい橋の乗り越える行の[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)に、失う札のデッキ位置を加える（`cat12079801/sts2#1879`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3942,6 +3943,7 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
         "is_locked": false,
         "is_proceed": false,
         "was_chosen": false,
+        "will_kill_player": null,           // schema 2.24.0: EventOption.WillKillPlayer for the local player (null = no predicate)
         "relic_name": "Relic Name",         // Only if option has a relic
         "relic_description": "Relic desc.",  // Only if option has a relic
         "keywords": [ /* Keyword Objects */ ]
@@ -4024,6 +4026,7 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 自己啓発本は適格な札種が一つでもあれば3行が並び、適格札のない札種は `*_LOCKED`。全3種が空なら `NO_OPTIONS` の1行になる
 （`SelfHelpBook.GenerateInitialOptions/PlayerHasCardsAvailable`）。
 対象は表示中のボタン。非表示、選択済みの行、初期以外のページ、続行、Blitz では省略する。
+初期以外のページの非ロック行には、schema 2.24.0 から[通常イベントの選択肢キー](#通常イベントの選択肢キーと致死の印schema-2240)の規則で `text_key` だけが付く。
 `choose_event_option` は同じ行の `index` を使う。
 
 下表の有効な付与行には `enchantment_targets` を出す。量は1枚あたり、枚数は選択への要求値。出典は
@@ -4190,6 +4193,7 @@ Markdown は選択肢のキー・要求数と候補位置または取得失敗�
 |---|---|
 | `EndlessConveyor.ObserveChef/SpicySnappy` | `upgrade_deck_indices` は `CardModel.IsUpgradable` の個体。`upgrade_count: 1`。同じ ID の別個体にも別の位置がある |
 | `TabletOfTruth.Decipher/LoseMaxHpAndUpgrade/GetDecipherCost` | `decipher_count` は操作前の 0〜4。初期化済み `DynamicVars["DecipherMaxHpLoss"].BaseValue` を `max_hp_loss` に出す。最後は `upgrade_count: "all"`、それ以前は `1`。致死分岐の `upgrade_deck_indices` は空 |
+| `SlipperyBridge.Overcome/GetNewRandomCard`（schema 2.24.0） | 乗り越える行（どのページでもキーは `INITIAL.options.OVERCOME`）に、`SlipperyBridge._randomCardToLose` の公開デッキでの同一参照の位置 `removal_deck_index` と、その行の `id` の `removal_card_id` を出す。行のホバーの `CardHoverTip.Card` が同じ個体で、`DynamicVars["RandomCard"]` の文字列がその札の `Title` と一致し、`CardModel.IsRemovable` が真のときだけ `known: true`。デッキに無い・ホバーかタイトルが別の札・除去不能なら両方 `null` と理由（`removal_deck_index`、`removal_card.hover_tip`、`removal_card.title`、`player.deck[i].is_removable`）。デッキ行に `tags` と `is_removable` が付く。次の札（`SkippedRemovals` と同型の除外、`Rng.NextItem`）は出さない |
 | `Reflections.TouchAMirror`、`WelcomeToWongos.Leave` | `downgrade_deck_indices` は `IsUpgraded` の個体。鏡は `downgrade_count: 2` と `upgrade_count: 4`、ウォンゴズは `downgrade_count: 1`。鏡の `upgrade_deck_indices` は降格前の集合。降格した個体の後段の適格性はその個体のプレビューから読む |
 | `AromaOfChaos.LetGo`、`MorphicGrove.Group`、`Symbiote.KillWithFire`、`WhisperingHollow.Hug`、`EndlessConveyor.JellyLiver` | `transformations[]` は `deck_effect_targets.rows` の各 `deck_index/card_id` に、`CardFactory.GetDefaultTransformationOptions(original, false)` の `candidates` を結ぶ。候補は ID 順で `id/multiplicity` と札表示。元0枚は空。個々の元に対して本体の列挙が例外を返す場合はその `candidates: null` と理由。`Trial.NondescriptInnocent` は呪い追加後に元を選ぶため、選択前の候補表は得られない |
 | `PotionCourier.Ransack`、`Wellspring.Bottle`、`WuppyInTrouble.Ignore`、`TheLegendsWereTrue.SlowlyFindAnExit`、`EndlessConveyor.SuspiciousCondiment` | 本人の `player.potion_generation_pool` から `potion_candidates[]`（`id/rarity/multiplicity`）を作る。 `potion_draw_rule: "uniform"`、`potion_draw_count: 1`。運び屋だけ `Uncommon` |
@@ -4227,6 +4231,32 @@ Markdown は選択肢のキー・要求数と候補位置または取得失敗�
 `RelicFactory.PullNextRelicFromFront` を使う行はレリック候補を未取得とする。
 戦闘の結果に依存する `BattlewornDummy.Resume` と `PunchOff.Fight` も、選択前から結果を確定できない理由を返す。
 次の皿のような即時効果の後に続く新しいページは、そのページの現在の選択肢から読む。
+
+#### 通常イベントの選択肢キーと致死の印（schema 2.24.0）
+
+エンシェント（`AncientEventModel`）を除くすべての通常イベントで、本人の現在のページと参照が一致する表示中の行に
+`event.options[].text_key`（完全な `EventOption.TextKey`、例 `ABYSSAL_BATHS.pages.IMMERSE.options.LINGER`）を出す。
+照合は[デッキ効果対象](#通常イベントのデッキ効果対象schema-2190)と同じで、現在の部屋、`EventRoom.LocalMutableEvent` の作成元と本人、
+`NEventOptionButton.Event/Option` と初期化済みの `EventModel._currentOptions[index]` の参照を確かめる。
+キーの接頭辞は `<event_id>.pages.`。非表示・無効・選択済みのページ・続行・終了・移動中・Blitz・照合できない行には出さない。
+ロック行のキーは、付与とデッキ効果を扱うイベントだけが従来どおり出す。照合の失敗は `warnings`（`event.options[i].text_key.<欄>`）に載る。
+登録の無いイベントの行はキーだけを持ち、`deck_effect_targets`・`enchantment_targets`・`random_effect_inputs` は付かない。
+
+全行（エンシェント・続行・Blitz を含む）に `will_kill_player` を出す。`EventOption.WillKillPlayer` を本人の `Player` で評価した真偽値で、
+ゲームが選択肢のボタンを赤く点滅させる判定（`NEventOptionButton.WillKillPlayer`）と同じ述語を読む。
+述語は `EventOption.ThatDoesDamage(d)`（`CurrentHp <= d`）、`ThatDecreasesMaxHp(v)`（`MaxHp <= v`）、`ThatWillKillPlayerIf` が設定する。
+述語の無い行は `null`（安全とも致死とも主張しない）。本人が無い、または述語が例外を投げた行は欄を省き、`warnings` に
+`event.options[i].will_kill_player` を載せる。値は述語の結果で、効果の解決（フックによる軽減など）を試算したものではない。
+Markdown は真の行の見出しに `(LETHAL)` を付け、キーを `Option key:` の行に出す。
+
+```json
+{"index": 0, "title": "長風呂する", "is_locked": false, "is_proceed": false, "was_chosen": false,
+ "will_kill_player": false, "text_key": "ABYSSAL_BATHS.pages.IMMERSE.options.LINGER"}
+```
+
+出典は v0.114.0（`sts2-ae309f85`）の `EventOption.ThatDoesDamage/ThatDecreasesMaxHp/ThatWillKillPlayerIf` と
+`NEventOptionButton.WillKillPlayer`。例えば `AbyssalBaths`・`SlipperyBridge`・`ColossalFlower` の HP を失う行は `ThatDoesDamage`、
+`TabletOfTruth` の解読は `MaxHp <= DecipherMaxHpLoss`、`Trial` の `REJECT.options.DOUBLE_DOWN` は常に真の述語を持つ。
 
 ### `rest_site` — Rest Site
 

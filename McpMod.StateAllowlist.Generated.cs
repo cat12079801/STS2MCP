@@ -137,7 +137,7 @@ public static partial class McpMod
     private const string PetPowerIdsKey = "power_ids";
     // Discovery._mockSelectedCard（個体ごとのテスト用上書き。安定入力で実手札の親 UID ごとに有無だけを通常選択経路の判定に使う。指定された札は公開しない。）
     private const string DiscoveryObservationContextKey = "discovery_observation_context";
-    // EventOption.TextKey（event.options[].text_key は付与を扱う通常イベント9件の初期行と、デッキ効果を扱う通常イベント15件の初期・後続行、および無作為効果の対象イベントの行で、表示中のボタンと現在の EventModel._currentOptions を参照照合して公開する（sts2#1847、#1852）。）
+    // EventOption.TextKey（event.options[].text_key はエンシェントを除く全通常イベントで、表示中のボタンと現在の EventModel._currentOptions を参照照合できた行に公開する。ロック行のキーは付与を扱う通常イベント9件の初期行とデッキ効果を扱う通常イベント15件の行だけに出す（sts2#1847、#1852、#1879）。）
     private const string EventOptionTextKey = "text_key";
     // ImpaledPower.Data.arrowSources（戦闘中の player.arrow_state.impalements[].slot_indices。ImpaledPower.Applier が所有者の Creature と一致する行だけ、公開された射撃・刺突から確定する矢の列を ImpaledPower.Arrows の順で所有者の枠添字に変換する。#1296（親指締め具の多段の入力）のため範囲に入れる。付与はフールのカード）
     private const string ArrowImpalementsKey = "impalements";
@@ -163,6 +163,8 @@ public static partial class McpMod
     private const string RelicCandidateMaxHpKey = "MaxHp";
     // RunState.Acts（単人 map の map.potion_reward_context。Acts の件数と有効な CurrentActIndex で最終幕の判定だけを出す。標準ソロ・本人・初回 Ironclad の条件を確認し、現在の本人への Hook.ShouldForcePotionReward（現行の override は WhiteBeastStatue）の判定を戦闘部屋種別ごとに読む。報酬・遭遇・乱数は生成せず、幕の列そのものも公開しない（sts2#1837）。ボス報酬の退出判定には件数だけを使う（RunManager.EnterNextAct が幕の残りを判断する幕の列）。）
     private const string MapPotionRewardContextKey = "potion_reward_context";
+    // SlipperyBridge._randomCardToLose（SlipperyBridge.GetNewRandomCard が選び、Overcome が CardPileCmd.RemoveFromDeck で失わせるデッキの個体。乗り越える行のタイトル（DynamicVars["RandomCard"] の Title）とホバー（HoverTipFactory.FromCard の CardHoverTip.Card）で人間に表示される。本人の有効な乗り越える行の event.options[].random_effect_inputs.removal_deck_index に、公開デッキでの同一参照の位置を、表示の札・タイトル・除去可否と照合して出す）
+    private const string EventRemovalDeckIndexKey = "removal_deck_index";
     // TabletOfTruth._decipherCount（TabletOfTruth.Decipher が進める解読回数。現在のページに表れ、LoseMaxHpAndUpgrade が一枚と全札を分ける。本人の有効な解読行の event.options[].random_effect_inputs.decipher_count に選択肢キーを照合して出す）
     private const string EventDecipherCountKey = "decipher_count";
     // TreasureRoomRelicSynchronizer._currentRound（OnPicked が進める 0 始まりの選択回。実 holder と照合し、本人が選択できる間だけ treasure.pick_round に出す。）

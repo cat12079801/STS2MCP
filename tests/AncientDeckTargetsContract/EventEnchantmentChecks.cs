@@ -184,11 +184,15 @@ public static partial class McpMod
 
             Show(whirlpool, new EventOption(new("続ける"), new(""), IsProceed: true));
             CheckNoObservation(Read().Options[0]);
-            Show(whirlpool, Option(whirlpool, "OBSERVE", page: "OTHER"));
-            CheckNoObservation(Read().Options[0]);
+            // Since schema 2.24.0 every matched row of a normal event carries its key, but
+            // only the registered INITIAL rows carry enchantment targets.
+            var otherPage = Option(whirlpool, "OBSERVE", page: "OTHER");
+            Show(whirlpool, otherPage);
+            CheckKeyOnly(Read().Options[0], otherPage);
             var unrelated = new EventModel(new("OTHER"), new("別イベント"));
-            Show(unrelated, Option(unrelated, "OBSERVE"));
-            CheckNoObservation(Read().Options[0]);
+            var unrelatedOption = Option(unrelated, "OBSERVE");
+            Show(unrelated, unrelatedOption);
+            CheckKeyOnly(Read().Options[0], unrelatedOption);
             Show(whirlpool, observe, drink);
             observe.WasChosen = true;
             CheckNoObservation(Read().Options[0]);
@@ -310,6 +314,10 @@ public static partial class McpMod
 
         static void CheckKey(JsonElement row, EventOption opt)
             => Check(row.GetProperty("text_key").GetString() == opt.TextKey, $"complete key for {opt.TextKey}");
+
+        static void CheckKeyOnly(JsonElement row, EventOption opt)
+            => Check(row.GetProperty("text_key").GetString() == opt.TextKey && !row.TryGetProperty("enchantment_targets", out _),
+                $"matched row {opt.TextKey} has a key and no targets");
 
         static void CheckNoObservation(JsonElement row)
             => Check(!row.TryGetProperty("text_key", out _) && !row.TryGetProperty("enchantment_targets", out _),

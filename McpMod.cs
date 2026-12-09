@@ -125,7 +125,8 @@ public static partial class McpMod
     /// </summary>
     /// 2.19.0: normal event deck effects, deck upgrade previews and selection indices (sts2#1847).
     /// 2.20.0: normal event random effect inputs (sts2#1852).
-    public const string StateSchema = "2.23.0";
+    /// 2.24.0: option keys on every normal event, will_kill_player and SlipperyBridge's shown removal (sts2#1879).
+    public const string StateSchema = "2.24.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

@@ -23,6 +23,12 @@ namespace MegaCrit.Sts2.Core.Models.Events
         public int Times => _decipherCount;
     }
 
+    public sealed class SlipperyBridge() : EventModel(new("SLIPPERY_BRIDGE"), new("滑りやすい橋"))
+    {
+        private CardModel? _randomCardToLose;
+        public CardModel? Shown { get => _randomCardToLose; set => _randomCardToLose = value; }
+    }
+
     public sealed class TrashHeap() : EventModel(new("TRASH_HEAP"), new("ゴミ"))
     {
         private static CardModel[] Cards => [new("CLASH", CardType.Attack), new("STACK", CardType.Skill)];

@@ -598,7 +598,7 @@
   "type_full": "MegaCrit.Sts2.Core.Events.EventOption",
   "cs_type": "string",
   "kind": "auto_property",
-  "note": "event.options[].text_key は付与を扱う通常イベント9件の初期行と、デッキ効果を扱う通常イベント15件の初期・後続行、および無作為効果の対象イベントの行で、表示中のボタンと現在の EventModel._currentOptions を参照照合して公開する（sts2#1847、#1852）。"
+  "note": "event.options[].text_key はエンシェントを除く全通常イベントで、表示中のボタンと現在の EventModel._currentOptions を参照照合できた行に公開する。ロック行のキーは付与を扱う通常イベント9件の初期行とデッキ効果を扱う通常イベント15件の行だけに出す（sts2#1847、#1852、#1879）。"
  },
  "EventOption.WasChosen": {
   "class": "exposed",
@@ -1772,6 +1772,23 @@
   "cs_type": "int",
   "kind": "field",
   "note": "TabletOfTruth.Decipher が進める解読回数。現在のページに表れ、LoseMaxHpAndUpgrade が一枚と全札を分ける。本人の有効な解読行の event.options[].random_effect_inputs.decipher_count に選択肢キーを照合して出す"
+ },
+ "SlipperyBridge._numberOfHoldOns": {
+  "class": "static/derived",
+  "note": "SlipperyBridge.HoldOn が進めるしがみついた回数。CurrentHpLoss（3 + 回数）として HOLD_ON 行の説明の HpLoss と ThatDoesDamage の値、ページの本文キー（HOLD_ON_0〜6・LOOP）に表れる。回数は表示中の HpLoss − 3 で決まる"
+ },
+ "SlipperyBridge._randomCardToLose": {
+  "class": "public",
+  "reader_key": "EventRemovalDeckIndexKey",
+  "json_key": "removal_deck_index",
+  "type_full": "MegaCrit.Sts2.Core.Models.Events.SlipperyBridge",
+  "cs_type": "CardModel?",
+  "kind": "field",
+  "note": "SlipperyBridge.GetNewRandomCard が選び、Overcome が CardPileCmd.RemoveFromDeck で失わせるデッキの個体。乗り越える行のタイトル（DynamicVars[\"RandomCard\"] の Title）とホバー（HoverTipFactory.FromCard の CardHoverTip.Card）で人間に表示される。本人の有効な乗り越える行の event.options[].random_effect_inputs.removal_deck_index に、公開デッキでの同一参照の位置を、表示の札・タイトル・除去可否と照合して出す"
+ },
+ "SlipperyBridge._skippedRemovals": {
+  "class": "hidden",
+  "note": "SlipperyBridge.GetNewRandomCard が次の抽選から除く、しがみついて見送った個体の集合。次に表示される札の母集団を決める乱択の入力で、表示されない"
  },
  "TreasureRoom._runState": {
   "class": "exposed",

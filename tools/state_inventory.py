@@ -102,6 +102,7 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Entities.Merchant", "MerchantInventory", "entity"),
     ("MegaCrit.Sts2.Core.Models", "EventModel", "entity"),
     ("MegaCrit.Sts2.Core.Models.Events", "TabletOfTruth", "entity"),
+    ("MegaCrit.Sts2.Core.Models.Events", "SlipperyBridge", "entity"),
     ("MegaCrit.Sts2.Core.Events", "EventOption", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "EventRoom", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Events", "NEventOptionButton", "entity"),
@@ -1884,8 +1885,14 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
     out.append("通常イベントの無作為効果は、本人の現在の選択肢だけに `random_effect_inputs` を出す。"
                "石板の回数は `TabletOfTruth._decipherCount` と選択肢キーを照合し、代価は初期化済みの "
                "`EventModel._dynamicVars` から読む。対象個体、変化先と報酬の母集団を公開する。"
+               "滑りやすい橋の乗り越える行は、表示中の `SlipperyBridge._randomCardToLose` を公開デッキの同一参照の位置に、"
+               "行のホバーの札とタイトルの変数を照合して出す。次の札の除外集合 `_skippedRemovals` は出さない。"
                "ゲームの抽選、報酬袋、次ページの結果は読まない。"
                "[無作為効果の入力契約](raw-full.md#通常イベントの無作為効果の入力schema-2200)を参照。\n")
+
+    out.append("エンシェントを除く全通常イベントは、照合できた現在のページの行に `EventOption.TextKey` を出し、"
+               "全行に `EventOption.WillKillPlayer` を本人で評価した `will_kill_player`（述語が無い行は null）を出す。"
+               "[通常イベントの選択肢キーと致死の印](raw-full.md#通常イベントの選択肢キーと致死の印schema-2240)を参照。\n")
 
     out.append("ポーション報酬の基礎率は、`Player.PlayerOdds` を hidden とし、"
                "`Player.PlayerOdds.PotionReward.CurrentValue` だけを専用 reader で公開する。"

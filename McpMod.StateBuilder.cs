@@ -2458,6 +2458,7 @@ public static partial class McpMod
                     ["is_proceed"] = opt.IsProceed,
                     ["was_chosen"] = opt.WasChosen
                 };
+                AttachEventOptionWillKillPlayer(optData, index, opt, localPlayer);
                 if (opt.Relic is { } relic)
                 {
                     optData["relic_name"] = SafeGetText(() => relic.Title);

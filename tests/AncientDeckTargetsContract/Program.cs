@@ -124,6 +124,8 @@ public static partial class McpMod
         CheckEventDeckOptions();
         CheckEventRandomInputs();
         Console.WriteLine("Event random effect inputs contract checks passed.");
+        CheckEventOptionKeys();
+        Console.WriteLine("Event option keys and lethal verdict contract checks passed (solo and multiplayer).");
         Console.WriteLine("Event enchantment targets contract checks passed (solo and multiplayer).");
     }
 

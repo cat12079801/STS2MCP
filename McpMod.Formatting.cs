@@ -720,6 +720,7 @@ public static partial class McpMod
                 bool chosen = opt["was_chosen"] is true;
 
                 string tag = locked ? " (LOCKED)" : chosen ? " (CHOSEN)" : proceed ? " (PROCEED)" : "";
+                if (opt.GetValueOrDefault("will_kill_player") is true) tag += " (LETHAL)";
                 string relic = opt.TryGetValue("relic_name", out var rn) && rn != null ? $" [Relic: {rn}]" : "";
                 sb.AppendLine($"- [{opt["index"]}] **{opt["title"]}**{tag}{relic} - {opt["description"]}");
                 FormatAncientDeckTargetsMarkdown(sb, opt);
