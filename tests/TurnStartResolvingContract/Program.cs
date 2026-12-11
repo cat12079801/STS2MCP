@@ -40,13 +40,17 @@ namespace STS2_MCP
             Check(!IsLocalPlayerTurnStarting(CombatSide.Player, true, PlayerTurnPhase.Play, play), "play phase is settled");
 
             // 手番の終わり（AutoPostPlay・End）は手番の初めではない（player_actions_disabled が受け持つ）。
-            foreach (var queue in new[] { play, ActionSynchronizerCombatState.EndTurnPhaseOne, notPlay })
+            foreach (var queue in new[] { play, ActionSynchronizerCombatState.PreEndTurnPhaseOne, ActionSynchronizerCombatState.EndTurnPhaseOne,
+                         ActionSynchronizerCombatState.EndTurnPhaseOneFlush, notPlay })
             {
                 Check(!IsLocalPlayerTurnStarting(CombatSide.Player, true, PlayerTurnPhase.AutoPostPlay, queue), $"AutoPostPlay / {queue}");
                 Check(!IsLocalPlayerTurnStarting(CombatSide.Player, true, PlayerTurnPhase.End, queue), $"End / {queue}");
             }
-            Check(!IsLocalPlayerTurnStarting(CombatSide.Player, true, PlayerTurnPhase.Play, ActionSynchronizerCombatState.EndTurnPhaseOne),
-                "end-turn phase one is not a turn start");
+            // v0.115.0 で手番の終わりの段が 3 つになった（PreEndTurnPhaseOne・EndTurnPhaseOne・EndTurnPhaseOneFlush）。どれも手番の初めではない。
+            foreach (var endQueue in new[] { ActionSynchronizerCombatState.PreEndTurnPhaseOne, ActionSynchronizerCombatState.EndTurnPhaseOne,
+                         ActionSynchronizerCombatState.EndTurnPhaseOneFlush })
+                Check(!IsLocalPlayerTurnStarting(CombatSide.Player, true, PlayerTurnPhase.Play, endQueue),
+                    $"{endQueue} is not a turn start");
 
             // 敵の手番は対象外（PlayerActionsDisabled と is_play_phase が受け持つ）。
             foreach (var phase in Enum.GetValues<PlayerTurnPhase>())

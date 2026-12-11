@@ -252,11 +252,12 @@
 
 ## v0.115.0 での変更
 
-- 対象別のダメージプレビューは、ゲームのカードの試算（`DamageVar` / `CalculatedDamageVar.UpdateCardPreview`）と同じく `CreatureCmd.GetDamageResultsPreview` に `DamagePreviewTiming.Immediate` を渡す。timing を読むのは `HardenedShellPower.ModifyHpLostBeforeOstyLate`（`Poison` のときだけ）なので、値は v0.114.0 と同じ
-- `CreatureCmd.Damage` は 1 ヒットごとに `GetDamageResults` を 2 回（`Hook.BeforeDamageReceived` の前と後）呼ぶ。`battle.combat_log` の `kind=modify`（`ModifyHpLost`）の行は 1 ヒットに 2 行出ることがあり、後の行が適用された値
+- 対象別のダメージプレビューは、ゲームのカードの試算（`DamageVar` / `CalculatedDamageVar.UpdateCardPreview`）と同じく `CreatureCmd.GetDamageResultsPreview` に `DamagePreviewTiming.Immediate` を渡す。timing を読むのは `HardenedShellPower.ModifyHpLostBeforeOstyLate`（`Poison` のときだけ）なので、値は v0.114.0 と同じ。例外として、範囲攻撃の印 `ValueProp.IsAoe`（0x40）がある変数は対象別の試算をしない（使うのは Fool の `Timber` だけ。`damage_input.props` に 0x40 が立ちうる）
+- 札の `keywords`（`CardModel.HoverTips` から作る）: v0.115.0 の `HoverTips` は、本文に `:energyIcons(` を含む札に、エネルギーのホバーを一律で足す（`ExtraHoverTips` の後ろ）。札ごとの `ExtraHoverTips => EnergyHoverTip`（旧版で 52 枚）は削られた。このため、エネルギーの印がある札の `keywords` に「エネルギー」の行が増えたり、ほかのホバーとの順が変わったりしうる
+- `CreatureCmd.Damage` は 1 ヒットごとに `GetDamageResults` を 2 回（`Hook.BeforeDamageReceived` の前と後）呼ぶ。`battle.combat_log` の `kind=modify`（`ModifyHpLost`）の行は 1 ヒットに 2 組出ることがあり（1 組は段〔BeforeWuppy・BeforeOsty・AfterOsty〕ごとの行）、後の組が適用された値。前の組を見分ける欄は無い
 - 旋律は `player.combat_history.has_wah_melody` / `has_cho_melody` / `has_ki_melody`（`MelodyCmd.HasWahMelody` / `HasChoMelody` / `HasKiMelody`）。当手番に開始した札のうち、最後の `MelodiesLostEntry` より後のものを調べる。`MelodiesLostEntry` は `battle.combat_log` に汎用の `history` 行で出る
 - 休憩所でワッピー（共有イベント `WuppyInTrouble` で入手）の `RESTORE` を HP 0 から選ぶと、ゲームが復活の演出 `NWuppyReviveVfx` を overlay に積む。MOD はその間も `rest_site`（マップが開いていれば `map`）を返し、`resolving_reasons` に `rest_site_vfx` を付ける。演出は約 3 秒で自分から消える。[解決中の判定](raw-full.md#解決中の判定is_resolving--resolving_reasons)
-- `GET /api/v1/profile`・`GET /api/v1/compendium` のキャラクター別の勝敗・最速・連勝と全体の `fastest_victory` / `best_win_streak` は標準ソロの統計（`CharacterStats.StandardStats`）。全体の `total_wins` / `total_losses` / `number_of_runs` は全モードの合計。キャラクター別に `highest_ascension_won` を出す。[公開契約](raw-full.md#get-apiv1profile)
+- `GET /api/v1/profile`・`GET /api/v1/compendium` のキャラクター別の勝敗・最速・連勝と全体の `fastest_victory` / `best_win_streak` は標準ソロの統計（`CharacterStats.StandardStats`）。全体の `total_wins` / `total_losses` / `number_of_runs` は、デイリー・カスタムを除く全モード（標準・ブリッツ・ドレッドと、それぞれのマルチ）の合計。キャラクター別に `highest_ascension_won` を出す（v0.115.0 より前のプロファイルでは、ゲームの移行 `ProgressSaveV25ToV26` が `max_ascension` から作った値で、実際に勝った最高のアセンションとは限らない）。[公開契約](raw-full.md#get-apiv1profile)
 
 ## v0.114.0 の戦闘の契約
 

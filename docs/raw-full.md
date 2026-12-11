@@ -1622,7 +1622,7 @@ Markdown の History 行には正の集計値と取得失敗を出す。未完�
 |---|---|---|
 | `draw` `generated` `play` `card_discarded` `card_exhausted` `card_afflicted` `block_gained` `damage_received` `attacked` `energy_spent` `monster_move` `potion_used` `power_received` `history` | 履歴に記録したとき（`CombatHistory` の公開の記録メソッド 19 件〔`CardPlayStarted` … `Summoned`。v0.115.0 で `MelodiesLost` が増え、その行は汎用の `history`（`entry: "MelodiesLostEntry"`）。それぞれ *Entry を 1 つ作って private の `Add` に渡す〕の prefix・postfix。呼出しで記録が 1 件増えたときだけ行にする。`IsLiveCombat` で捨てられた記録は出さない。private の `Add` には当てない: 先に別の patch で作られた `CardPlayStarted` の置き換えには `Add` がインライン化されていて、`Add` の patch を通らなかった） | `source: "history"`・`entry`（*Entry の型）・`actor`。`play` は `phase`（started / finished）と `card_play_events_this_turn` と同じ項目、`damage_received.result` と `attacked.hits[]` は `receiver`・`original_target`（`Hook.ModifyPreBlockDamageTarget` / `ModifyUnblockedDamageTarget` の差し替えの前）・`blocked`・`unblocked`・`overkill`・`block_broken`・`fully_blocked`・`killed`・`props`、`monster_move` は `move_id`（`MoveState.StateId`）・`targets`、`power_received` は `power`・`amount`・`applier` |
 | `hook` | 通知 53 件（`Hook.After*` / `Before*` のうち棚卸しで public-missing だったもの）の始まり（static メソッドの prefix） | `hook`・`scope`（`combat` = `IterateCombatHookListeners`〔`ShouldSkipCombatEffect` の間は空〕、`combat_all`、`run`）・`args`（引数。札・生き物・パワー・ポーション・プレイ・ダメージの結果・修正したモデルの列・数値・列挙）・`passes`（巡ごと〔Early・通常・Late〕の、その巡のメソッドを上書きしている listener） |
-| `modify` | `Hook.ModifyHandDraw`（毎回）、`ModifyHpLost` / `ModifyPowerAmountGiven` / `ModifyPowerAmountReceived` / `ModifyCardPlayResultLocation`（修正したモデルがあるときだけ）の postfix | `hook`・`original`・`result`・`modifiers`。`CreatureCmd.GetDamageResultsPreview` 中の HP 補正は除外する。v0.115.0 の `CreatureCmd.Damage` は 1 ヒットごとに `GetDamageResults` を `Hook.BeforeDamageReceived` の前と後の 2 回呼び（どちらも `DamagePreviewTiming.None`）、適用するのは後の結果なので、`ModifyHpLost` の行は 1 ヒットに 2 組出うる（後の組が適用された値）。パワーの量は `PowerCmd` が渡す可変のパワーのときだけ（カードの説明の `PowerVar` のプレビューは正準のモデルを渡すので出来事にしない） |
+| `modify` | `Hook.ModifyHandDraw`（毎回）、`ModifyHpLost` / `ModifyPowerAmountGiven` / `ModifyPowerAmountReceived` / `ModifyCardPlayResultLocation`（修正したモデルがあるときだけ）の postfix | `hook`・`original`・`result`・`modifiers`。`CreatureCmd.GetDamageResultsPreview` 中の HP 補正は除外する。v0.115.0 の `CreatureCmd.Damage` は 1 ヒットごとに `GetDamageResults` を `Hook.BeforeDamageReceived` の前と後の 2 回呼び（どちらも `DamagePreviewTiming.None`）、適用するのは後の結果なので、`ModifyHpLost` の行は 1 ヒットに 2 組出うる（1 回の `GetDamageResults` が段〔`HpLossHookPhase` の BeforeWuppy・BeforeOsty・AfterOsty〕ごとに `Hook.ModifyHpLost` を呼ぶので、1 組は複数行。後の組が適用された値。適用されない前の組を見分ける欄は無い）。パワーの量は `PowerCmd` が渡す可変のパワーのときだけ（カードの説明の `PowerVar` のプレビューは正準のモデルを渡すので出来事にしない） |
 | `pile_move` | 札が山に入ったとき（`CardPile.AddInternal` の prefix。`CardPileCmd.Add` が渡された札を置くときと、手動のプレイの Hand → Play。Add の listener の中で別の命令〔`CardCmd.Transform` など〕が置いた札は Add の行にしない） | `card`・`from`（直前の `RemoveInternal`）・`to`（手札が満杯なら捨て札）・`requested_to`・`position`（`top` / `bottom` / `random`）・`via`・`cloned_by` |
 | `shuffle` `hidden_rows` | `CardPileCmd.Shuffle` の prefix | `reason`（`draw_pile_empty` = `ShuffleIfNecessary` が呼んだシャッフル、`explicit` = それ以外〔`AfterShuffle` の listener の中のシャッフルも〕）・`discard_count`・`draw_count`。シャッフル自身の `CardPileCmd.Add` の間の行（山の移動・`AfterCardChangedPiles`・その listener の行）は新しい山札の順に並ぶので書かず、Add が終わったときに件数を `hidden_rows`（`reason: "shuffle_order"`・`count`）で出す。その後の `AfterShuffle` の listener がする移動（計略の Draw → Hand など）は通常どおり行になる |
 | `removed_from_combat` `exhaust` `discard_and_draw` `card_change` | `CardPileCmd.RemoveFromCombat`・`CardCmd.Exhaust`（`caused_by_ethereal`）・`CardCmd.DiscardAndDraw`（`cards`・`draw_count`）の prefix、`CardTransformation.GetReplacement` の postfix（`change: "transform"`・`pile`・`from`・`to`） | `CardCmd.Discard` は `DiscardAndDraw(…, 0)` に渡すので、ただの捨て札も `discard_and_draw`（`draw_count: 0`）の行になる |
@@ -1810,6 +1810,9 @@ private の裏のフィールドを名前・宣言型で読み、getter・setter
   肩代わりの結果行も合計に含む。`values.OstyDamage` も `OstyDamageVar.UpdateCardPreview` が同じ試算を使う。
   `DamagePreviewTiming` を読むのは `HardenedShellPower.ModifyHpLostBeforeOstyLate` の `Poison`（毒の試算）だけなので、
   `Immediate` の値は v0.114.0 の試算と同じ。MOD の観測は呼び出し元の `timing` をそのまま渡す。
+  例外: v0.115.0 の `DamageVar.UpdateCardPreview` は、`Props` に範囲攻撃の印 `ValueProp.IsAoe`（0x40）がある変数では対象を null にして、
+  対象別の試算（`GetDamageResultsPreview`）をしない。使う札は Fool の `Timber`（`OnKillDamage`）だけで、アイアンクラッドには関係しない。
+  `damage_input.props` に 0x40 が立つことがある。
 - `damage` には現在のブロックと、ゲームが試算で適用する上限・HP 補正が反映済み。
   `SlipperyPower.ModifyHpLostAfterOsty`、`HardenedShellPower.ModifyHpLostBeforeOstyLate`、
   `HardToKillPower.ModifyHpLostBeforeOstyLate`、`TheBoot.ModifyHpLostAfterOstyLate` を再適用しない。
@@ -3476,7 +3479,7 @@ Markdown の行動の行は、スタン中は `| stun: ` の後に処理の名�
 
 ```json
 {
-  "game_assembly_sha256": "ae309f852fb6920…",
+  "game_assembly_sha256": "370a9fc5e3067839…",
   "game_mode": "Standard",
   "is_dread": false,
   "ascension_levels": ["SwarmingElites", "WearyTraveler", "…", "Scarcity"],
@@ -5402,8 +5405,8 @@ Returns the active profile's persistent progress summary, including character st
 
 Run statistics follow the game's per-mode split (v0.115.0, `CharacterStats.GetStatsForMode`; the game counts wins and losses per mode in `ProgressSaveManager.UpdateWithRunData`):
 
-- `characters[]` (and `character_stats.characters[]` in the compendium): `total_wins`, `total_losses`, `fastest_win_time`, `best_win_streak` and `current_win_streak` are the standard solo stats (`CharacterStats.StandardStats`). Daily, custom and multiplayer runs are not in them. A profile saved before v0.115.0 carries its earlier all-mode values in the standard stats (`ProgressSaveV26ToV27`). `highest_ascension_won` is `CharacterStats.HighestAscensionWon`. `max_ascension` and `preferred_ascension` are unchanged.
-- Global `total_wins`, `total_losses` and `number_of_runs` count every mode (`ProgressState.GetTotalNumberOfWins` / `GetTotalNumberOfLosses` / `GetTotalNumberOfRuns`). Global `fastest_victory` is the smallest standard `FastestWinTime` across characters (`999999999` when none) and `best_win_streak` is the largest standard `BestWinStreak`, as the game's general stats screen (`NGeneralStatsGrid`) shows them.
+- `characters[]` (and `character_stats.characters[]` in the compendium): `total_wins`, `total_losses`, `fastest_win_time`, `best_win_streak` and `current_win_streak` are the standard solo stats (`CharacterStats.StandardStats`). Daily, custom and multiplayer runs are not in them. A profile saved before v0.115.0 carries its earlier all-mode values in the standard stats (`ProgressSaveV26ToV27`). `highest_ascension_won` is `CharacterStats.HighestAscensionWon`. For a profile saved before v0.115.0 the game's migration `ProgressSaveV25ToV26` derives it from `max_ascension` (`max_ascension - 1`, or 10 at 10), so it is not necessarily the highest ascension actually won. `max_ascension` and `preferred_ascension` are unchanged.
+- Global `total_wins`, `total_losses` and `number_of_runs` count every mode except daily and custom runs (standard, Blitz and Dread, solo and multiplayer; the game records daily and custom runs in no mode, `ProgressSaveManager.UpdateWithRunData`) (`ProgressState.GetTotalNumberOfWins` / `GetTotalNumberOfLosses` / `GetTotalNumberOfRuns`). Global `fastest_victory` is the smallest standard `FastestWinTime` across characters (`999999999` when none) and `best_win_streak` is the largest standard `BestWinStreak`, as the game's general stats screen (`NGeneralStatsGrid`) shows them.
 
 ### `GET /api/v1/compendium`
 

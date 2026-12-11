@@ -28,7 +28,9 @@ namespace MegaCrit.Sts2.Core.Entities.Multiplayer
         NotInCombat,
         PreCombatSetup,
         PlayPhase,
+        PreEndTurnPhaseOne,
         EndTurnPhaseOne,
+        EndTurnPhaseOneFlush,
         NotPlayPhase
     }
 }

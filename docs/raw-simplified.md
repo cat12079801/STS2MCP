@@ -303,7 +303,7 @@ This applies to GET endpoints too; every request is served from the game's main 
 
 ### Profiles
 
-`GET /api/v1/profile` returns persistent progress for the active profile, including character stats, discoveries, achievements, epochs, and global run totals. Since schema 3.0.0 (game v0.115.0) the per-character wins, losses, fastest win and streaks, and the global `fastest_victory` / `best_win_streak`, are the standard solo stats; global `total_wins` / `total_losses` / `number_of_runs` count every mode ([details](raw-full.md#get-apiv1profile)).
+`GET /api/v1/profile` returns persistent progress for the active profile, including character stats, discoveries, achievements, epochs, and global run totals. Since schema 3.0.0 (game v0.115.0) the per-character wins, losses, fastest win and streaks, and the global `fastest_victory` / `best_win_streak`, are the standard solo stats; global `total_wins` / `total_losses` / `number_of_runs` count every mode except daily and custom runs ([details](raw-full.md#get-apiv1profile)).
 
 `GET /api/v1/compendium` returns the active profile grouped like the in-game Compendium:
 
