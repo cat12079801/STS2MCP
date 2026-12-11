@@ -345,10 +345,10 @@
   "class": "static/derived",
   "note": "次に振る combat_id の番号（AttachCreature）。採番の内部"
  },
- "ConductorsBaton._triggeredThisTurn": {
+ "ConductorsBaton._triggeredCompletions": {
   "class": "public",
-  "note": "このターンに発動したか",
-  "json_key": "triggered_this_turn",
+  "note": "v0.115.0: このターンに払った旋律の完成（MelodyCmd.AllMelodiesCompletion の番号）。AfterCardPlayed が同じ完成で二度発動しないように見る。BeforeSideTurnStart で空にする（旧 _triggeredThisTurn の置き換え）",
+  "json_key": "triggered_completions",
   "effect": "AfterCardPlayed"
  },
  "ConfusedPower._testEnergyCostOverride": {
@@ -528,6 +528,12 @@
   "type_full": "MegaCrit.Sts2.Core.Models.Cards.Discovery",
   "cs_type": "CardModel?",
   "kind": "field"
+ },
+ "DislikeYouPower.Data.commandToModify": {
+  "class": "public",
+  "note": "カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。v0.115.0: BeforeAttack で修正する攻撃を記録し、AfterAttack で使う（AimPower と同じ形）",
+  "json_key": "has_command_to_modify",
+  "effect": "AfterAttack"
  },
  "Dowsing._roomsEntered": {
   "class": "static/derived",
@@ -848,10 +854,10 @@
   "class": "cosmetic",
   "note": "PounceMove・WebMove が丸まりを解くアニメーション・効果音を流すかだけ。丸まりの効果は CurlUpPower（status）"
  },
- "LullabyPower._proccdThisTurn": {
+ "LullabyPower.Data.paidCompletions": {
   "class": "public",
-  "note": "このターンに発動したか",
-  "json_key": "procced_this_turn",
+  "note": "v0.115.0: このターンに払った旋律の完成（MelodyCmd.AllMelodiesCompletion の番号）。AfterCardPlayed が同じ完成で二度発動しないように見る。BeforeSideTurnStart で空にする（旧 _proccdThisTurn の置き換え）",
+  "json_key": "paid_completions",
   "effect": "AfterCardPlayed"
  },
  "MadScience._mockedChaosCard": {
@@ -1568,6 +1574,18 @@
   "json_key": "increased_amount",
   "effect": "Update*"
  },
+ "ShowOffPower.Data.shotCommand": {
+  "class": "public",
+  "note": "カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。v0.115.0: BeforeAttack で shotSource の攻撃を記録し、AfterAttack で使う",
+  "json_key": "has_shot_command",
+  "effect": "AfterAttack"
+ },
+ "ShowOffPower.Data.shotSource": {
+  "class": "public",
+  "note": "カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。v0.115.0: AfterArrowShot で矢を放った札を記録し、BeforeAttack でその札の攻撃を shotCommand に結ぶ",
+  "json_key": "shot_source",
+  "effect": "BeforeAttack・AfterCardPlayed"
+ },
  "ShowOffPower._showOffInstance": {
   "class": "static/derived",
   "note": "元のカード ShowOff への参照（AfterDeath で使う）"
@@ -1932,12 +1950,6 @@
  "Wuppy[relic]._maxHp": {
   "class": "exposed",
   "note": "setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271）"
- },
- "YahPower.Data.triggeredThisTurn": {
-  "class": "public",
-  "note": "このターンに発動したか",
-  "json_key": "triggered_this_turn",
-  "effect": "AfterArrowDislodged"
  },
  "_comment": "state-inventory の手の分類。キーは Class.member（入れ子の Data は Power.Data.field、種別をまたいで同名のクラスは Name[family]）。class は exposed / public / hidden / cosmetic / static/derived / unknown。public には json_key を付ける。written・effect を書けば生成表はそれを使い、無ければ同じファイルの中で検出したメソッド名を出す。tools/state_inventory.py が読み、TSV と docs/state-inventory.md を作る。section（card / relic / power / player / battle）を付けた public の項目は、--write-allowlist で McpMod.StateAllowlist.Generated.cs に載り、state の各行の internal_state に出る。そのとき converter（値の変換）・type_full（ゲームの型の完全名）・cs_type・kind が要り、棚卸しの実行が今の版の宣言と照合する。markdown は NonDefault（既定値以外だけ表示）・Always（常に表示。-1 などの未設定も実値）・Never・DiffersFromAmount。基底クラスのメンバーを MOD が派生の分岐の中だけで読んでいると、棚卸しはその候補を partial にして終了コード 4 で終わる。全派生に出すなら section を付け、ほかの派生が要らないなら class=exposed と partial_reason（その理由）を書く。"
 }

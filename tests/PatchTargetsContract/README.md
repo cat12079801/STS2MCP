@@ -14,8 +14,8 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 
 - すべての群が当たったこと（各 `*Error` が null、`CombatLogStore.InstallErrors` が空）
 - クリスタル球の `CrystalSphereMinigame.CellClicked` と報酬の `NRewardsScreen.AfterOverlayOpened` に観測用 postfix が当たること
-- Harmony の ID ごとの patch の数（combat_log 119、damage_input 3、decision_context 9、choice_source 8）
-- 履歴の行の出どころ: `CombatHistory` の公開の記録メソッド 18 件のそれぞれに combat_log の prefix・postfix が当たり、各メソッドが *Entry をちょうど 1 つ作り、
+- Harmony の ID ごとの patch の数（combat_log 120、damage_input 3、decision_context 9、choice_source 8）
+- 履歴の行の出どころ: `CombatHistory` の公開の記録メソッド 19 件のそれぞれに combat_log の prefix・postfix が当たり、各メソッドが *Entry をちょうど 1 つ作り、
   *Entry の型がすべてどれかで作られること（private の `Add` に頼らない）
 - インライン化の危険: patch したメソッドを、IL で呼出し先へ（patch していないゲームのメソッドを通って 3 段まで）たどり、そのメソッドの置き換えが
   作られた後の段階で patch した呼出し先が無いこと（たどるのは直接の呼出し〔call / callvirt / newobj〕だけで、デリゲートにするだけの参照〔ldftn〕は除く。ゲームは .NET 9.0.7 で、その JIT は例外処理〔try / catch / finally〕のあるメソッドをインライン化しないので、そのメソッドとその先はたどらない。virtual・abstract の呼出し先もたどらない。JIT がそれをインライン化するのは devirtualize できたときか、profile を要る guarded devirtualization のときだけで、Harmony の置き換え〔DynamicMethod〕では後者は起きない）。後から patch した小さなメソッドは、先に作られた置き換えにインライン化されていると patch を通らない

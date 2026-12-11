@@ -2,7 +2,7 @@
 
 > この文書は `tools/state_inventory.py` が生成する。手で書き換えない。分類は `docs/state-inventory-classification.json` に書き、生成し直す。
 
-- ゲームの版: **v0.114.0**（デコンパイル `sts2-ae309f85`）
+- ゲームの版: **v0.115.0**（デコンパイル `sts2-370a9fc5`）
 - 全候補の機械向けの表: [`state-inventory-members.tsv`](state-inventory-members.tsv)
 - イベント本文の `EventModel.Description` はこの表の分類対象外。`event.body` はソロ・マルチとも `EventRoom.LocalMutableEvent.Description` から読む（schema 2.9.1）。[イベントの契約](raw-full.md#event--event--ancient-encounter)
 - 生成: `bin/sts2-python -B tools/state_inventory.py --decompile <dir> --mod . --game-version <版>`
@@ -30,7 +30,7 @@
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | monster | 26 | 0 | 0 | 2 | 38 | 21 | 0 | 0 | 0 | 87 |
 | relic | 97 | 0 | 3 | 0 | 29 | 15 | 0 | 0 | 0 | 144 |
-| power | 57 | 0 | 24 | 0 | 9 | 5 | 0 | 0 | 0 | 95 |
+| power | 57 | 0 | 26 | 0 | 9 | 5 | 0 | 0 | 0 | 97 |
 | card | 47 | 0 | 8 | 0 | 7 | 15 | 0 | 0 | 0 | 77 |
 | potion | 1 | 0 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 7 |
 | enchantment | 5 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 10 |
@@ -38,7 +38,7 @@
 | orb | 1 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
 | entity | 98 | 0 | 0 | 13 | 12 | 48 | 0 | 0 | 0 | 171 |
-| **計** | 334 | 0 | 37 | 15 | 97 | 120 | 0 | 0 | 0 | 603 |
+| **計** | 334 | 0 | 39 | 15 | 97 | 120 | 0 | 0 | 0 | 605 |
 
 ### アイアンクラッドの範囲だけ（他キャラ・廃止・モックを除く）
 
@@ -86,7 +86,7 @@
 
 （なし）
 
-## public — 範囲外（他キャラ・廃止）（37 件）
+## public — 範囲外（他キャラ・廃止）（39 件）
 
 | クラス.メンバー | 型 | kind | 範囲 | 書き込み | 効果（読む側） | 提案キー | 備考 |
 |---|---|---|---|---|---|---|---|
@@ -103,12 +103,13 @@
 | `AfterimagePower.Data.amountsForPlayedCards` | Dictionary<CardModel, int> | data_field | other-character | AfterCardPlayed, BeforeCardPlayed | AfterCardPlayed | `amounts_for_played_cards` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeCardPlayed でプレイ中のカードと量を記録し、AfterCardPlayed で使う（Calamity・Strangle と同じ形で、そちらは出ている） |
 | `AimPower.Data.amountWhenAttackStarted` | int | data_field | other-character | BeforeAttack | AfterAttack | `amount_when_started` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。攻撃の開始時の量（Vigor と同じ形）。AimPower を付けるのは ShowOff（他キャラのカード）と PrecisionPotion（どのポーションのプールにも無い）。範囲は other-character に上書きする。 |
 | `AimPower.Data.commandToModify` | AttackCommand? | data_field | other-character | BeforeAttack | ModifyDamageAdditive・AfterAttack | `has_command_to_modify` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeAttack で修正する攻撃を記録する（Vigor・Gigantification と同じ形で、そちらは出ている）。AimPower を付けるのは ShowOff（他キャラのカード）と PrecisionPotion（どのポーションのプールにも無い）。範囲は other-character に上書きする。 |
+| `DislikeYouPower.Data.commandToModify` | AttackCommand? | data_field | other-character | BeforeAttack | AfterAttack | `has_command_to_modify` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。v0.115.0: BeforeAttack で修正する攻撃を記録し、AfterAttack で使う（AimPower と同じ形） |
 | `EncorePower.Data.cardsBeingPlayed` | List<CardModel> | data_field | other-character | AfterCardPlayed, BeforeCardPlayed | ShouldPlay | `cards_being_played` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。 |
 | `EncorePower.Data.numberOfCardsPlayedSinceApplied` | int | data_field | other-character | AfterCardPlayed | PlaysRemaining・ShouldPlay | `cards_played_since_applied` | 付いてからプレイしたカードの数。PlaysRemaining・ShouldPlay が読む |
 | `FeralPower.Data.zeroCostAttacksPlayed` | int | data_field | other-character | SetZeroCostAttacksPlayed | ModifyCardPlayResultLocation | `zero_cost_attacks_played` | 0 コストのアタックをプレイした回数（表示の DisplayAmount にも使う） |
 | `GravityPower.Data.amountsForPlayedCards` | Dictionary<CardModel, int> | data_field | unreferenced | AfterCardPlayed, BeforeCardPlayed | AfterCardPlayed | `amounts_for_played_cards` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeCardPlayed でプレイ中のカードと量を記録し、AfterCardPlayed で使う（Calamity・Strangle と同じ形で、そちらは出ている） |
 | `ImitationLearningPower._playerTarget` | Player? | field | other-character | PlayerTarget | BeforeCardPlayed | `player_target_id` | 対象のプレイヤー（マルチプレイ） |
-| `LullabyPower._proccdThisTurn` | bool | field | other-character | AfterApplied, AfterCardPlayed, BeforeSideTurnStart | AfterCardPlayed | `procced_this_turn` | このターンに発動したか |
+| `LullabyPower.Data.paidCompletions` | HashSet<int> | data_field | other-character | AfterApplied, AfterCardPlayed, BeforeSideTurnStart | AfterCardPlayed | `paid_completions` | v0.115.0: このターンに払った旋律の完成（MelodyCmd.AllMelodiesCompletion の番号）。AfterCardPlayed が同じ完成で二度発動しないように見る。BeforeSideTurnStart で空にする（旧 _proccdThisTurn の置き換え） |
 | `MonologuePower.Data.amountsForPlayedCards` | Dictionary<CardModel, int> | data_field | other-character | AfterCardPlayed, BeforeCardPlayed | AfterCardPlayed | `amounts_for_played_cards` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeCardPlayed でプレイ中のカードと量を記録し、AfterCardPlayed で使う（Calamity・Strangle と同じ形で、そちらは出ている） |
 | `NightmarePower.Data.selectedCard` | CardModel? | data_field | other-character | SetSelectedCard | BeforeHandDraw | `selected_card_uid` | 選んだカード（SetSelectedCard）。BeforeHandDraw で複製する。選んだのは人間 |
 | `OblivionPower.Data.amountsForPlayedCards` | Dictionary<CardModel, int> | data_field | other-character | AfterCardPlayed, BeforeCardPlayed | AfterCardPlayed | `amounts_for_played_cards` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeCardPlayed でプレイ中のカードと量を記録し、AfterCardPlayed で使う（Calamity・Strangle と同じ形で、そちらは出ている） |
@@ -117,14 +118,15 @@
 | `PaleBlueDotPower.Data.alreadyActivatedThisTurn` | bool | data_field | other-character | AfterCardPlayed, AfterSideTurnEnd | AfterCardPlayed | `already_activated_this_turn` | このターンに発動したか |
 | `QuietusPower.Data.commandToModify` | AttackCommand? | data_field | other-character | BeforeAttack | ModifyDamageMultiplicative・AfterAttack | `has_command_to_modify` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeAttack で修正する攻撃を記録する（Vigor・Gigantification と同じ形で、そちらは出ている） |
 | `SerpentFormPower.Data.amountsForPlayedCards` | Dictionary<CardModel, int> | data_field | other-character | AfterCardPlayed, BeforeCardPlayed | AfterCardPlayed | `amounts_for_played_cards` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeCardPlayed でプレイ中のカードと量を記録し、AfterCardPlayed で使う（Calamity・Strangle と同じ形で、そちらは出ている） |
+| `ShowOffPower.Data.shotCommand` | AttackCommand? | data_field | other-character | AfterDeath, BeforeAttack | AfterAttack | `has_shot_command` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。v0.115.0: BeforeAttack で shotSource の攻撃を記録し、AfterAttack で使う |
+| `ShowOffPower.Data.shotSource` | CardModel? | data_field | other-character | AfterArrowShot, AfterDeath | BeforeAttack・AfterCardPlayed | `shot_source` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。v0.115.0: AfterArrowShot で矢を放った札を記録し、BeforeAttack でその札の攻撃を shotCommand に結ぶ |
 | `StormPower.Data.amountsForPlayedCards` | Dictionary<CardModel, int> | data_field | other-character | AfterCardPlayed, BeforeCardPlayed | AfterCardPlayed | `amounts_for_played_cards` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeCardPlayed でプレイ中のカードと量を記録し、AfterCardPlayed で使う（Calamity・Strangle と同じ形で、そちらは出ている） |
 | `StretchPower.Data.amountWhenCardStarted` | int | data_field | other-character | BeforeCardPlayed | AfterCardPlayed | `amount_when_card_started` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。 |
 | `StretchPower.Data.cardPlay` | CardPlay? | data_field | other-character | AfterCardPlayed, BeforeCardPlayed | ModifyBlockAdditive・AfterCardPlayed | `card_play_in_progress` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。 |
 | `StretchPower.Data.gaveBonusBlock` | bool | data_field | other-character | AfterCardPlayed, ModifyBlockAdditive | AfterCardPlayed | `gave_bonus_block` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。 |
 | `SubroutinePower.Data.amountsForPlayedCards` | Dictionary<CardModel, int> | data_field | other-character | AfterCardPlayed, BeforeCardPlayed | AfterCardPlayed | `amounts_for_played_cards` | カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeCardPlayed でプレイ中のカードと量を記録し、AfterCardPlayed で使う（Calamity・Strangle と同じ形で、そちらは出ている） |
 | `VoidFormPower.Data.cardsPlayedThisTurn` | int | data_field | other-character | AfterCardPlayed, BeforeSideTurnStart, HideTemporaryZeroCostVisual | AfterCardPlayed・ShouldSkip | `cards_played_this_turn` | このターンにプレイしたカードの数 |
-| `YahPower.Data.triggeredThisTurn` | bool | data_field | other-character | AfterArrowDislodged, BeforeSideTurnStart | AfterArrowDislodged | `triggered_this_turn` | このターンに発動したか |
-| `ConductorsBaton._triggeredThisTurn` | bool | field | other-character | AfterCardPlayed, BeforeSideTurnStart | AfterCardPlayed | `triggered_this_turn` | このターンに発動したか |
+| `ConductorsBaton._triggeredCompletions` | HashSet<int> | field | other-character | AfterCardPlayed, BeforeSideTurnStart, DeepCloneFields | AfterCardPlayed | `triggered_completions` | v0.115.0: このターンに払った旋律の完成（MelodyCmd.AllMelodiesCompletion の番号）。AfterCardPlayed が同じ完成で二度発動しないように見る。BeforeSideTurnStart で空にする（旧 _triggeredThisTurn の置き換え） |
 | `GalacticDust._starsSpent` | int | field · saved | other-character | AfterStarsSpent | AfterStarsSpent | `stars_spent` | 使った星の累計（DisplayAmount にも使う。星はリージェント専用） |
 | `Metronome._orbsChanneled` | int | field | other-character | AfterCombatEnd, AfterOrbChanneled, AfterRoomEntered | AfterOrbChanneled | `orbs_channeled` | チャネルしたオーブの数（ディフェクト専用） |
 
@@ -316,7 +318,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CombatState.CurrentSide` | entity | McpMod.CombatLog.cs:99, McpMod.Helpers.cs:46, McpMod.MultiplayerState.cs:292 … | mod-scan |
 | `CombatState.Dominion` | entity | 適用中の支配。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。 | manual |
 | `CombatState.Modifiers` | entity | 適用中の修飾子。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。 | manual |
-| `CombatState.RoundNumber` | entity | McpMod.CombatLog.cs:98, McpMod.EntropicBrew.cs:123, McpMod.MultiplayerActions.cs:126 … | mod-scan |
+| `CombatState.RoundNumber` | entity | McpMod.CombatLog.cs:98, McpMod.EntropicBrew.cs:125, McpMod.MultiplayerActions.cs:126 … | mod-scan |
 | `CombatState.RunModels` | entity | McpMod.StateAllowlist.Generated.cs:133 | allowlist |
 | `CombatState._allies` | entity | McpMod.StateAllowlist.Generated.cs:40 | allowlist |
 | `CombatState._encounter` | entity | McpMod.EnemyMoveContext.cs:59 | mod-scan |
@@ -334,7 +336,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereCell.X` | entity | McpMod.CrystalSphere.cs:120, McpMod.CrystalSphere.cs:132, McpMod.CrystalSphere.cs:181 … | manual |
 | `CrystalSphereCell.Y` | entity | McpMod.CrystalSphere.cs:120, McpMod.CrystalSphere.cs:132, McpMod.CrystalSphere.cs:181 … | manual |
 | `CrystalSphereCell._isHidden` | entity | McpMod.CrystalSphere.cs:119, McpMod.CrystalSphere.cs:201, McpMod.CrystalSphere.cs:209 … | manual |
-| `CrystalSphereItem.Position` | entity | McpMod.AutoPlayReservation.cs:248, McpMod.CombatHistory.cs:243, McpMod.CombatHistory.cs:251 … | manual |
+| `CrystalSphereItem.Position` | entity | McpMod.AutoPlayReservation.cs:248, McpMod.CombatHistory.cs:244, McpMod.CombatHistory.cs:252 … | manual |
 | `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:171 | manual |
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:169 | manual |
 | `EventOption.IsLocked` | entity | McpMod.Actions.cs:2515, McpMod.Actions.cs:592, McpMod.EventDeckTargets.cs:37 … | manual |
@@ -367,9 +369,9 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Player.Character` | entity | McpMod.Actions.cs:2511, McpMod.Actions.cs:2512, McpMod.Actions.cs:2513 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
 | `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:104, McpMod.CardSelection.cs:151 … | mod-scan |
-| `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:345, McpMod.Wiki.cs:74 | mod-scan |
-| `Player.DiscoveredPotions` | entity | McpMod.Compendium.cs:87, McpMod.Profile.cs:347 | mod-scan |
-| `Player.DiscoveredRelics` | entity | McpMod.Compendium.cs:86, McpMod.Profile.cs:346, McpMod.Wiki.cs:78 | mod-scan |
+| `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:83, McpMod.Profile.cs:329, McpMod.Wiki.cs:74 | mod-scan |
+| `Player.DiscoveredPotions` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:331 | mod-scan |
+| `Player.DiscoveredRelics` | entity | McpMod.Compendium.cs:84, McpMod.Profile.cs:330, McpMod.Wiki.cs:78 | mod-scan |
 | `Player.MaxEnergy` | entity | McpMod.StateBuilder.cs:1175 | mod-scan |
 | `Player.NetId` | entity | McpMod.CardIdentity.cs:110, McpMod.ChoiceAwaitChain.cs:235, McpMod.ChoiceAwaitChain.cs:252 … | mod-scan |
 | `Player.UnlockState` | entity | McpMod.EventCardRewards.cs:169, McpMod.EventRandomInputs.cs:91, McpMod.GenerationPool.cs:41 … | mod-scan |
@@ -385,7 +387,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `PlayerCombatState.Hand` | entity | McpMod.Actions.cs:197, McpMod.Actions.cs:269, McpMod.CardStarXValue.cs:22 … | mod-scan |
 | `PlayerCombatState.OrbQueue` | entity | McpMod.StateBuilder.cs:1726 | mod-scan |
 | `PlayerCombatState.PlayPile` | entity | McpMod.StateBuilder.cs:1710, McpMod.StateBuilder.cs:1716 | mod-scan |
-| `PlayerCombatState.TurnNumber` | entity | McpMod.Actions.cs:279, McpMod.CombatHistory.cs:36, McpMod.EntropicBrew.cs:124 … | mod-scan |
+| `PlayerCombatState.TurnNumber` | entity | McpMod.Actions.cs:279, McpMod.CombatHistory.cs:36, McpMod.EntropicBrew.cs:126 … | mod-scan |
 | `PlayerCombatState._arrows` | entity | McpMod.StateAllowlist.Generated.cs:159 | allowlist |
 | `PlayerCombatState._energy` | entity | McpMod.CardStarXValue.cs:46, McpMod.CombatLogPatches.cs:306, McpMod.CombatLogPatches.cs:905 … | mod-scan |
 | `PlayerCombatState._pets` | entity | McpMod.StateAllowlist.Generated.cs:161 | allowlist |
