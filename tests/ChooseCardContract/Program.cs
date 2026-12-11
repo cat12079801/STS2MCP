@@ -287,7 +287,7 @@ namespace STS2_MCP
                 && actions.Contains("return ExecuteGuardedChooseAction(overlay, expectedSelectionId);"),
                 "選択 ID がある操作を共通の照合処理に渡す");
             Check(File.ReadAllText(Path.Combine(sources, "McpMod.cs")).Contains("public const int StateSchemaVersion = 12;"), "現行の schema は 12（sts2#1020）");
-            Check(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(sources, "McpMod.cs")), @"public const string StateSchema = ""2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 2 (the exact version is checked in V0113CompatContract)");
+            Check(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(sources, "McpMod.cs")), @"public const string StateSchema = ""3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 3 (the exact version is checked in V0113CompatContract)");
             CheckGuardedChooseActions();
             Console.WriteLine($"ChooseCardContract: {Checks} checks passed");
         }

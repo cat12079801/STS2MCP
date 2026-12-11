@@ -865,7 +865,7 @@ namespace STS2_MCP
             Check(previewSource.Contains("clone.UpgradeInternal(silent: true);") && previewSource.Contains("clone.FinalizeUpgradeInternal();"), "the clone gets the two calls CardCmd.Upgrade makes");
             string mod = Source("McpMod.cs");
             Check(mod.Contains("public const int StateSchemaVersion = 12;"), "combat upgrade_preview changed meaning at schema 5; current schema is 12 (sts2#1020)");
-            Check(System.Text.RegularExpressions.Regex.IsMatch(mod, @"public const string StateSchema = ""2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 2 (the exact version is checked in V0113CompatContract)");
+            Check(System.Text.RegularExpressions.Regex.IsMatch(mod, @"public const string StateSchema = ""3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 3 (the exact version is checked in V0113CompatContract)");
             Check(mod.Contains("BuildStateMeasured(BuildGameState, perf)") && mod.Contains("BuildStateMeasured(BuildMultiplayerGameState, perf)"), "?perf=1 on both state endpoints");
             foreach (var (file, playerName) in new[] { ("McpMod.StateBuilder.cs", "_player"), ("McpMod.MultiplayerState.cs", "localPlayer") })
                 Check(Source(file).Contains($"BuildPlayerState({playerName}, screen,\n                result.GetValueOrDefault(\"hand_select\")"),

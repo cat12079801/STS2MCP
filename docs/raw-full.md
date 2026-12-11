@@ -169,9 +169,9 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "state_type": "...",      // Screen identifier (see sections below)
   "mod_version": "0.4.0",   // Mod version
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
-  "game_version": "v0.114.0", // release_info.json version; null if unavailable
-  "game_commit": "a7b9a9c0",  // release_info.json commit; null if unavailable
-  "schema": "2.25.0",      // Contract version (semver) — see below
+  "game_version": "v0.115.0", // release_info.json version; null if unavailable
+  "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
+  "schema": "3.0.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"2.25.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.0.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 2.25.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.0.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -321,6 +321,12 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **2.23.0** — 単人の地図に[ポーション報酬の投影条件](#ポーション報酬の投影条件schema-2230)と数値表示の一括置換操作 `set_map_potion_labels`（2.25.0 で撤去）を加える（`cat12079801/sts2#1837`）。
 - **2.24.0** — エンシェントを除く全通常イベントの照合できた行に[選択肢キー `text_key` と、全行に致死の印 `will_kill_player`](#通常イベントの選択肢キーと致死の印schema-2240)を加える。滑りやすい橋の乗り越える行の[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)に、失う札のデッキ位置を加える（`cat12079801/sts2#1879`）。
 - **2.25.0** — 地図のペンと消しゴムでポーション報酬の数字を書く [`draw_map_potion_note`](#draw_map_potion_note)・消す [`erase_map_potion_note`](#erase_map_potion_note) を加え、MOD 独自の表示を出す `set_map_potion_labels` を撤去する（固定のエラーを返す）。state の項目は変えない（`cat12079801/sts2#1876`）。操作の撤去なので上の規則では MAJOR に当たるが、state を読む engine の契約に関わらない MOD 独自の表示の操作の撤去として、人間の承認のうえで MINOR とする例外（2026-12-09 に人間が承認）。
+- **3.0.0** — ゲーム v0.115.0 に合わせる。既存の項目が消える・意味が変わるので MAJOR。
+  [旋律](#多段攻撃用の戦闘履歴schema-1150)の `played_wah_this_turn` / `played_cho_this_turn` / `played_ki_this_turn` を消し、
+  `has_wah_melody` / `has_cho_melody` / `has_ki_melody`（`MelodyCmd.HasWahMelody` / `HasChoMelody` / `HasKiMelody`）に置き換える。
+  [プロファイルと図鑑の統計](#get-apiv1profile)のキャラクター別の勝敗・最速・連勝と全体の `fastest_victory` / `best_win_streak` は、
+  標準ソロの統計（`CharacterStats.StandardStats`）を読む。キャラクター別に `highest_ascension_won` を足す。
+  対象別のダメージプレビューはゲームのカードの試算と同じ `DamagePreviewTiming.Immediate` を渡す（値は v0.114.0 と同じ）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -1376,7 +1382,7 @@ Markdown は手動プレイの bool・正の件数・非空の uid 配列・取�
 | `stars_gained_this_turn` | int | `Radiate.CanonicalVars` と同じく、当手番・`Actor == owner.Creature` の `StarsModifiedEntry` の正の `Amount` の和。`PlayerCombatState.Stars` は実際の増減差を記録する |
 | `ethereal_plays_finished_this_combat` | int | `PullFromBelow.CanonicalVars` と同じく、当戦闘・`CardPlay.Player == owner` の完了のうち、`CardPlayFinishedEntry` が完了時に保存した `WasEthereal` が真の件数。同じ uid で完了を繰り返せばその都度数える |
 | `osty_attacks_this_turn` | int | `Rattle.CanonicalVars` と同じく、当手番で `Actor == owner.Osty` の `CreatureAttackedEntry` の件数。`AttackCommand.Execute` の攻撃履歴を数える。現参照が死亡個体ならその履歴を数え、不在なら 0。生死は `player.pets` を併読する |
-| `played_wah_this_turn` / `played_cho_this_turn` / `played_ki_this_turn` | bool（各項目） | `MelodyCmd.PlayedWahThisTurn` / `PlayedChoThisTurn` / `PlayedKiThisTurn` の戻り値。`MelodyCmd.PlayedThisTurn` が当手番に所有者が開始した札（`CardPlaysStarted`）のタグを調べる（v0.114.0、`sts2-ae309f85`）。複合タグはそれぞれ真、同じタグは繰り返しても真のまま |
+| `has_wah_melody` / `has_cho_melody` / `has_ki_melody` | bool（各項目） | `MelodyCmd.HasWahMelody` / `HasChoMelody` / `HasKiMelody` の戻り値。`MelodyCmd.HasMelody` が当手番に所有者が開始した札（`CardPlaysStarted`）のうち、最後の `MelodiesLostEntry`（`MelodyCmd.LoseAll` が記録）より後のもののタグを調べる（v0.115.0、`sts2-370a9fc5`）。複合タグはそれぞれ真、同じタグは繰り返しても真のまま |
 
 正常な空の集計は `0`・`false`・`{}`。未完了の 0 支払いは `{"<uid>": 0}`。
 最新の開始が完了済みなら古い未完了には遡らない。正常に取得した表に uid が無ければその札の減算量は 0。
@@ -3235,7 +3241,7 @@ left to reattach to, the fight is over rather than about to restart.
 | `is_attacking` | bool。`Creature.IsAttacking` の現在値。`AttackCommand.Execute` が攻撃中に true にし、finally で直前の値に戻す |
 | `is_performing_move` | bool。`Creature.Monster` を持つ個体の `MonsterModel.IsPerformingMove` の現在値。`MonsterModel.PerformMove` が行動中に true にする。Monster が無い個体では省略 |
 
-出典は v0.114.0（`sts2-ae309f85`）の上記メンバーと `CombatState.AttachCreature` の個体 ID 割当、
+出典は v0.114.0（`sts2-ae309f85`）と v0.115.0（`sts2-370a9fc5`）の上記メンバーと `CombatState.AttachCreature` の個体 ID 割当、
 `CreatureCmd.KillWithoutCheckingWinCondition` の死亡時の保留判定。活動値は棚卸しの許可リストに登録した getter の実値で、
 攻撃・行動・乱数を実行せずに読む。
 
@@ -5385,6 +5391,11 @@ Profile endpoints are independent of the singleplayer and multiplayer run endpoi
 
 Returns the active profile's persistent progress summary, including character stats, card stats, encounter stats, discovered content, achievements, epochs, and global totals.
 
+Run statistics follow the game's per-mode split (v0.115.0, `CharacterStats.GetStatsForMode`; the game counts wins and losses per mode in `ProgressSaveManager.UpdateWithRunData`):
+
+- `characters[]` (and `character_stats.characters[]` in the compendium): `total_wins`, `total_losses`, `fastest_win_time`, `best_win_streak` and `current_win_streak` are the standard solo stats (`CharacterStats.StandardStats`). Daily, custom and multiplayer runs are not in them. A profile saved before v0.115.0 carries its earlier all-mode values in the standard stats (`ProgressSaveV26ToV27`). `highest_ascension_won` is `CharacterStats.HighestAscensionWon`. `max_ascension` and `preferred_ascension` are unchanged.
+- Global `total_wins`, `total_losses` and `number_of_runs` count every mode (`ProgressState.GetTotalNumberOfWins` / `GetTotalNumberOfLosses` / `GetTotalNumberOfRuns`). Global `fastest_victory` is the smallest standard `FastestWinTime` across characters (`999999999` when none) and `best_win_streak` is the largest standard `BestWinStreak`, as the game's general stats screen (`NGeneralStatsGrid`) shows them.
+
 ### `GET /api/v1/compendium`
 
 Returns the active profile's progress grouped by the in-game Compendium cards:
@@ -5394,7 +5405,7 @@ Returns the active profile's progress grouped by the in-game Compendium cards:
 - `relic_collection`: discovered relic IDs. The profile save exposes discovery, but not a typed per-relic description or obtained-count catalog.
 - `potion_lab`: discovered potion IDs. The profile save exposes discovery, but not a typed per-potion rules text or lab metadata catalog.
 - `bestiary`: profile encounter/enemy fight stats. The in-game Bestiary card is currently marked future/locked, so this section is stats-only and does not expose a full enemy metadata catalog.
-- `character_stats`: per-character and global profile totals.
+- `character_stats`: per-character and global profile totals (the run statistics follow the per-mode split described under `GET /api/v1/profile`).
 - `run_history`: summaries of the active profile's saved `saves/history/*.run` files. If more than 20 files exist, the response includes the 20 most recent entries and the local `history_path`.
 
 The response is built from `SaveManager.Progress`, the active profile's `progress.save` path, and local run-history files under the same active Steam account. It does not scan every Steam account under the save root. Run-history parsing is bounded to the 20 most recent `.run` files in the response so profile pages with many saved runs do not return unbounded payloads.

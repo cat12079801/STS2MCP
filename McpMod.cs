@@ -130,7 +130,14 @@ public static partial class McpMod
     /// with the game's map pen and eraser; set_map_potion_labels and its MOD-drawn labels are removed (sts2#1876).
     /// MINOR: no state field changes; the removed action only drew the MOD's own labels. Removing an action is MAJOR
     /// by the rule, so this MINOR is an exception approved by the human (2026-12-09).
-    public const string StateSchema = "2.25.0";
+    /// 3.0.0: game v0.115.0. MAJOR because existing fields disappear or change meaning:
+    /// player.combat_history.played_{wah,cho,ki}_this_turn are replaced by has_{wah,cho,ki}_melody
+    /// (MelodyCmd.HasWah/Cho/KiMelody: this turn's plays after the latest MelodiesLostEntry); profile and compendium
+    /// per-character total_wins / total_losses / fastest_win_time / best_win_streak / current_win_streak and the
+    /// global fastest_victory / best_win_streak read the standard solo stats (CharacterStats.StandardStats) instead
+    /// of the all-mode counters the game no longer keeps. Added: per-character highest_ascension_won.
+    /// Damage previews pass DamagePreviewTiming.Immediate as the game's own card preview does.
+    public const string StateSchema = "3.0.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

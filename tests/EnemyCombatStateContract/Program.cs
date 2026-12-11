@@ -173,7 +173,7 @@ public static partial class McpMod
         Check(Source("McpMod.Formatting.cs").Contains("FormatEnemyMoveContext(battle)") && Source("McpMod.Formatting.cs").Contains("FormatEnemySlotName(enemy)"),
             "Markdown への配線");
         Check(Source("McpMod.cs").Contains("public const int StateSchemaVersion = 12;"), "現行の schema は 12（sts2#1020）");
-        Check(System.Text.RegularExpressions.Regex.IsMatch(Source("McpMod.cs"), @"public const string StateSchema = ""2\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 2 (the exact version is checked in V0113CompatContract)");
+        Check(System.Text.RegularExpressions.Regex.IsMatch(Source("McpMod.cs"), @"public const string StateSchema = ""3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 3 (the exact version is checked in V0113CompatContract)");
         Console.WriteLine($"敵の戦闘内部状態の契約試験: {Checks} 件成功");
     }
 
