@@ -62,18 +62,16 @@ public static partial class McpMod
             ["times_lost"] = kv.Value.TimesLost
         }).ToList();
 
-        var characterStats = progress.CharacterStats.Select(kv => new Dictionary<string, object?>
+        var characterStats = progress.CharacterStats.Select(kv => BuildCharacterStatsRow(kv.Key, kv.Value)).ToList();
+        var globalStats = new Dictionary<string, object?>
         {
-            ["id"] = kv.Key.Entry,
-            ["max_ascension"] = kv.Value.MaxAscension,
-            ["preferred_ascension"] = kv.Value.PreferredAscension,
-            ["total_wins"] = kv.Value.TotalWins,
-            ["total_losses"] = kv.Value.TotalLosses,
-            ["fastest_win_time"] = kv.Value.FastestWinTime,
-            ["best_win_streak"] = kv.Value.BestWinStreak,
-            ["current_win_streak"] = kv.Value.CurrentWinStreak,
-            ["playtime"] = kv.Value.Playtime
-        }).ToList();
+            ["total_playtime"] = progress.TotalPlaytime,
+            ["total_unlocks"] = progress.TotalUnlocks,
+            ["current_score"] = progress.CurrentScore,
+            ["floors_climbed"] = progress.FloorsClimbed,
+            ["architect_damage"] = progress.ArchitectDamage
+        };
+        AddGlobalRunStats(globalStats, progress);
 
         return new CompendiumSnapshot
         {
@@ -90,19 +88,7 @@ public static partial class McpMod
             EncounterStats = BuildEncounterStats(progress),
             EnemyStats = BuildEnemyStats(progress),
             RunHistoryProgressMembers = BuildRunHistoryProgressMembers(progress),
-            GlobalStats = new Dictionary<string, object?>
-            {
-                ["total_playtime"] = progress.TotalPlaytime,
-                ["total_unlocks"] = progress.TotalUnlocks,
-                ["current_score"] = progress.CurrentScore,
-                ["floors_climbed"] = progress.FloorsClimbed,
-                ["architect_damage"] = progress.ArchitectDamage,
-                ["total_wins"] = progress.Wins,
-                ["total_losses"] = progress.Losses,
-                ["fastest_victory"] = progress.FastestVictory,
-                ["best_win_streak"] = progress.BestWinStreak,
-                ["number_of_runs"] = progress.NumberOfRuns
-            }
+            GlobalStats = globalStats
         };
     }
 

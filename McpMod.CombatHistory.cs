@@ -155,9 +155,10 @@ public static partial class McpMod
             return osty == null ? 0 : CombatManager.Instance.History.Entries.OfType<CreatureAttackedEntry>()
                 .Count(e => e.Actor == osty && e.HappenedThisTurn(combat));
         });
-        ReadMelody("played_wah_this_turn", MelodyCmd.PlayedWahThisTurn);
-        ReadMelody("played_cho_this_turn", MelodyCmd.PlayedChoThisTurn);
-        ReadMelody("played_ki_this_turn", MelodyCmd.PlayedKiThisTurn);
+        // v0.115.0: melodies are held between MelodyCmd.LoseAll resets (MelodiesLostEntry), not "played this turn".
+        ReadMelody("has_wah_melody", MelodyCmd.HasWahMelody);
+        ReadMelody("has_cho_melody", MelodyCmd.HasChoMelody);
+        ReadMelody("has_ki_melody", MelodyCmd.HasKiMelody);
         Read("block_gains_this_turn", () => CardBlockGains(CurrentCombat()).Count());
         // UnmovablePower.ModifyBlockMultiplicative with cardPlay=null (next play).
         Read("card_plays_with_block_gains_this_turn",

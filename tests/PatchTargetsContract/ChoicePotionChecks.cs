@@ -43,7 +43,7 @@ static class ChoicePotionChecks
         var slots = Rows(trinketsOnly["slots"]);
         check(trinketsOnly["known"] is true && Equals(trinketsOnly["owner_player_id"], "17")
             && Equals(trinketsOnly["version"], 1)
-            && Equals(trinketsOnly["game_assembly_sha256"], "ae309f852fb69204a59c04b7b5af63acc839829c65c1349777621ce616e65310")
+            && Equals(trinketsOnly["game_assembly_sha256"], "370a9fc5e3067839d4007b17d976cdb27a4f6ae9f9aa6714471c1ca5db77f76d")
             && slots.Select(row => (int)row["slot"]!).SequenceEqual(new[] { 0, 2 })
             && slots.All(row => Equals(row["potion_id"], "ATTACK_POTION") && row["pick_known"] is true && row["skip_known"] is true),
             "same-ID choices are separate, retain physical slot numbers and identify their owner");

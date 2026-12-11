@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Text.Json;
 using Godot;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.ProfileScreen;
 using MegaCrit.Sts2.Core.Runs;
@@ -232,24 +233,7 @@ public static partial class McpMod
 
         var result = new Dictionary<string, object?>();
 
-        var characters = new List<Dictionary<string, object?>>();
-        foreach (var kv in progress.CharacterStats)
-        {
-            var stats = kv.Value;
-            characters.Add(new Dictionary<string, object?>
-            {
-                ["id"] = kv.Key.Entry,
-                ["max_ascension"] = stats.MaxAscension,
-                ["preferred_ascension"] = stats.PreferredAscension,
-                ["total_wins"] = stats.TotalWins,
-                ["total_losses"] = stats.TotalLosses,
-                ["fastest_win_time"] = stats.FastestWinTime,
-                ["best_win_streak"] = stats.BestWinStreak,
-                ["current_win_streak"] = stats.CurrentWinStreak,
-                ["playtime"] = stats.Playtime
-            });
-        }
-        result["characters"] = characters;
+        result["characters"] = progress.CharacterStats.Select(kv => BuildCharacterStatsRow(kv.Key, kv.Value)).ToList();
 
         var cards = new List<Dictionary<string, object?>>();
         foreach (var kv in progress.CardStats)
@@ -371,12 +355,45 @@ public static partial class McpMod
         result["current_score"] = progress.CurrentScore;
         result["floors_climbed"] = progress.FloorsClimbed;
         result["architect_damage"] = progress.ArchitectDamage;
-        result["total_wins"] = progress.Wins;
-        result["total_losses"] = progress.Losses;
-        result["fastest_victory"] = progress.FastestVictory;
-        result["best_win_streak"] = progress.BestWinStreak;
-        result["number_of_runs"] = progress.NumberOfRuns;
+        AddGlobalRunStats(result, progress);
 
         return result;
+    }
+
+    // v0.115.0 splits CharacterStats into per-mode CharacterModeStats (StandardStats, BlitzStats, DreadStats and their
+    // Multiplayer twins; CharacterStats.GetStatsForMode). ProgressSaveManager.UpdateWithRunData counts a run in the
+    // stats of its own mode only, and ProgressSaveV26ToV27 moved the old all-mode values into standard_stats.
+    // A character row reports the standard singleplayer stats, as NCharacterStats shows them.
+    internal static Dictionary<string, object?> BuildCharacterStatsRow(ModelId id, CharacterStats stats)
+    {
+        var standard = stats.StandardStats;
+        return new Dictionary<string, object?>
+        {
+            ["id"] = id.Entry,
+            ["max_ascension"] = stats.MaxAscension,
+            ["highest_ascension_won"] = stats.HighestAscensionWon,
+            ["preferred_ascension"] = stats.PreferredAscension,
+            ["total_wins"] = standard.TotalWins,
+            ["total_losses"] = standard.TotalLosses,
+            ["fastest_win_time"] = standard.FastestWinTime,
+            ["best_win_streak"] = standard.BestWinStreak,
+            ["current_win_streak"] = standard.CurrentWinStreak,
+            ["playtime"] = stats.Playtime
+        };
+    }
+
+    // The profile totals follow the game's own definitions: ProgressState.GetTotalNumberOfWins / Losses / Runs sum every
+    // mode (as the v0.114.0 Wins / Losses / NumberOfRuns did), while the fastest victory and best streak read the standard
+    // singleplayer stats, as NGeneralStatsGrid does. The empty-profile values are those of the v0.114.0 getters.
+    internal static void AddGlobalRunStats(Dictionary<string, object?> target, ProgressState progress)
+    {
+        var standard = progress.CharacterStats.Values.Select(c => c.StandardStats).ToList();
+        target["total_wins"] = progress.GetTotalNumberOfWins();
+        target["total_losses"] = progress.GetTotalNumberOfLosses();
+        target["fastest_victory"] = standard.Count == 0
+            ? 999999999L
+            : standard.Min(s => s.FastestWinTime != -1 ? s.FastestWinTime : 999999999L);
+        target["best_win_streak"] = standard.Count == 0 ? 0L : standard.Max(s => s.BestWinStreak);
+        target["number_of_runs"] = progress.GetTotalNumberOfRuns();
     }
 }

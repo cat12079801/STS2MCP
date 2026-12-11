@@ -524,7 +524,7 @@ POST の `wait: true` は、`is_resolving` が false で、戦闘なら `battle.
   "multiplayer_constraint": "SingleplayerOnly",
   "known": true,
   "cards": [ { "id": "UPPERCUT", "type": "Attack" } ], // 例示。実際には全候補
-  "game_assembly_sha256": "ae309f852fb69204a59c04b7b5af63acc839829c65c1349777621ce616e65310",
+  "game_assembly_sha256": "370a9fc5e3067839d4007b17d976cdb27a4f6ae9f9aa6714471c1ca5db77f76d",
   "filter_version": 2,
   "filter_source": "CardPoolModel.GetUnlockedCards(Player.UnlockState,IRunState.CardMultiplayerConstraint);CardFactory.FilterForRun;CardFactory.FilterForCombat;OrobicAcid.OnUse:Attack,Skill,Power"
 }

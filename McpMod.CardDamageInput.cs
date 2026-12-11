@@ -184,11 +184,15 @@ public static partial class McpMod
         return modified;
     }
 
+    // v0.115.0: the preview takes a DamagePreviewTiming. DamageVar / CalculatedDamageVar.UpdateCardPreview pass
+    // Immediate; the observer forwards the caller's value unchanged.
     private static List<DamageResult> ObserveDamageResultsPreview(IRunState runState, ICombatState? combatState,
-        Creature target, decimal damage, ValueProp props, Creature? dealer, CardModel cardSource)
+        Creature target, decimal damage, ValueProp props, Creature? dealer, CardModel cardSource,
+        DamagePreviewTiming timing)
     {
         if (_activeDamageVar is { } observation && observation.Matches(cardSource, target))
             observation.Preview = new(damage, props, dealer);
-        return CreatureCmd.GetDamageResultsPreview(runState, combatState, target, damage, props, dealer, cardSource);
+        return CreatureCmd.GetDamageResultsPreview(runState, combatState, target, damage, props, dealer, cardSource,
+            timing);
     }
 }

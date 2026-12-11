@@ -22,7 +22,9 @@ public static partial class McpMod
     private const string EntropicBrewPath = "player.entropic_brew_pool";
     // Audit PotionFactory.CreateRandomPotions' thresholds and branches, and the
     // choice potion notification paths in McpMod.ChoicePotionContext.cs, for this DLL.
-    private const string AuditedPotionAssembly = "ae309f852fb69204a59c04b7b5af63acc839829c65c1349777621ce616e65310";
+    // v0.115.0 (sts2-370a9fc5): Factories/*, Models.Potions/EntropicBrew, Runs/RunState and the potion hooks of Hook.cs
+    // are unchanged from v0.114.0 (sts2-ae309f85), and no changed model adds or drops a potion hook override.
+    private const string AuditedPotionAssembly = "370a9fc5e3067839d4007b17d976cdb27a4f6ae9f9aa6714471c1ca5db77f76d";
     private static readonly (string Notification, string Method, Type[] Parameters, bool RunScope)[] EntropicBrewHooks =
     {
         BeforePotionUsedHook,

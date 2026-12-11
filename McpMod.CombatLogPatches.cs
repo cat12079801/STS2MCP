@@ -238,7 +238,7 @@ public static partial class McpMod
             // leave the logger active for previews.
             harmony.Patch(Declared(typeof(CreatureCmd), nameof(CreatureCmd.GetDamageResultsPreview),
                     typeof(IRunState), typeof(ICombatState), typeof(Creature), typeof(decimal),
-                    typeof(ValueProp), typeof(Creature), typeof(CardModel)),
+                    typeof(ValueProp), typeof(Creature), typeof(CardModel), typeof(DamagePreviewTiming)),
                 prefix: M(nameof(CombatLogDamagePreviewStarting)),
                 finalizer: M(nameof(CombatLogDamagePreviewFinished)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(Hook), nameof(Hook.ModifyHpLost)) ?? throw new MissingMethodException(nameof(Hook), "ModifyHpLost"),
@@ -582,7 +582,7 @@ public static partial class McpMod
 
     // The dry run and the real damage command share GetDamageResults and its HP loss hooks.
     private static void CombatLogHpLostModified(decimal __result, Creature target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource, HpLossHookPhase phases, ref IEnumerable<AbstractModel> modifiers)
+        CardModel? cardSource, DamagePreviewTiming timing, HpLossHookPhase phases, ref IEnumerable<AbstractModel> modifiers)
     {
         if (_inDamageResultsPreview) return;
         var mods = modifiers?.ToList();

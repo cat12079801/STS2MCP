@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -91,12 +92,13 @@ static class V0114PreviewChecks
 
             try
             {
-                CreatureCmd.GetDamageResultsPreview(null!, combat, enemy, 6, ValueProp.Move, player.Creature, strike);
+                CreatureCmd.GetDamageResultsPreview(null!, combat, enemy, 6, ValueProp.Move, player.Creature, strike,
+                    DamagePreviewTiming.Immediate);
                 throw new Exception("the preview with no run state should fail");
             }
             catch (NullReferenceException) { }
             var hpLoss = Hook.ModifyHpLost(player.RunState, combat, enemy, 3, ValueProp.Move,
-                player.Creature, strike, HpLossHookPhase.BeforeOsty, out _);
+                player.Creature, strike, DamagePreviewTiming.None, HpLossHookPhase.BeforeOsty, out _);
             var after = Log();
             var rows = (IEnumerable<Dictionary<string, object?>>)after["rows"]!;
             check(hpLoss == 1 && !Equals(after["next_seq"], before) && Equals(rows.Last()["hook"], "ModifyHpLost"),
@@ -334,6 +336,26 @@ static class V0114PreviewChecks
             combat.RemoveCreature(second);
         }
 
+        // v0.115.0 CardModel.HoverTips reads Description.GetRawText() (the energy icon tip), which needs LocManager.
+        // The test process has no localization, so the raw text reads empty for these preview checks only.
+        var loc = new Harmony("test.upgrade-preview-loc");
+        var rawText = AccessTools.DeclaredMethod(typeof(LocString), nameof(LocString.GetRawText), Type.EmptyTypes)!;
+        loc.Patch(rawText, prefix: new HarmonyMethod(typeof(V0114PreviewChecks), nameof(EmptyRawText)));
+        try { RunUpgradePreviewChecks(mod, check); }
+        finally { loc.Unpatch(rawText, HarmonyPatchType.Prefix, loc.Id); }
+    }
+
+    private static bool EmptyRawText(ref string __result)
+    {
+        __result = "";
+        return false;
+    }
+
+    private static void RunUpgradePreviewChecks(Type mod, Action<bool, string> check)
+    {
+        object? Call(string name, params object?[] args) =>
+            mod.GetMethod(name, PrivateStatic)!.Invoke(null, args);
+        static Dictionary<string, object?> Row(object? value) => (Dictionary<string, object?>)value!;
         var baseCard = ModelDb.Card<StrikeIronclad>();
         var ready = new Dictionary<string, object?>();
         Call("AttachUpgradePreview", ready, baseCard);

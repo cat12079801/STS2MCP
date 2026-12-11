@@ -15,7 +15,11 @@ namespace STS2_MCP;
 public static partial class McpMod
 {
     // Recheck the guard and the iterator bodies together when adding a game assembly.
-    private const string AuditedCardObservationAssembly = "ae309f852fb69204a59c04b7b5af63acc839829c65c1349777621ce616e65310";
+    // v0.115.0 (sts2-370a9fc5): RunState, CombatState.IterateHookListeners, CombatManager.ShouldSkipCombatEffect /
+    // IsCombatEnding, the cost hooks of Hook.cs, JackOfAllTrades / Abundance / Discovery and the listener model base
+    // types are unchanged from v0.114.0 (sts2-ae309f85). CombatState.GetPlayer and CardModel.Pile were rewritten as
+    // loops with the same result.
+    private const string AuditedCardObservationAssembly = "370a9fc5e3067839d4007b17d976cdb27a4f6ae9f9aa6714471c1ca5db77f76d";
 
     private sealed record CardObservationListeners(
         CombatAttempt Attempt,

@@ -98,7 +98,7 @@ static class JackObservationChecks
             var attemptId = attempt.GetType().GetProperty("Id", PrivateInstance)!.GetValue(attempt);
             check(state["known"] is true && Equals(state["version"], 1) && Equals(state["owner_player_id"], "17")
                 && Equals(state["attempt_id"], attemptId) && state["should_skip_combat_effect"] is false
-                && Equals(state["game_assembly_sha256"], "ae309f852fb69204a59c04b7b5af63acc839829c65c1349777621ce616e65310")
+                && Equals(state["game_assembly_sha256"], "370a9fc5e3067839d4007b17d976cdb27a4f6ae9f9aa6714471c1ca5db77f76d")
                 && !((IEnumerable<string>)state["unavailable_reasons"]!).Any(),
                 "the matching live attempt and its DLL identify a known context");
 

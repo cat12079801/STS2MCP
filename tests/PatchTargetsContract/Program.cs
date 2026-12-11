@@ -156,9 +156,9 @@ int Patched(string owner) => Harmony.GetAllPatchedMethods().Count(m =>
 int combatLog = Patched("com.sts2mcp.combatlog");
 int decision = Patched("com.sts2mcp.decisioncontext");
 int choice = Patched("com.sts2mcp.choicesource");
-// combat_log: history 18 (CombatHistory's public recording methods), hooks 53, modify 5 + 1 dry-run guard,
+// combat_log: history 19 (CombatHistory's public recording methods; v0.115.0 added MelodiesLost), hooks 53, modify 5 + 1 dry-run guard,
 // piles 6, cards 3, creatures 10, energy 1, potions 3, powers 5, flash 2, phases 12.
-Check(combatLog == 119, $"combat_log patched {combatLog} methods, expected 119");
+Check(combatLog == 120, $"combat_log patched {combatLog} methods, expected 120");
 Check(Patched("com.sts2mcp.carddamageinput") == 3, "damage_input patches the card preview and both damage variables");
 
 // Every history entry has an emitting path that cannot be inlined away: each public recording method of CombatHistory
@@ -168,7 +168,7 @@ var recorders = historyType.GetMethods(BindingFlags.Instance | BindingFlags.Publ
     .Where(m => m.ReturnType == typeof(void) && !m.IsSpecialName && m.Name != "Clear").ToList();
 var entryTypes = historyType.Assembly.GetTypes()
     .Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(MegaCrit.Sts2.Core.Combat.History.CombatHistoryEntry))).ToList();
-Check(recorders.Count == 18 && entryTypes.Count == recorders.Count, $"{recorders.Count} recording methods for {entryTypes.Count} entry types");
+Check(recorders.Count == 19 && entryTypes.Count == recorders.Count, $"{recorders.Count} recording methods for {entryTypes.Count} entry types");
 foreach (var recorder in recorders)
 {
     var info = Harmony.GetPatchInfo(recorder);
