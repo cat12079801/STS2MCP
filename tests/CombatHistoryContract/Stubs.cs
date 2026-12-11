@@ -234,11 +234,13 @@ namespace MegaCrit.Sts2.Core.Commands
     public static class MelodyCmd
     {
         public static bool ThrowCho;
-        public static bool PlayedWahThisTurn(Player owner) => PlayedThisTurn(owner, CardTag.Wah);
-        public static bool PlayedChoThisTurn(Player owner) => ThrowCho
-            ? throw new MissingMemberException("PlayedChoThisTurn renamed") : PlayedThisTurn(owner, CardTag.Cho);
-        public static bool PlayedKiThisTurn(Player owner) => PlayedThisTurn(owner, CardTag.Ki);
-        private static bool PlayedThisTurn(Player owner, CardTag tag) => CombatManager.Instance.History.CardPlaysFinished
+        // v0.115.0 MelodyCmd.HasMelody walks this turn's plays after the latest MelodiesLostEntry; this double
+        // has no Lose All Melodies, so it reads this turn's plays.
+        public static bool HasWahMelody(Player owner) => HasMelody(owner, CardTag.Wah);
+        public static bool HasChoMelody(Player owner) => ThrowCho
+            ? throw new MissingMemberException("HasChoMelody renamed") : HasMelody(owner, CardTag.Cho);
+        public static bool HasKiMelody(Player owner) => HasMelody(owner, CardTag.Ki);
+        private static bool HasMelody(Player owner, CardTag tag) => CombatManager.Instance.History.CardPlaysFinished
             .Any(e => e.HappenedThisTurn(owner.Creature.CombatState) && e.CardPlay.Card.Tags.Contains(tag)
                 && e.CardPlay.Player == owner);
     }

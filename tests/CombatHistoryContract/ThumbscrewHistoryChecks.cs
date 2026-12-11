@@ -19,9 +19,9 @@ public static partial class McpMod
         const string stars = "stars_gained_this_turn";
         const string ethereal = "ethereal_plays_finished_this_combat";
         const string attacks = "osty_attacks_this_turn";
-        const string wah = "played_wah_this_turn";
-        const string cho = "played_cho_this_turn";
-        const string ki = "played_ki_this_turn";
+        const string wah = "has_wah_melody";
+        const string cho = "has_cho_melody";
+        const string ki = "has_ki_melody";
         var owner = new Player { NetId = 1, Osty = new Creature() };
         var other = new Player { NetId = 2, Osty = new Creature() };
         var combat = new CombatState();

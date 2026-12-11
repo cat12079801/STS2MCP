@@ -1607,7 +1607,7 @@ Markdown の History 行には正の集計値と取得失敗を出す。未完�
 |---|---|---|
 | `draw` `generated` `play` `card_discarded` `card_exhausted` `card_afflicted` `block_gained` `damage_received` `attacked` `energy_spent` `monster_move` `potion_used` `power_received` `history` | 履歴に記録したとき（`CombatHistory` の公開の記録メソッド 18 件〔`CardPlayStarted` … `Summoned`。それぞれ *Entry を 1 つ作って private の `Add` に渡す〕の prefix・postfix。呼出しで記録が 1 件増えたときだけ行にする。`IsLiveCombat` で捨てられた記録は出さない。private の `Add` には当てない: 先に別の patch で作られた `CardPlayStarted` の置き換えには `Add` がインライン化されていて、`Add` の patch を通らなかった） | `source: "history"`・`entry`（*Entry の型）・`actor`。`play` は `phase`（started / finished）と `card_play_events_this_turn` と同じ項目、`damage_received.result` と `attacked.hits[]` は `receiver`・`original_target`（`Hook.ModifyPreBlockDamageTarget` / `ModifyUnblockedDamageTarget` の差し替えの前）・`blocked`・`unblocked`・`overkill`・`block_broken`・`fully_blocked`・`killed`・`props`、`monster_move` は `move_id`（`MoveState.StateId`）・`targets`、`power_received` は `power`・`amount`・`applier` |
 | `hook` | 通知 53 件（`Hook.After*` / `Before*` のうち棚卸しで public-missing だったもの）の始まり（static メソッドの prefix） | `hook`・`scope`（`combat` = `IterateCombatHookListeners`〔`ShouldSkipCombatEffect` の間は空〕、`combat_all`、`run`）・`args`（引数。札・生き物・パワー・ポーション・プレイ・ダメージの結果・修正したモデルの列・数値・列挙）・`passes`（巡ごと〔Early・通常・Late〕の、その巡のメソッドを上書きしている listener） |
-| `modify` | `Hook.ModifyHandDraw`（毎回）、`ModifyHpLost` / `ModifyPowerAmountGiven` / `ModifyPowerAmountReceived` / `ModifyCardPlayResultLocation`（修正したモデルがあるときだけ）の postfix | `hook`・`original`・`result`・`modifiers`。`CreatureCmd.GetDamageResultsPreview` 中の HP 補正は除外する。パワーの量は `PowerCmd` が渡す可変のパワーのときだけ（カードの説明の `PowerVar` のプレビューは正準のモデルを渡すので出来事にしない） |
+| `modify` | `Hook.ModifyHandDraw`（毎回）、`ModifyHpLost` / `ModifyPowerAmountGiven` / `ModifyPowerAmountReceived` / `ModifyCardPlayResultLocation`（修正したモデルがあるときだけ）の postfix | `hook`・`original`・`result`・`modifiers`。`CreatureCmd.GetDamageResultsPreview` 中の HP 補正は除外する。v0.115.0 の `CreatureCmd.Damage` は 1 ヒットごとに `GetDamageResults` を `Hook.BeforeDamageReceived` の前と後の 2 回呼び（どちらも `DamagePreviewTiming.None`）、適用するのは後の結果なので、`ModifyHpLost` の行は 1 ヒットに 2 組出うる（後の組が適用された値）。パワーの量は `PowerCmd` が渡す可変のパワーのときだけ（カードの説明の `PowerVar` のプレビューは正準のモデルを渡すので出来事にしない） |
 | `pile_move` | 札が山に入ったとき（`CardPile.AddInternal` の prefix。`CardPileCmd.Add` が渡された札を置くときと、手動のプレイの Hand → Play。Add の listener の中で別の命令〔`CardCmd.Transform` など〕が置いた札は Add の行にしない） | `card`・`from`（直前の `RemoveInternal`）・`to`（手札が満杯なら捨て札）・`requested_to`・`position`（`top` / `bottom` / `random`）・`via`・`cloned_by` |
 | `shuffle` `hidden_rows` | `CardPileCmd.Shuffle` の prefix | `reason`（`draw_pile_empty` = `ShuffleIfNecessary` が呼んだシャッフル、`explicit` = それ以外〔`AfterShuffle` の listener の中のシャッフルも〕）・`discard_count`・`draw_count`。シャッフル自身の `CardPileCmd.Add` の間の行（山の移動・`AfterCardChangedPiles`・その listener の行）は新しい山札の順に並ぶので書かず、Add が終わったときに件数を `hidden_rows`（`reason: "shuffle_order"`・`count`）で出す。その後の `AfterShuffle` の listener がする移動（計略の Draw → Hand など）は通常どおり行になる |
 | `removed_from_combat` `exhaust` `discard_and_draw` `card_change` | `CardPileCmd.RemoveFromCombat`・`CardCmd.Exhaust`（`caused_by_ethereal`）・`CardCmd.DiscardAndDraw`（`cards`・`draw_count`）の prefix、`CardTransformation.GetReplacement` の postfix（`change: "transform"`・`pile`・`from`・`to`） | `CardCmd.Discard` は `DiscardAndDraw(…, 0)` に渡すので、ただの捨て札も `discard_and_draw`（`draw_count: 0`）の行になる |
@@ -1789,10 +1789,12 @@ private の裏のフィールドを名前・宣言型で読み、getter・setter
 
 - `vs_targets[].damage` は、手札の対象付き `values.CalculatedDamage`、無ければ `values.Damage` の値。
   `CardModel.UpdateDynamicVarPreview` を対象ごとに実行し、各変数の `PreviewValue` を整数にして載せる。
-  v0.114.0 の `DamageVar.UpdateCardPreview` / `CalculatedDamageVar.UpdateCardPreview` は、
-  `Hook.ModifyDamage` の後に `CreatureCmd.GetDamageResultsPreview` を呼び、全結果行の
+  v0.115.0 の `DamageVar.UpdateCardPreview` / `CalculatedDamageVar.UpdateCardPreview` は、
+  `Hook.ModifyDamage` の後に `CreatureCmd.GetDamageResultsPreview(…, DamagePreviewTiming.Immediate)` を呼び、全結果行の
   `BlockedDamage + UnblockedDamage + OverkillDamage` を足す。`UnblockedDamage` は補正後の HP 減少。
   肩代わりの結果行も合計に含む。`values.OstyDamage` も `OstyDamageVar.UpdateCardPreview` が同じ試算を使う。
+  `DamagePreviewTiming` を読むのは `HardenedShellPower.ModifyHpLostBeforeOstyLate` の `Poison`（毒の試算）だけなので、
+  `Immediate` の値は v0.114.0 の試算と同じ。MOD の観測は呼び出し元の `timing` をそのまま渡す。
 - `damage` には現在のブロックと、ゲームが試算で適用する上限・HP 補正が反映済み。
   `SlipperyPower.ModifyHpLostAfterOsty`、`HardenedShellPower.ModifyHpLostBeforeOstyLate`、
   `HardToKillPower.ModifyHpLostBeforeOstyLate`、`TheBoot.ModifyHpLostAfterOstyLate` を再適用しない。
