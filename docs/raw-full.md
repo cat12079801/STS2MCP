@@ -326,7 +326,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   `has_wah_melody` / `has_cho_melody` / `has_ki_melody`（`MelodyCmd.HasWahMelody` / `HasChoMelody` / `HasKiMelody`）に置き換える。
   [プロファイルと図鑑の統計](#get-apiv1profile)のキャラクター別の勝敗・最速・連勝と全体の `fastest_victory` / `best_win_streak` は、
   標準ソロの統計（`CharacterStats.StandardStats`）を読む。キャラクター別に `highest_ascension_won` を足す。
-  対象別のダメージプレビューはゲームのカードの試算と同じ `DamagePreviewTiming.Immediate` を渡す（値は v0.114.0 と同じ）。
+  対象別のダメージプレビューはゲームのカードの試算と同じ `DamagePreviewTiming.Immediate` を渡す（値は v0.114.0 と同じ。範囲攻撃の印 `IsAoe` の変数は例外）。
+  休憩所でワッピーの復活の演出（`NWuppyReviveVfx`）が出ている間は `overlay` でなく `rest_site` を返し、解決中の理由 [`rest_site_vfx`](#解決中の判定is_resolving--resolving_reasons) を付ける。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -442,6 +443,7 @@ markdown では先頭に `STILL RESOLVING (理由)` の警告が出る。理由�
 | `map_closing` | `map` の state で、閉じたマップが閉じる演出の間まだ見えている（下の「画面の遷移」） |
 | `room_changing` | ラン中の `unknown` の state で、`RunManager.IsChangingRooms`（前の部屋を出て次の部屋に入るまで。再開したランが保存の部屋に入るときも） |
 | `run_loading` | ラン中の `unknown` の state で、ランの状態はあるが部屋がまだ無い（`continue` や新しいランの読み込み中） |
+| `rest_site_vfx` | `rest_site` の state で、ワッピーの復活の演出（`NWuppyReviveVfx`）が最上位の overlay にある（下の「休憩所の復活の演出」） |
 
 **手番の初め（`player_turn_starting`）。** ゲームの `CombatManager.StartTurn` は、Player の手番に入ると
 `PlayerCombatState.Phase` を `Start` にしてすぐ `PlayerActionsDisabled` を false に戻し、ドローを含む
@@ -477,6 +479,13 @@ action の列の外で進める。このため `action_queue_not_empty` と `pla
 ゲーム側の遷移が例外で止まった場合（ゲーム自体が進まない）を除き、理由がそのまま残って待つ側が行き詰まることはない。読み手は待ちに時間の上限を持つ。
 戦闘中（`IsInProgress` が true）の判定に `IsStarting` は使わない（`StartCombatInternal` が `IsInProgress` と同時に `IsStarting` を false にするので立たない）。
 `message` は協力プレイの state でも同じ文言を返す（協力プレイの state は `is_resolving` を持たない）。
+
+**休憩所の復活の演出（`rest_site_vfx`）。** v0.115.0（デコンパイル `sts2-370a9fc5`）では、休憩所でワッピーの `RESTORE`（`RestoreRestSiteOption`）を選んだとき、
+選ぶ前のワッピーの HP が 0 なら、`RestoreRestSiteOption.DoLocalPostSelectVfx` が `NWuppyReviveVfx.ShowScreen()` で復活の演出を `NOverlayStack` に積む。
+ワッピーは共有イベント `WuppyInTrouble` で手に入るので、アイアンクラッドでも起きる。演出は `NRestSiteRoom.AfterSelectingOptionAsync` が action の列の外で待ち、
+tween（約 3 秒。クリックは最後の場面へ早送りするだけ）の終わりに自分で overlay から外れる。
+現在の部屋が `RestSiteRoom` で最上位の overlay が `NWuppyReviveVfx` のとき、state は未対応のオーバーレイ（`overlay`）でなく `rest_site`
+（マップが開いていれば `map`）を返し、`rest_site` には `rest_site_vfx` を付ける。演出が外れると理由は消える。
 
 **画面の遷移（`map_traveling` / `map_closing` / `room_changing` / `run_loading`）。** 入力を受け付けない遷移の途中を、
 入力待ちの画面や落ち着いた state と取り違えないための理由。ゲームの値（デコンパイル `sts2-ae309f85`）は次のとおり。

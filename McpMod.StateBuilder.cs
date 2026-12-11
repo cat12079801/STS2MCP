@@ -34,6 +34,7 @@ using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Nodes.Rewards;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
@@ -486,6 +487,21 @@ public static partial class McpMod
                 ["options"] = new List<string> { "main_menu" }
             };
         }
+        else if (topOverlay is NWuppyReviveVfx && currentRoom is RestSiteRoom reviveRestSiteRoom)
+        {
+            // v0.115.0: choosing Wuppy's RESTORE at 0 HP plays NWuppyReviveVfx as an overlay screen. It closes by
+            // itself, so report the rest site (resolving: RestSiteTransitionReason) instead of an unsupported overlay.
+            if (IsMapScreenOpenOrVisible())
+            {
+                result["state_type"] = "map";
+                result["map"] = BuildMapState(runState);
+            }
+            else
+            {
+                result["state_type"] = "rest_site";
+                result["rest_site"] = BuildRestSiteState(reviveRestSiteRoom, runState);
+            }
+        }
         else if (topOverlay is IOverlayScreen
                  && topOverlay is not NRewardsScreen
                  && topOverlay is not NCardRewardSelectionScreen
@@ -785,6 +801,19 @@ public static partial class McpMod
         string? transitionReason = ReadTransitionReason(stateType);
         if (transitionReason != null)
             reasons.Add(transitionReason);
+
+        // The rest site behind Wuppy's revive animation (see RestSiteTransitionReason): also added after the clear,
+        // and it ends when the overlay removes itself.
+        if (stateType == "rest_site")
+        {
+            try
+            {
+                string? restSiteReason = RestSiteTransitionReason(stateType, NOverlayStack.Instance?.Peek() is NWuppyReviveVfx);
+                if (restSiteReason != null)
+                    reasons.Add(restSiteReason);
+            }
+            catch (Exception ex) { Warn("is_resolving.rest_site_vfx", ex); }
+        }
 
         // A submitted reward choice is resolving until the public completion signal or the
         // next OptionSelected wait. Merely displaying a choice is still an input boundary.

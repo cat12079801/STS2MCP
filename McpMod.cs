@@ -137,6 +137,8 @@ public static partial class McpMod
     /// global fastest_victory / best_win_streak read the standard solo stats (CharacterStats.StandardStats) instead
     /// of the all-mode counters the game no longer keeps. Added: per-character highest_ascension_won.
     /// Damage previews pass DamagePreviewTiming.Immediate as the game's own card preview does.
+    /// Wuppy's rest site revive animation (NWuppyReviveVfx) reports rest_site with the resolving reason rest_site_vfx
+    /// instead of an unsupported overlay.
     public const string StateSchema = "3.0.0";
 
     /// <summary>

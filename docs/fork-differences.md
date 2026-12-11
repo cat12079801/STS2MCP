@@ -255,6 +255,7 @@
 - 対象別のダメージプレビューは、ゲームのカードの試算（`DamageVar` / `CalculatedDamageVar.UpdateCardPreview`）と同じく `CreatureCmd.GetDamageResultsPreview` に `DamagePreviewTiming.Immediate` を渡す。timing を読むのは `HardenedShellPower.ModifyHpLostBeforeOstyLate`（`Poison` のときだけ）なので、値は v0.114.0 と同じ
 - `CreatureCmd.Damage` は 1 ヒットごとに `GetDamageResults` を 2 回（`Hook.BeforeDamageReceived` の前と後）呼ぶ。`battle.combat_log` の `kind=modify`（`ModifyHpLost`）の行は 1 ヒットに 2 行出ることがあり、後の行が適用された値
 - 旋律は `player.combat_history.has_wah_melody` / `has_cho_melody` / `has_ki_melody`（`MelodyCmd.HasWahMelody` / `HasChoMelody` / `HasKiMelody`）。当手番に開始した札のうち、最後の `MelodiesLostEntry` より後のものを調べる。`MelodiesLostEntry` は `battle.combat_log` に汎用の `history` 行で出る
+- 休憩所でワッピー（共有イベント `WuppyInTrouble` で入手）の `RESTORE` を HP 0 から選ぶと、ゲームが復活の演出 `NWuppyReviveVfx` を overlay に積む。MOD はその間も `rest_site`（マップが開いていれば `map`）を返し、`resolving_reasons` に `rest_site_vfx` を付ける。演出は約 3 秒で自分から消える。[解決中の判定](raw-full.md#解決中の判定is_resolving--resolving_reasons)
 - `GET /api/v1/profile`・`GET /api/v1/compendium` のキャラクター別の勝敗・最速・連勝と全体の `fastest_victory` / `best_win_streak` は標準ソロの統計（`CharacterStats.StandardStats`）。全体の `total_wins` / `total_losses` / `number_of_runs` は全モードの合計。キャラクター別に `highest_ascension_won` を出す。[公開契約](raw-full.md#get-apiv1profile)
 
 ## v0.114.0 の戦闘の契約

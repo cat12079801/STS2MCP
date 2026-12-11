@@ -6,6 +6,7 @@ public static partial class McpMod
     internal const string MapTravelingReason = "map_traveling";
     internal const string RunLoadingReason = "run_loading";
     internal const string RoomChangingReason = "room_changing";
+    internal const string RestSiteVfxReason = "rest_site_vfx";
 
     /// <summary>
     /// Why a <c>map</c> state is a screen in motion rather than one waiting for the player, or null
@@ -97,4 +98,19 @@ public static partial class McpMod
             return "Travel is not enabled on this map (it was opened before the current room was finished). Nothing was pressed";
         return null;
     }
+
+    /// <summary>
+    /// Why a <c>rest_site</c> state is the game playing the rest site's post-selection effect rather than
+    /// waiting for the player, or null. v0.115.0 (decompile <c>sts2-370a9fc5</c>): Wuppy's rest site option
+    /// <c>RestoreRestSiteOption.DoLocalPostSelectVfx</c> calls <c>NWuppyReviveVfx.ShowScreen()</c> when the pet was
+    /// at 0 HP before the choice, which pushes the revive animation onto <c>NOverlayStack</c> as an
+    /// <c>IOverlayScreen</c>. It is awaited by <c>NRestSiteRoom.AfterSelectingOptionAsync</c> (outside the action
+    /// queue) and removes itself when its tween ends (about 3 s; a click only skips to the finale). The state
+    /// builder reports that overlay as the rest site, and this reason keeps it resolving until the overlay is gone.
+    /// <c>rest_site</c> is an input screen, so the reason is added after the input-screen clear.
+    /// </summary>
+    /// <param name="stateType">The state's <c>state_type</c>.</param>
+    /// <param name="reviveVfxOnTop">The top of <c>NOverlayStack</c> is an <c>NWuppyReviveVfx</c>.</param>
+    internal static string? RestSiteTransitionReason(string? stateType, bool reviveVfxOnTop)
+        => stateType == "rest_site" && reviveVfxOnTop ? RestSiteVfxReason : null;
 }

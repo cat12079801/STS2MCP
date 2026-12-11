@@ -96,6 +96,13 @@ namespace STS2_MCP
                     Check(ChooseMapNodeRefusal(open, visible, traveling, enabled, false, pending) != null,
                         $"refused whenever the map is resolving ({open}/{visible}/{traveling}/{enabled}/{pending})");
 
+            // --- 休憩所の復活の演出（v0.115.0 の NWuppyReviveVfx） ---
+            // HP 0 のワッピーを RESTORE で復活させると、演出が overlay に積まれ、約 3 秒で自分から消える。その間は rest_site で解決中。
+            Check(RestSiteTransitionReason("rest_site", true) == RestSiteVfxReason, "rest site behind the revive animation is resolving");
+            Check(RestSiteTransitionReason("rest_site", false) == null, "idle rest site is an input screen");
+            foreach (var other in new[] { "map", "overlay", "event", "unknown", null })
+                Check(RestSiteTransitionReason(other, true) == null, $"only rest_site gets the revive reason ({other ?? "null"})");
+
             // --- 配線（ソース文字列） ---
             var sources = Path.Combine(AppContext.BaseDirectory, "Sources");
             var stateSource = File.ReadAllText(Path.Combine(sources, "McpMod.StateBuilder.cs"));
@@ -112,6 +119,8 @@ namespace STS2_MCP
             int clear = body.IndexOf("_playerInputStates.Contains(stateType)", StringComparison.Ordinal);
             int add = body.IndexOf("ReadTransitionReason(stateType)", StringComparison.Ordinal);
             Check(clear > 0 && add > clear, "transition reason is added after the input-screen clear");
+            int restSiteAdd = body.IndexOf("RestSiteTransitionReason(stateType, NOverlayStack.Instance?.Peek() is NWuppyReviveVfx)", StringComparison.Ordinal);
+            Check(restSiteAdd > clear, "the revive animation reason is added after the input-screen clear");
 
             // 理由を読むのは map とラン中の unknown だけ。ほかの入力待ちの画面（event・rewards・menu・game_over など）には付かない。
             int reader = stateSource.IndexOf("private static string? ReadTransitionReason(string? stateType)", StringComparison.Ordinal);
@@ -153,6 +162,12 @@ namespace STS2_MCP
             int cardSelect = stateSource.IndexOf("topOverlay is NCardGridSelectionScreen cardSelectScreen", build, StringComparison.Ordinal);
             int mapBranch = stateSource.IndexOf("else if (mapIsOpen)", build, StringComparison.Ordinal);
             Check(cardSelect > build && mapBranch > cardSelect, "selection overlays are decided before the map");
+            // 復活の演出は、未対応の overlay の catch-all より前で休憩所として拾う。
+            int revive = stateSource.IndexOf("topOverlay is NWuppyReviveVfx && currentRoom is RestSiteRoom reviveRestSiteRoom", build, StringComparison.Ordinal);
+            int catchAll = stateSource.IndexOf("result[\"state_type\"] = \"overlay\";", build, StringComparison.Ordinal);
+            Check(revive > build && catchAll > revive, "the revive animation is decided before the unsupported-overlay catch-all");
+            Check(stateSource.IndexOf("result[\"rest_site\"] = BuildRestSiteState(reviveRestSiteRoom, runState);", revive, StringComparison.Ordinal) is var restBuilt
+                  && restBuilt > revive && restBuilt < catchAll, "the revive animation reports the rest site");
             Check(visibilitySource.Contains("back.ForceClick();"), "A-12 reveal still presses the map's back arrow");
 
             // choose_map_node は判定関数を通し、閉じかけのマップ（IsOpen が false で見えている）を受け付けない。
