@@ -2466,14 +2466,12 @@ public static partial class McpMod
         // Check dialogue state for ancients
         bool inDialogue = false;
         var uiRoom = NEventRoom.Instance;
-        if (isAncient && uiRoom != null)
+        var ancientLayout = isAncient && uiRoom != null ? FindFirst<NAncientEventLayout>(uiRoom) : null;
+        NClickableControl? hitbox = null;
+        if (ancientLayout != null)
         {
-            var ancientLayout = FindFirst<NAncientEventLayout>(uiRoom);
-            if (ancientLayout != null)
-            {
-                var hitbox = ancientLayout.GetNodeOrNull<NClickableControl>("%DialogueHitbox");
-                inDialogue = hitbox != null && hitbox.Visible && hitbox.IsEnabled;
-            }
+            hitbox = ancientLayout.GetNodeOrNull<NClickableControl>("%DialogueHitbox");
+            inDialogue = hitbox != null && hitbox.Visible && hitbox.IsEnabled;
         }
         state["in_dialogue"] = inDialogue;
 
@@ -2523,6 +2521,8 @@ public static partial class McpMod
             AttachEventDeckOptions(options, buttons, eventRoom, runState, localPlayer, playerState);
             if (eventId == "THE_ARCHITECT")
                 AttachArchitectInputReadiness(options, buttons, uiRoom, eventRoom, runState, localPlayer);
+            else if (ancientLayout != null)
+                AttachAncientDialogueState(state, options, buttons, ancientLayout, hitbox, uiRoom, eventRoom, runState, localPlayer, inDialogue);
         }
         state["options"] = options;
 

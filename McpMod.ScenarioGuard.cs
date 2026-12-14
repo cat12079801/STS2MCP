@@ -32,6 +32,9 @@ public static partial class McpMod
 #if RELIC_SELECT_VERIFICATION
         ["relic_select_setup"] = 1,
 #endif
+#if ANCIENT_DIALOGUE_VERIFICATION
+        ["ancient_dialogue_setup"] = 1,
+#endif
     };
 
     // Screens a setup console command may run from, and the room each one has to be in.

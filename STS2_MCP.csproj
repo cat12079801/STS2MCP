@@ -22,6 +22,9 @@
   <PropertyGroup Condition="'$(RelicSelectVerification)' == 'true'">
     <DefineConstants>$(DefineConstants);RELIC_SELECT_VERIFICATION</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(AncientDialogueVerification)' == 'true'">
+    <DefineConstants>$(DefineConstants);ANCIENT_DIALOGUE_VERIFICATION</DefineConstants>
+  </PropertyGroup>
 
   <!-- Stamp the assembly with the commit it was built from, so a bug report can name the exact
        build instead of "some 0.4.0". Everything here is best-effort: with no git on PATH or a

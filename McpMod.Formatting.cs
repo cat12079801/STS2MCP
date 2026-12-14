@@ -701,6 +701,9 @@ public static partial class McpMod
         sb.AppendLine();
 
         bool inDialogue = evt.TryGetValue("in_dialogue", out var d) && d is true;
+        bool hasDialogueLine = evt.GetValueOrDefault("dialogue_line_index") is int;
+        if (hasDialogueLine)
+            sb.AppendLine($"Dialogue line index: {evt["dialogue_line_index"]}");
         if (inDialogue)
         {
             sb.AppendLine("*Ancient dialogue in progress - use `advance_dialogue` to continue.*");
@@ -718,6 +721,7 @@ public static partial class McpMod
                 bool chosen = opt["was_chosen"] is true;
 
                 string tag = locked ? " (LOCKED)" : chosen ? " (CHOSEN)" : proceed ? " (PROCEED)" : "";
+                if (hasDialogueLine && opt.GetValueOrDefault("input_ready") is false) tag += " (INPUT UNAVAILABLE)";
                 if (opt.GetValueOrDefault("will_kill_player") is true) tag += " (LETHAL)";
                 string relic = opt.TryGetValue("relic_name", out var rn) && rn != null ? $" [Relic: {rn}]" : "";
                 sb.AppendLine($"- [{opt["index"]}] **{opt["title"]}**{tag}{relic} - {opt["description"]}");

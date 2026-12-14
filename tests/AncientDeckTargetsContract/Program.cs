@@ -119,6 +119,7 @@ public static partial class McpMod
         Console.WriteLine("Ancient deck targets contract checks passed.");
         CheckEventBody();
         CheckArchitectInput();
+        CheckAncientDialogue();
         Console.WriteLine("Event body contract checks passed (solo and multiplayer).");
         CheckEventEnchantmentOptions();
         CheckEventDeckOptions();

@@ -98,6 +98,9 @@ public static partial class McpMod
 #if RELIC_SELECT_VERIFICATION
             "setup_relic_select" => StartRelicSelectScenario(runState, player, data),
 #endif
+#if ANCIENT_DIALOGUE_VERIFICATION
+            "setup_ancient_dialogue" => StartAncientDialogueScenario(runState, player, data),
+#endif
             "open_treasure_chest" or "claim_treasure_relic" => ExecuteTreasureAction(runState, action, data),
             "crystal_sphere_set_tool" or "crystal_sphere_click_cell" or "crystal_sphere_proceed"
                 => ExecuteCrystalSphereAction(runState, action, data),

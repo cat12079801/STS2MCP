@@ -9,6 +9,7 @@
     <Compile Include="../../McpMod.AncientDeckTargets.cs" Link="AncientDeckTargets.cs" />
     <Compile Include="../../McpMod.EventEnchantmentTargets.cs" Link="EventEnchantmentTargets.cs" />
     <Compile Include="../../McpMod.ArchitectInput.cs" Link="ArchitectInput.cs" />
+    <Compile Include="../../McpMod.AncientDialogue.cs" Link="AncientDialogue.cs" />
     <Compile Include="../../McpMod.EventDeckOptions.cs" Link="EventDeckOptions.cs" />
     <Compile Include="../../McpMod.EventRandomOptions.cs;../../McpMod.EventRandomInputs.cs;../../McpMod.EventCardRewards.cs" />
     <Compile Include="../../McpMod.EventDeckTargets.cs" Link="EventDeckTargets.cs" />
@@ -27,9 +28,11 @@
       <_MultiplayerEventSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.MultiplayerState.cs'))</_MultiplayerEventSource>
       <_HelpersSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Helpers.cs'))</_HelpersSource>
       <_FormattingSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Formatting.cs'))</_FormattingSource>
+      <_ActionsSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Actions.cs'))</_ActionsSource>
     </PropertyGroup>
     <ItemGroup>
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_EventBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildEventState\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionsSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecuteAdvanceDialogue\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_MultiplayerEventSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildMultiplayerEventState\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    internal static string\? SafeGetText\(.*?^    internal static string StripRichTextTags\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static object\? GetInstanceFieldValue\(.*?^    \}').Value)))" />

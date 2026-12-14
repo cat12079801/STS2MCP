@@ -143,7 +143,8 @@ public static partial class McpMod
     /// plus a shared run instance ID for solo map and battle (sts2#1921).
     /// 3.2.0: bundle visibility, selectable indices, selected bundle identity and standard solo (sts2#1924).
     /// 3.3.0: Pandora's Box transformation results and guarded close (sts2#1925).
-    public const string StateSchema = "3.3.0";
+    /// 3.4.0: Ancient dialogue line index and blessing input readiness (sts2#1926).
+    public const string StateSchema = "3.4.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -422,6 +423,9 @@ public static partial class McpMod
             InstallCardDamageInputTracking();
             // decision_context on every selection screen: the CardSelectCmd / RelicSelectCmd entry and who opened it.
             InstallDecisionContextTracking();
+#if ANCIENT_DIALOGUE_VERIFICATION
+            InstallAncientDialogueScenario();
+#endif
 
             // Connect to main thread process frame for action execution
             var tree = (SceneTree)Engine.GetMainLoop();

@@ -54,3 +54,8 @@ v0.114.0 のプレビューは実際の `DamageVar`・`CalculatedDamageVar` で�
 
 レリック選択は実際のモデルで最大 HP 型 5 種の候補値と欠測、記録時の部屋、候補の不一致、Task の完了・キャンセルを検査する。
 採取ビルドでも `env EXPECT_RELIC_SELECT_VERIFICATION=1` と `-p:RelicSelectVerification=true` を使って回す。セットアップ操作の有無と、開発コンソール無効時の拒否、検証中の opener の照合を確かめる。本体の選択・取得コマンドとの境界で待機を制御し、選択した現物だけを取得に渡すこととスキップ時に取得を呼ばないことも検査する。
+
+エンシェント用は `env EXPECT_ANCIENT_DIALOGUE_VERIFICATION=1` と `-p:AncientDialogueVerification=true` を使う。
+配布ビルドと採取ビルドで操作と capability の有無を照合する。採取ビルドでだけ実 DLL の
+`NEventRoom.SetupLayout` と `AncientDialogueSet.GetValidDialogues` にパッチが入ること、
+開発コンソール無効時に拒否すること、4体の初対面と本人4回訪問時の行数を確認する。

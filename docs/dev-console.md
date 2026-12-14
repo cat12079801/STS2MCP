@@ -214,6 +214,27 @@ env STS2_NOWAIT=1 bin/sts2-api act skip_relic_selection
 区切りと解釈しない。引数の引用符・エスケープ・連続空白を MOD で再解釈したり書き換えたりせず、
 元の文字列をゲームへ渡す。複数コマンドの実行やシェルとしての解釈は行わない。
 
+## エンシェントの複数行会話の採取準備
+
+`-p:AncientDialogueVerification=true` を指定した検証ビルドは、`GET /` と state に
+`scenario_capabilities.ancient_dialogue_setup: 1` を返す。このビルドでだけ次の操作を受け付ける。
+
+```json
+{"action":"setup_ancient_dialogue","event_id":"DARV"}
+```
+
+対象は profile 2、`dev_console_enabled: true`、modifier なしの標準ソロのアイアンクラッド本人。
+`scenario_setup_guard.allowed: true` の安定した画面から呼ぶ。対象は NEOW（第1幕）、DARV（第2幕）、
+TANX・VAKUU（第3幕）。成功応答は入室の開始を示し、`char_visits: 4` と `total_visits: 4` を返す。
+同じ入室の本人用 `NEventRoom.SetupLayout` から、該当モデルの `AncientDialogueSet.GetValidDialogues` が
+呼ばれると、一度だけこの引数を渡す。ゲームが実際の会話、選択肢とレイアウトを生成する。
+
+Issue #1926 の採取は日本語、A7 で行う。公開進捗で指定の訪問条件を満たす検証ランでは通常入室を使う。
+準備操作を使った場合は、対象、実際の幕・階、検証ビルドの印、応答の試験用訪問数を採取 README に記録する。
+独立した GET で行 0 の安定入力を確認し、`advance_dialogue` で 0→1、1→2 と進めた直後の次入力、
+祝福を選ぶ前の拒否とその次入力を採る。準備した訪問で確認できるのは会話 UI とクリックの動作であり、
+自然ランでの訪問番号の到達は別に記録する。[状態と操作の契約](raw-full.md#エンシェントの複数行会話schema-340)
+
 ## コンソールの生存期間とゲーム側の条件（ソース根拠）
 
 - `NGame.GameStartup` が `NDevConsole.Create` の返すノードを追加する。

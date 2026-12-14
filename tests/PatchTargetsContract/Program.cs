@@ -35,9 +35,13 @@ foreach (var method in typeof(Godot.GD).GetMethods(BindingFlags.Public | Binding
 // directly, since StartIfConfigured reads the config file and opens the record directory.
 var recorderApply = mod.Assembly.GetType("STS2_MCP.Recorder.RecorderPatches")?.GetMethod("Apply", Static)
     ?? throw new MissingMethodException("RecorderPatches", "Apply");
-var steps = new[] { "TryApplyHarmonyPatches", "InstallRewardTracking", "InstallCrystalSphereTracking", "InstallChoiceSourceTracking",
+bool ancientDialogueVerification = Environment.GetEnvironmentVariable("EXPECT_ANCIENT_DIALOGUE_VERIFICATION") == "1";
+var steps = new List<string> { "TryApplyHarmonyPatches", "InstallRewardTracking", "InstallCrystalSphereTracking", "InstallChoiceSourceTracking",
     "InstallAutoPlayReservationTracking", "InstallCombatLogTracking", "InstallCardDamageInputTracking",
-    "InstallDecisionContextTracking", "RecorderPatches.Apply" };
+    "InstallDecisionContextTracking" };
+if (ancientDialogueVerification)
+    steps.Add("InstallAncientDialogueScenario");
+steps.Add("RecorderPatches.Apply");
 void Step(string name)
 {
     if (name == "RecorderPatches.Apply") recorderApply.Invoke(null, null);
@@ -46,7 +50,7 @@ void Step(string name)
 var lastChanged = new Dictionary<MethodBase, int>();
 var firstPatched = new Dictionary<MethodBase, int>();
 var patchCount = new Dictionary<MethodBase, int>();
-for (int step = 0; step < steps.Length; step++)
+for (int step = 0; step < steps.Count; step++)
 {
     Step(steps[step]);
     foreach (var m in Harmony.GetAllPatchedMethods())
@@ -192,6 +196,7 @@ foreach (var name in new[] { "EndCombatInternal", "EndPlayerTurnPhaseOneInternal
         $"{name}: patch only the private overload that takes CombatTurnState");
 }
 EntropicBrewChecks.Run(mod, Check);
+AncientDialogueVerificationChecks.Run(mod, Check, ancientDialogueVerification);
 Console.WriteLine($"PatchTargetsContract: {checks} checks passed (combat_log {combatLog}, decision_context {decision}, choice_source {choice}, {lastChanged.Count} patched methods scanned for inlining)");
 
 static class GdConsole

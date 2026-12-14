@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.3.0",      // Contract version (semver) — see below
+  "schema": "3.4.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -185,8 +185,9 @@ and `expected_uid` on `combat_select_card` / `select_card`; `potion_availability
 on it, not on the schema number: an older build ignores unknown request parameters, so a guard or `expected_uid`
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
+`-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.3.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.4.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.3.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.4.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -331,6 +332,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.1.0** — 進行中の戦闘とその選択画面に本人のポーション報酬基礎率と[現在室の投影条件](#戦闘中のポーション報酬の投影条件schema-310)を加える。単人の地図と戦闘をラン実体 ID で照合できる（`cat12079801/sts2#1921`）。
 - **3.2.0** — 束選択に前面性、選択可能な index、選択中の束の index、標準ソロの判定を加える。確定・取消の可否も束操作と同じ観測から判定する（`cat12079801/sts2#1924`）。
 - **3.3.0** — パンドラの箱の変化結果に `overlay.pandoras_box` と画面個体に束縛した `close_pandoras_box` を加える（`cat12079801/sts2#1925`）。
+- **3.4.0** — [エンシェントの複数行会話](#エンシェントの複数行会話schema-340)に現在行と祝福の入力可否を加える（`cat12079801/sts2#1926`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4026,6 +4028,21 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 本文が未設定、または取得・整形で例外が起きた場合も `null`。例外の詳細は状態の `warnings` に載る。
 エンシェントの会話進行は `in_dialogue` で示す。`options[].index` は UI のボタンの列挙順で、終了ページの「続ける」も含む。
 
+#### エンシェントの複数行会話（schema 3.4.0）
+
+`event.dialogue_line_index` は表示中の行を示す 0 始まりの JSON 整数。`NEventRoom.Instance.Layout` が、
+現在の部屋の本人用 `LocalMutableEvent` に結び付いた可視の `NAncientEventLayout` の場合に、
+`_currentDialogueLine` を読む。複数行で行番号が範囲内にあり、途中では `%DialogueHitbox` が可視・有効、
+最終行では非表示・無効の場合に項目を返す。単行、初期化前、`ClearDialogue` 後、通常イベントでは項目を省く。
+読み取りに失敗した場合や行と hitbox が食い違う場合は項目を省き、`warnings` に理由を出す。
+
+同じ複数行表示の `options[].input_ready` は真偽値。会話を進められる間は、候補が列挙されていても全件 false。
+最終行では現在のレイアウトに属するボタンの入力位置が公開 `index` と一致し、ボタンが可視・有効で
+`MouseFilter = Stop`、本人用の現在の選択肢と同一で、非ロック・未選択の祝福だけが true になる。
+3 行会話の入力は `(in_dialogue, dialogue_line_index)` が `(true, 0) → (true, 1) → (false, 2)` と進む。
+進行は `NAncientEventLayout.OnDialogueHitboxClicked/SetDialogueLineAndAnimate` が行う。
+会話を進めた後は独立した GET で現在行と祝福の入力可否を確認する。
+
 #### アーキテクトの選択肢の入力可否（`input_ready`、schema 2.22.0）
 
 標準ソロの `event.event_id == "THE_ARCHITECT"` では、`event.options[]` の各行に真偽値の `input_ready` を出す。
@@ -6023,13 +6040,14 @@ Works for both regular events and Ancients (after dialogue ends).
 
 ### `advance_dialogue`
 
-Click through Ancient dialogue.
+Click the Ancient dialogue hitbox once.
 
 ```json
 { "action": "advance_dialogue" }
 ```
 
-Call repeatedly until `in_dialogue` becomes `false` and event options appear.
+成功時は `status: "ok"` と `message: "Advancing dialogue"` を返す。`in_dialogue: true` の間に使い、
+次の GET で会話の次の行または祝福の入力を確認する。hitbox が非表示または無効ならエラーを返す。
 
 ### `choose_rest_option`
 

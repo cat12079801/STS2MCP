@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -38,6 +39,7 @@ namespace MegaCrit.Sts2.Core.Models
         public LocString InitialDescription { get; } = new("初期ページのテンプレート");
         public LocString? Description { get; set; }
         public Player? Owner { get; set; }
+        public object? Node { get; set; }
         public Random Rng { get; } = new(RngSeed);
         public bool IsFinished { get; set; }
         public bool HasInitializedOptions => _currentOptions != null;
@@ -52,6 +54,22 @@ namespace MegaCrit.Sts2.Core.Models
     }
 
     public sealed class AncientEventModel(ModelId id, LocString title) : EventModel(id, title);
+}
+
+namespace Godot
+{
+    public class Control
+    {
+        public enum MouseFilterEnum { Stop, Pass, Ignore }
+        public MouseFilterEnum MouseFilter { get; set; }
+        public bool Visible { get; set; } = true;
+        public bool AncestorsVisible { get; set; } = true;
+    }
+}
+
+namespace MegaCrit.Sts2.Core.Entities.Ancients
+{
+    public sealed class AncientDialogueLine;
 }
 
 namespace MegaCrit.Sts2.Core.Localization.DynamicVars
@@ -105,10 +123,16 @@ namespace MegaCrit.Sts2.Core.HoverTips
 
 namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions
 {
-    public sealed class NClickableControl
+    public sealed class NClickableControl : Godot.Control
     {
-        public bool Visible => true;
-        public bool IsEnabled => true;
+        public bool IsEnabled { get; set; } = true;
+        public int Clicks { get; private set; }
+        public Action? Released { get; set; }
+        public void ForceClick()
+        {
+            Clicks++;
+            Released?.Invoke();
+        }
     }
 }
 
@@ -121,14 +145,35 @@ namespace MegaCrit.Sts2.Core.Nodes.Events
         public EventModel? Event { get; set; }
         public bool Visible { get; set; } = true;
         public bool IsEnabled { get; set; } = true;
+        public Godot.Control.MouseFilterEnum MouseFilter { get; set; }
     }
-    public sealed class NEventLayout
+    public class NEventLayout : Godot.Control
     {
         public IEnumerable<NEventOptionButton> OptionButtons { get; set; } = [];
     }
-    public sealed class NAncientEventLayout
+    public sealed class NAncientEventLayout : NEventLayout
     {
-        public T? GetNodeOrNull<T>(string path) where T : class => null;
+        private List<MegaCrit.Sts2.Core.Entities.Ancients.AncientDialogueLine>? _dialogue = [];
+        private int _currentDialogueLine;
+
+        public NClickableControl? Hitbox { get; set; } = new() { Visible = false, IsEnabled = false };
+        public T? GetNodeOrNull<T>(string path) where T : class => path == "%DialogueHitbox" ? Hitbox as T : null;
+
+        public void SetDialogue(int count, int index = 0)
+        {
+            _dialogue = Enumerable.Range(0, count)
+                .Select(_ => new MegaCrit.Sts2.Core.Entities.Ancients.AncientDialogueLine()).ToList();
+            SetLine(index);
+        }
+
+        public void SetLine(int index)
+        {
+            _currentDialogueLine = index;
+            if (Hitbox is { } hitbox)
+                hitbox.Visible = hitbox.IsEnabled = _currentDialogueLine < _dialogue!.Count - 1;
+        }
+
+        public void BreakDialogueRead() => _dialogue = null;
     }
 }
 
@@ -139,6 +184,7 @@ namespace MegaCrit.Sts2.Core.Nodes.Rooms
         public static NEventRoom? Instance { get; set; }
         public NEventOptionButton[] Buttons { get; set; } = [];
         public NEventLayout? Layout { get; set; }
+        public NAncientEventLayout? DiscoveredAncientLayout { get; set; }
     }
 }
 
@@ -197,9 +243,11 @@ namespace STS2_MCP
 {
     public static partial class McpMod
     {
-        private static T? FindFirst<T>(NEventRoom room) where T : class => null;
+        private static T? FindFirst<T>(NEventRoom room) where T : class => (room.DiscoveredAncientLayout ?? room.Layout) as T;
         private static List<T> FindAll<T>(NEventRoom room) => room.Buttons.OfType<T>().ToList();
         private static bool IsNodeVisible(NEventOptionButton button) => button.Visible;
+        private static bool IsNodeVisible(Godot.Control node) => node.Visible && node.AncestorsVisible;
+        private static Dictionary<string, object?> Error(string message) => new() { ["status"] = "error", ["error"] = message };
         private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<object> tips, bool strict = false) => [];
         private static List<Dictionary<string, object?>> BuildAllPlayersState(RunState runState) => [];
         private static Dictionary<string, object?> BuildCardInfo(CardModel card, PileType pile)

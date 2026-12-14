@@ -41,6 +41,10 @@ Late の追加・パイル通知、Dominion、溶けたレリック、フック�
 `is_proceed: false` の最終選択肢、現在のレイアウト、可視性・有効性、選択位置・本人・選択肢の参照、読取失敗と復旧、
 遅延初期化を起こさないこと、対象外のイベントとモードでの省略を検査する。
 
+エンシェントの会話は本番の `BuildEventState`、`FormatEventMarkdown`、`ExecuteAdvanceDialogue` を取り込む。
+スタブの同じレイアウトで 0→1→2 の遷移、手前の候補が受付不可で最終行の祝福だけが受付可能になること、
+クリックの回数、最終行と単行での拒否、通常イベント・初期化前・消去後の出力、照合と読み取りの失敗を検査する。
+
 ```fish
 dotnet run --project tests/AncientDeckTargetsContract -c Release
 ```
