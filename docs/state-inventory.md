@@ -266,7 +266,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CardModel._currentTarget` | base | McpMod.StateAllowlist.Generated.cs:19 | allowlist |
 | `CardModel._currentUpgradeLevel` | base | McpMod.CombatUpgradePreview.cs:137, McpMod.CombatUpgradePreview.cs:188, McpMod.CombatUpgradePreview.cs:292 … | mod-scan |
 | `CardModel._deckVersion` | base | McpMod.StateAllowlist.Generated.cs:22 | allowlist |
-| `CardModel._dynamicVars` | base | McpMod.CardDetails.cs:72, McpMod.StateBuilder.cs:2049, McpMod.StateBuilder.cs:2090 … | mod-scan |
+| `CardModel._dynamicVars` | base | McpMod.CardDetails.cs:72, McpMod.StateBuilder.cs:2042, McpMod.StateBuilder.cs:2083 … | mod-scan |
 | `CardModel._energyCost` | base | McpMod.AbundanceObservationContext.cs:43, McpMod.AbundanceObservationContext.cs:52, McpMod.CardEnergyCost.cs:36 … | mod-scan |
 | `CardModel._exhaustOnNextPlay` | base | McpMod.CardSelection.cs:218, McpMod.ChooseCardSelection.cs:43, McpMod.SelectionCandidate.cs:92 … | mod-scan |
 | `CardModel._extraReplayThisTurn` | base | McpMod.CardDetails.cs:111 | mod-scan |
@@ -310,13 +310,13 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `EnchantmentModel._status` | base | McpMod.ArrowState.cs:28, McpMod.CardDetails.cs:140 | mod-scan |
 | `Momentum._extraDamage` | enchantment | McpMod.CardDetails.cs:162 | mod-scan |
 | `CardEnergyCost.Canonical` | entity | McpMod.CardEnergyCost.cs:47 | mod-scan |
-| `CardEnergyCost.CostsX` | entity | McpMod.AbundanceObservationContext.cs:43, McpMod.CardEnergyCost.cs:45, McpMod.StateBuilder.cs:1900 | mod-scan |
+| `CardEnergyCost.CostsX` | entity | McpMod.AbundanceObservationContext.cs:43, McpMod.CardEnergyCost.cs:45, McpMod.StateBuilder.cs:1893 | mod-scan |
 | `CardEnergyCost._base` | entity | energy_cost.base_raw（GetWithModifiers(None)。McpMod.CardEnergyCost.cs:46） | manual |
 | `CardEnergyCost._capturedXValue` | entity | McpMod.CardEnergyCost.cs:49 | mod-scan |
 | `CardEnergyCost._localModifiers` | entity | energy_cost の local_modifiers（McpMod.CardEnergyCost.cs:52。ReadLocalEnergyCostModifiers〔同 :103〕が cost.GetType() で読むので型の文脈が無く、mod-scan では数えない） | manual |
 | `CombatRoom.RoomType` | entity | McpMod.BattlePotionRewardContext.cs:30, McpMod.BossRewardExit.cs:23, McpMod.DecisionContext.cs:127 … | manual |
 | `CombatState.BadgeModels` | entity | McpMod.StateAllowlist.Generated.cs:131 | allowlist |
-| `CombatState.CurrentSide` | entity | McpMod.CombatLog.cs:99, McpMod.Helpers.cs:46, McpMod.MultiplayerState.cs:293 … | mod-scan |
+| `CombatState.CurrentSide` | entity | McpMod.CombatLog.cs:99, McpMod.Helpers.cs:46, McpMod.MultiplayerState.cs:283 … | mod-scan |
 | `CombatState.Dominion` | entity | 適用中の支配。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。 | manual |
 | `CombatState.Modifiers` | entity | 適用中の修飾子。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。 | manual |
 | `CombatState.RoundNumber` | entity | McpMod.CombatLog.cs:98, McpMod.EntropicBrew.cs:125, McpMod.MultiplayerActions.cs:126 … | mod-scan |
@@ -330,8 +330,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Creature.IsAttacking` | entity | McpMod.StateAllowlist.Generated.cs:135 | allowlist |
 | `Creature.Side` | entity | McpMod.CombatLogPatches.cs:849, McpMod.PotionUsabilityLive.cs:170, McpMod.PotionUsabilityLive.cs:289 | mod-scan |
 | `Creature.SlotName` | entity | McpMod.EnemyMoveContext.cs:106, McpMod.EnemyMoveContext.cs:94 | mod-scan |
-| `Creature._block` | entity | McpMod.CombatLogPatches.cs:898, McpMod.MultiplayerState.cs:417, McpMod.PetsState.cs:106 … | mod-scan |
-| `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:853, McpMod.CombatLogPatches.cs:896, McpMod.MultiplayerState.cs:410 … | mod-scan |
+| `Creature._block` | entity | McpMod.CombatLogPatches.cs:898, McpMod.MultiplayerState.cs:409, McpMod.PetsState.cs:106 … | mod-scan |
+| `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:853, McpMod.CombatLogPatches.cs:896, McpMod.MultiplayerState.cs:402 … | mod-scan |
 | `Creature._maxHp` | entity | McpMod.CombatLogPatches.cs:854, McpMod.CombatLogPatches.cs:897, McpMod.EventRandomInputs.cs:58 … | mod-scan |
 | `Creature._powers` | entity | McpMod.StateAllowlist.Generated.cs:137 | allowlist |
 | `CrystalSphereCell.X` | entity | McpMod.CrystalSphere.cs:120, McpMod.CrystalSphere.cs:132, McpMod.CrystalSphere.cs:181 … | manual |
@@ -340,14 +340,14 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereItem.Position` | entity | McpMod.AutoPlayReservation.cs:248, McpMod.CombatHistory.cs:244, McpMod.CombatHistory.cs:252 … | manual |
 | `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:171 | manual |
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:169 | manual |
-| `EncounterModel.ShouldGiveRewards` | entity | McpMod.BattlePotionRewardContext.cs:42, McpMod.StateBuilder.cs:860 | manual |
+| `EncounterModel.ShouldGiveRewards` | entity | McpMod.BattlePotionRewardContext.cs:42, McpMod.StateBuilder.cs:853 | manual |
 | `EventOption.IsLocked` | entity | McpMod.Actions.cs:2515, McpMod.Actions.cs:592, McpMod.EventDeckTargets.cs:37 … | manual |
-| `EventOption.IsProceed` | entity | McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:67, McpMod.StateBuilder.cs:2497 | manual |
+| `EventOption.IsProceed` | entity | McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:67, McpMod.StateBuilder.cs:2490 | manual |
 | `EventOption.TextKey` | entity | McpMod.StateAllowlist.Generated.cs:141 | allowlist |
 | `EventOption.WasChosen` | entity | McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:177, McpMod.EventEnchantmentTargets.cs:67 … | manual |
 | `ExtraPlayerFields.CardShopRemovalsUsed` | entity | McpMod.StateAllowlist.Generated.cs:46 | allowlist |
-| `MapPoint.Children` | entity | McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224, McpMod.StateBuilder.cs:2877 … | manual |
-| `MapPoint.PointType` | entity | McpMod.MapPotionNote.cs:137, McpMod.MapPotionRewardContext.cs:222, McpMod.StateBuilder.cs:2837 … | manual |
+| `MapPoint.Children` | entity | McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224, McpMod.StateBuilder.cs:2870 … | manual |
+| `MapPoint.PointType` | entity | McpMod.MapPotionNote.cs:137, McpMod.MapPotionRewardContext.cs:222, McpMod.StateBuilder.cs:2830 … | manual |
 | `MapPoint.coord` | entity | 幕地図上の座標。ボス報酬では第1ボスから退出する場合の第2ボス座標を公開する。分岐の現在地照合には点の参照を使う。 | manual |
 | `MerchantInventory._purchaseInFlight` | entity | McpMod.StateAllowlist.Generated.cs:145 | allowlist |
 | `MonsterMoveStateMachine.StateLog` | entity | McpMod.EnemyMoveState.cs:103, McpMod.EnemyMoveState.cs:45 | mod-scan |
@@ -366,36 +366,36 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NTreasureRoomRelicCollection._holdersInUse` | entity | InitializeRelics が提示に使う holder を集め、AnimateRelicAwards が次回の列に更新する。表示中で全件が CurrentRelics と一致する列だけを出す。 | manual |
 | `NTreasureRoomRelicCollection._isEmptyChest` | entity | McpMod.StateAllowlist.Generated.cs:153 | allowlist |
 | `NTreasureRoomRelicCollection._relicPickingCompleteTaskCompletionSource` | entity | RelicPickingFinished の Task の正常完了を通常退出できる条件に使う。 | manual |
-| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3719, McpMod.Treasure.cs:184 … | manual |
-| `NTreasureRoomRelicHolder.Relic` | entity | McpMod.RelicSelection.cs:43, McpMod.StateBuilder.cs:2501, McpMod.Treasure.cs:225 | manual |
+| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3712, McpMod.Treasure.cs:184 … | manual |
+| `NTreasureRoomRelicHolder.Relic` | entity | McpMod.RelicSelection.cs:43, McpMod.StateBuilder.cs:2494, McpMod.Treasure.cs:225 | manual |
 | `Player.Character` | entity | McpMod.Actions.cs:2511, McpMod.Actions.cs:2512, McpMod.Actions.cs:2513 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
 | `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:104, McpMod.CardSelection.cs:151 … | mod-scan |
 | `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:83, McpMod.Profile.cs:329, McpMod.Wiki.cs:74 | mod-scan |
 | `Player.DiscoveredPotions` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:331 | mod-scan |
 | `Player.DiscoveredRelics` | entity | McpMod.Compendium.cs:84, McpMod.Profile.cs:330, McpMod.Wiki.cs:78 | mod-scan |
-| `Player.MaxEnergy` | entity | McpMod.StateBuilder.cs:1204 | mod-scan |
+| `Player.MaxEnergy` | entity | McpMod.StateBuilder.cs:1197 | mod-scan |
 | `Player.NetId` | entity | McpMod.CardIdentity.cs:110, McpMod.ChoiceAwaitChain.cs:235, McpMod.ChoiceAwaitChain.cs:252 … | mod-scan |
 | `Player.UnlockState` | entity | McpMod.EventCardRewards.cs:169, McpMod.EventRandomInputs.cs:91, McpMod.GenerationPool.cs:41 … | mod-scan |
 | `Player._canUseOrRemovePotions` | entity | McpMod.PotionUsabilityLive.cs:159 | mod-scan |
-| `Player._gold` | entity | McpMod.MultiplayerState.cs:412, McpMod.PowerInternalState.cs:47, McpMod.ShopState.cs:109 … | mod-scan |
+| `Player._gold` | entity | McpMod.MultiplayerState.cs:404, McpMod.PowerInternalState.cs:47, McpMod.ShopState.cs:109 … | mod-scan |
 | `Player._potionSlots` | entity | McpMod.StateAllowlist.Generated.cs:157 | allowlist |
 | `Player._relics` | entity | player.relics（McpMod.StateBuilder.cs:1743） | manual |
 | `Player._runPiles` | entity | player.deck（McpMod.StateBuilder.cs:1794） | manual |
 | `Player.PlayerOdds.PotionReward.CurrentValue` | entity | McpMod.StateAllowlist.Generated.cs:155 | allowlist |
-| `PlayerCombatState.DiscardPile` | entity | McpMod.StateBuilder.cs:1748, McpMod.StateBuilder.cs:1754 | mod-scan |
-| `PlayerCombatState.DrawPile` | entity | McpMod.ChoiceAwaitChain.cs:134, McpMod.ChoiceAwaitChain.cs:394, McpMod.StateBuilder.cs:1747 … | mod-scan |
-| `PlayerCombatState.ExhaustPile` | entity | McpMod.StateBuilder.cs:1749, McpMod.StateBuilder.cs:1755 | mod-scan |
+| `PlayerCombatState.DiscardPile` | entity | McpMod.StateBuilder.cs:1741, McpMod.StateBuilder.cs:1747 | mod-scan |
+| `PlayerCombatState.DrawPile` | entity | McpMod.ChoiceAwaitChain.cs:134, McpMod.ChoiceAwaitChain.cs:394, McpMod.StateBuilder.cs:1740 … | mod-scan |
+| `PlayerCombatState.ExhaustPile` | entity | McpMod.StateBuilder.cs:1742, McpMod.StateBuilder.cs:1748 | mod-scan |
 | `PlayerCombatState.Hand` | entity | McpMod.Actions.cs:197, McpMod.Actions.cs:269, McpMod.CardStarXValue.cs:22 … | mod-scan |
-| `PlayerCombatState.OrbQueue` | entity | McpMod.StateBuilder.cs:1766 | mod-scan |
-| `PlayerCombatState.PlayPile` | entity | McpMod.StateBuilder.cs:1750, McpMod.StateBuilder.cs:1756 | mod-scan |
+| `PlayerCombatState.OrbQueue` | entity | McpMod.StateBuilder.cs:1759 | mod-scan |
+| `PlayerCombatState.PlayPile` | entity | McpMod.StateBuilder.cs:1743, McpMod.StateBuilder.cs:1749 | mod-scan |
 | `PlayerCombatState.TurnNumber` | entity | McpMod.Actions.cs:279, McpMod.CombatHistory.cs:36, McpMod.EntropicBrew.cs:126 … | mod-scan |
 | `PlayerCombatState._arrows` | entity | McpMod.StateAllowlist.Generated.cs:159 | allowlist |
 | `PlayerCombatState._energy` | entity | McpMod.CardStarXValue.cs:46, McpMod.CombatLogPatches.cs:306, McpMod.CombatLogPatches.cs:905 … | mod-scan |
 | `PlayerCombatState._pets` | entity | McpMod.StateAllowlist.Generated.cs:161 | allowlist |
-| `PlayerCombatState._phase` | entity | McpMod.Helpers.cs:26, McpMod.Helpers.cs:36, McpMod.StateBuilder.cs:774 | mod-scan |
+| `PlayerCombatState._phase` | entity | McpMod.Helpers.cs:26, McpMod.Helpers.cs:36, McpMod.StateBuilder.cs:767 | mod-scan |
 | `PlayerCombatState._piles` | entity | McpMod.TransformationOptions.cs:29, McpMod.TransformationOptions.cs:44 | manual |
-| `PlayerCombatState._stars` | entity | McpMod.StateBuilder.cs:1729, McpMod.StateBuilder.cs:1731 | mod-scan |
+| `PlayerCombatState._stars` | entity | McpMod.StateBuilder.cs:1722, McpMod.StateBuilder.cs:1724 | mod-scan |
 | `RunManager.IsChangingRooms` | entity | McpMod.CrystalSphere.cs:110, McpMod.DeckDecisionCards.cs:119, McpMod.DeckEffectSelections.cs:48 … | manual |
 | `RunState.Acts` | entity | McpMod.StateAllowlist.Generated.cs:165 | allowlist |
 | `RunState.CurrentMapCoord` | entity | McpMod.BattlePotionRewardContext.cs:48 | manual |
@@ -421,7 +421,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `KnowledgeDemon.DynamicVars.DisintegrationPower` | monster | ChooseCurse が生成したカード Disintegration の DynamicVars を書き換える（モンスター自身の変数ではない）。カードの dynamic_vars に出る（McpMod.CardDetails.cs:72） | manual |
 | `KnowledgeDemon._curseOfKnowledgeCounter` | monster | McpMod.EnemyCombatState.cs:82 | mod-scan |
 | `LivingFog._bloatAmount` | monster | McpMod.EnemyCombatState.cs:86 | mod-scan |
-| `MonsterModel.NextMove` | base | McpMod.EnemyMoveState.cs:30, McpMod.EnemyStunHandler.cs:48, McpMod.StateBuilder.cs:2283 … | mod-scan |
+| `MonsterModel.NextMove` | base | McpMod.EnemyMoveState.cs:30, McpMod.EnemyStunHandler.cs:48, McpMod.StateBuilder.cs:2276 … | mod-scan |
 | `MonsterModel._isPerformingMove` | base | McpMod.StateAllowlist.Generated.cs:147 | allowlist |
 | `MonsterModel._moveStateMachine` | base | McpMod.EnemyMoveState.cs:32 | mod-scan |
 | `MonsterModel._spawnedThisTurn` | base | McpMod.EnemyMoveState.cs:80 | mod-scan |
@@ -563,7 +563,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Regalite._usedThisTurn` | other-character | McpMod.RelicCombatState.cs:82 | mod-scan |
 | `RelicModel._dynamicVars` | base | McpMod.StateAllowlist.Generated.cs:163 | allowlist |
 | `RelicModel._floorAddedToDeck` | base | McpMod.StateAllowlist.Generated.cs:94 | allowlist |
-| `RelicModel._isMelted` | base | McpMod.EventCardRewards.cs:125, McpMod.PetsState.cs:66, McpMod.StateBuilder.cs:1816 | mod-scan |
+| `RelicModel._isMelted` | base | McpMod.EventCardRewards.cs:125, McpMod.PetsState.cs:66, McpMod.StateBuilder.cs:1809 | mod-scan |
 | `RelicModel._isWax` | base | McpMod.StateAllowlist.Generated.cs:97 | allowlist |
 | `RelicModel._status` | base | McpMod.StateAllowlist.Generated.cs:100 | allowlist |
 | `RuinedHelmet._usedThisCombat` | ironclad | McpMod.RelicCombatState.cs:85 | mod-scan |

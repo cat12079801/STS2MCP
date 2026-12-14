@@ -3650,7 +3650,10 @@ Markdown は `Combat state: has spoken: no` の形（読取失敗は `null (理�
 ソロ・マルチの進行中の `monster` / `elite` / `boss` と、同じ戦闘の `battle` が付く
 `hand_select` / `card_select` / `bundle_select` / `relic_select` 等に `battle.potion_reward_context` を返す。
 `CombatManager.IsInProgress` が真で、現在室と管理中の戦闘が同じ戦闘実体を参照することを確認する。
-戦闘の準備中・終了後の境界、報酬、メニュー、戦闘外の選択では省略する。地図を重ねたときは地図の契約を使う。
+戦闘の準備中・終了後の境界、報酬、メニュー、戦闘外の選択では省略する。`state_type: "map"` では地図の契約を使う。
+地図だけに覆われた選択 overlay は選択画面のままなので、進行中の戦闘なら `battle` と投影条件を持つ。
+マルチでは地図に覆われた戦闘本体・手札選択や、ラン内メニューが覆っている戦闘・選択でも従来の `state_type` と `battle` を返す。
+この場合は `battle.potion_reward_context` と戦闘用の `player.potion_reward_base_odds` を省略する。
 本人の [`player.potion_reward_base_odds`](#ポーション報酬基礎率schema-2180) は標準投影の適用可否と独立して読む。
 
 | キー | JSON 型 | 意味とゲーム側の出典（v0.115.0、`sts2-370a9fc5`） |
@@ -3662,7 +3665,7 @@ Markdown は `Combat state: has spoken: no` の形（読取失敗は `null (理�
 | `standard_roll_on_win` | bool または null | 標準ソロで、勝利時に `RewardsSet.RollForPotionAndAddTo` に入るか。下記の順に判定する。 |
 | `forced` | bool または null | 標準投影対象のとき、本人と現在室に対する `Hook.ShouldForcePotionReward` の実値。最終幕 Boss や報酬なしで `standard_roll_on_win: false` の場合でも true になりうる。 |
 | `current_position` | `{col: int, row: int}` または null | `RunState.CurrentMapCoord` の 0 始まり座標。座標がなければ null。 |
-| `run_instance_id` | string または null | 単人 map と戦闘で共通の不透明なラン実体 ID。同一 MOD プロセスの同一 `RunState` で一定。ロードで実体が替わったときや MOD 再起動後は再観測する。 |
+| `run_instance_id` | string（常に文字列） | 単人 map と戦闘で共通の不透明なラン実体 ID。同一 MOD プロセスの同一 `RunState` で一定。ロードで実体が替わったときや MOD 再起動後は再観測する。 |
 | `unavailable_reasons` | object（欠測時） | null になったフィールドのキー別の理由。取得できたフィールドは保持する。 |
 
 1. `standard_projection: false` なら `standard_roll_on_win` と `forced` は null、理由は `standard_projection_disabled`。標準投影が欠測なら両方 null、理由は `standard_projection_unavailable`。
@@ -3977,7 +3980,7 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 | `is_final_act` | bool または null | `RunState.CurrentActIndex` が有効範囲内にあり、`Acts.Count - 1` と一致するか。`RewardsSet.WithRewardsFromRoom` は最終幕の Boss を通常報酬生成の対象から外す。第 2 ボスにも同じ条件がかかる。 |
 | `forced_by_room` | object、各値は bool または null | `Monster`・`Elite`・`Boss` ごとに本人への `Hook.ShouldForcePotionReward` の判定。`RunState.IterateHookListeners` は溶解したレリックを除外し、`WhiteBeastStatue.ShouldForcePotionReward` は所有者の戦闘部屋で真を返す。表示可否は通常報酬の生成条件を先に適用するので、最終幕 Boss はフックの値によらず表示対象外。 |
 | `input_id` | string または null | MOD が同じラン実体の本人・幕・訪問列（末尾が現在地）・公開地図の座標と種別と辺・本人の基礎率・上記の判定を結び付ける。同じプロセスの同じラン実体で観測が同じ間は同じ ID を返す。ID の材料は MOD の起動時刻とラン実体ごとの番号を含むので、保存して再開した後・ゲームを再起動した後は ID が変わる。state を読み直して最新の ID を使う。未訪問の部屋の内訳、次の遭遇、シード、乱数の状態を ID に含めない。 |
-| `run_instance_id` | string または null | schema 3.1.0 から。ラン実体と MOD の起動ごとに一定の不透明な ID。本人、幕、座標、基礎率、シード、乱数は材料に含まない。戦闘との照合に使う。 |
+| `run_instance_id` | string（常に文字列） | schema 3.1.0 から。ラン実体と MOD の起動ごとに一定の不透明な ID。本人、幕、座標、基礎率、シード、乱数は材料に含まない。戦闘との照合に使う。 |
 
 欠測項目は `null` とし、`map.potion_reward_context.unavailable_reasons` にキー別の理由を返す。部屋別判定の理由のキーは
 `forced_by_room.Elite` のような形式。投影対象外では `standard_projection: false` を返し、部屋別判定は `null` と
@@ -4669,7 +4672,7 @@ Blitz を除く `screen_type: "enchant"` に、`card_select.enchantment_id` と 
 
 - `state_type` は変えない。戦闘中の `player` は 4 つの山・手札・エナジー・status と、条件を満たすときは
   [本人の戦闘個体 ID](#本人の戦闘個体-idschema-1190) を持つ（`battle` の有無によらない）。
-- 選択画面に地図が重なっている間は `state_type: "map"` を返す（schema 3.1.0）。
+- 地図が選択 overlay を覆っていても、進行中の戦闘の選択なら `battle` を付ける。
 - `battle` を作れなかったときは warning `battle.selection` を出して `battle` を省き、選択画面の残りの state はそのまま返す。
 - `battle` の中身と隠す情報は戦闘の画面と同じ（山札の順は出さない）。手番の初めのドローの途中で開いた画面では
   `is_play_phase` が false のことがある。
@@ -5009,7 +5012,7 @@ A と S は等値比較に使う。ローカル chooser・試行・入口・候�
 #### 隠れている選択画面（`screen_visible` / `hidden_by` / `reveal_on_action`、追加、schema 4）
 
 選択画面は overlay stack の一番上にあっても見えていないことがある。`state_type` は `card_select` のまま、
-grid と choose の両方に次を出す。戦闘室で地図が重なっている間は `map` を返す（schema 3.1.0）。
+戦闘室で地図が重なっている場合も、grid と choose の両方に次を出す。
 
 | 項目 | 型 | 意味 |
 |---|---|---|

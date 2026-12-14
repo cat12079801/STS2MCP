@@ -439,13 +439,6 @@ public static partial class McpMod
             foreach (var entry in pauseState)
                 result[entry.Key] = entry.Value;
         }
-        else if (mapIsOpen && currentRoom is CombatRoom
-            && topOverlay is (NCardGridSelectionScreen or NChooseACardSelectionScreen
-                or NChooseABundleSelectionScreen or NChooseARelicSelection))
-        {
-            result["state_type"] = "map";
-            result["map"] = BuildMapState(runState);
-        }
         else if (topOverlay is NCardGridSelectionScreen cardSelectScreen)
         {
             result["state_type"] = "card_select";
@@ -668,7 +661,7 @@ public static partial class McpMod
         OpenCardSelections.DropOtherCombats(liveSelectionCombat, CaptureCombatAttempt(liveSelectionCombat, liveOnly: true));
         // Hook calls (await_chain listener lists) of a fight that is gone never complete either.
         HookListSnapshots.DropOtherCombats(liveSelectionCombat);
-        if (!mapIsOpen && currentRoom is CombatRoom selectionCombatRoom
+        if (currentRoom is CombatRoom selectionCombatRoom
             && ShouldAttachSelectionBattle(
                 result.GetValueOrDefault("state_type") as string, result.ContainsKey("battle"),
                 inCombatRoom: true, combatInProgress: IsCurrentBattle(runState, selectionCombatRoom, liveSelectionCombat)))

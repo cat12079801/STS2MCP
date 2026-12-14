@@ -82,21 +82,8 @@ public static partial class McpMod
         var topOverlay = NOverlayStack.Instance?.Peek();
         var currentRoom = runState.CurrentRoom;
         bool mapIsOpen = IsMapScreenOpenOrVisible();
-        var menuState = TryBuildSettingsMenuState(tree?.Root, inRun: true) ?? TryBuildPauseMenuState(tree?.Root);
 
-        if (menuState != null)
-        {
-            foreach (var entry in menuState)
-                result[entry.Key] = entry.Value;
-        }
-        else if (mapIsOpen && currentRoom is CombatRoom
-            && topOverlay is (NCardGridSelectionScreen or NChooseACardSelectionScreen
-                or NChooseABundleSelectionScreen or NChooseARelicSelection))
-        {
-            result["state_type"] = "map";
-            result["map"] = BuildMultiplayerMapState(runState);
-        }
-        else if (topOverlay is NCardGridSelectionScreen cardSelectScreen)
+        if (topOverlay is NCardGridSelectionScreen cardSelectScreen)
         {
             result["state_type"] = "card_select";
             result["card_select"] = BuildCardSelectState(cardSelectScreen, runState, localPlayer);
@@ -145,12 +132,7 @@ public static partial class McpMod
         }
         else if (currentRoom is CombatRoom combatRoom)
         {
-            if (mapIsOpen)
-            {
-                result["state_type"] = "map";
-                result["map"] = BuildMultiplayerMapState(runState);
-            }
-            else if (CombatManager.Instance.IsInProgress)
+            if (CombatManager.Instance.IsInProgress)
             {
                 var playerHand = NPlayerHand.Instance;
                 if (playerHand != null && playerHand.IsInCardSelection)
@@ -162,8 +144,13 @@ public static partial class McpMod
                 else
                 {
                     result["state_type"] = ReadCombatScreenType(combatRoom);
-                    result["battle"] = BuildMultiplayerBattleState(runState, combatRoom, localPlayer);
+                    result["battle"] = BuildMultiplayerBattleState(runState, combatRoom, localPlayer, mapCoversBattle: mapIsOpen);
                 }
+            }
+            else if (IsMapScreenOpenOrVisible())
+            {
+                result["state_type"] = "map";
+                result["map"] = BuildMultiplayerMapState(runState);
             }
             else
             {
@@ -253,12 +240,14 @@ public static partial class McpMod
         OpenCardSelections.DropOtherCombats(liveSelectionCombat, CaptureCombatAttempt(liveSelectionCombat, liveOnly: true));
         // Hook calls (await_chain listener lists) of a fight that is gone never complete either.
         HookListSnapshots.DropOtherCombats(liveSelectionCombat);
-        if (!mapIsOpen && currentRoom is CombatRoom selectionCombatRoom
+        if (currentRoom is CombatRoom selectionCombatRoom
             && ShouldAttachSelectionBattle(
                 result.GetValueOrDefault("state_type") as string, result.ContainsKey("battle"),
                 inCombatRoom: true, combatInProgress: IsCurrentBattle(runState, selectionCombatRoom, liveSelectionCombat)))
         {
-            try { result["battle"] = BuildMultiplayerBattleState(runState, selectionCombatRoom, localPlayer); }
+            // Hand selection is part of the covered combat UI. Selection overlays keep their own state under the map.
+            bool mapCoversBattle = mapIsOpen && result.ContainsKey("hand_select");
+            try { result["battle"] = BuildMultiplayerBattleState(runState, selectionCombatRoom, localPlayer, mapCoversBattle); }
             catch (Exception ex) { Warn("battle.selection", ex); }
         }
 
@@ -276,7 +265,8 @@ public static partial class McpMod
         return result;
     }
 
-    private static Dictionary<string, object?> BuildMultiplayerBattleState(RunState runState, CombatRoom combatRoom, Player? player)
+    private static Dictionary<string, object?> BuildMultiplayerBattleState(
+        RunState runState, CombatRoom combatRoom, Player? player, bool mapCoversBattle)
     {
         var combatState = CombatManager.Instance.DebugOnlyGetState();
         var battle = new Dictionary<string, object?>();
@@ -297,7 +287,9 @@ public static partial class McpMod
         battle["enemies"] = BuildEnemyList(combatState);
         AttachCreatureActivity(battle, combatState);
         battle["enemy_move_context"] = BuildEnemyMoveContext(combatState);
-        AttachBattlePotionRewardContext(battle, runState, combatRoom, combatState, player);
+        // Preserve multiplayer screen routing when the map or a run submenu covers combat.
+        if (!mapCoversBattle && GetOpenRunSubmenu((Engine.GetMainLoop() as SceneTree)?.Root) == null)
+            AttachBattlePotionRewardContext(battle, runState, combatRoom, combatState, player);
 
         return battle;
     }

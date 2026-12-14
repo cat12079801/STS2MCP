@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 STS2_MCP.McpMod.RunSelectionBattleContract();
 
 namespace STS2_MCP
@@ -55,8 +57,11 @@ namespace STS2_MCP
             string multi = File.ReadAllText(Path.Combine(sources, "McpMod.MultiplayerState.cs"));
             string mod = File.ReadAllText(Path.Combine(sources, "McpMod.cs"));
 
-            CheckWiring(builder, "単独", "BuildBattleState", "NCardGridSelectionScreen cardSelectScreen");
-            CheckWiring(multi, "マルチ", "BuildMultiplayerBattleState", "NCardGridSelectionScreen cardSelectScreen");
+            CheckMapCoveredCardSelectWiring(builder, "単独");
+            CheckMapCoveredCardSelectWiring(multi, "マルチ");
+            CheckWiring(builder, "単独", "BuildBattleState");
+            CheckWiring(multi, "マルチ", "BuildMultiplayerBattleState", multiplayer: true);
+            CheckMultiplayerCoverWiring(multi);
             CheckActivityWiring(builder, "BuildBattleState");
             CheckActivityWiring(multi, "BuildMultiplayerBattleState");
 
@@ -65,7 +70,7 @@ namespace STS2_MCP
             battleBody = battleBody[..battleBody.IndexOf("return battle;\n    }", StringComparison.Ordinal)];
             Check(!battleBody.Contains("Pile", StringComparison.Ordinal), "battle は山の中身を持たない（隠す情報は player 側の規則のまま）");
 
-            Check(System.Text.RegularExpressions.Regex.IsMatch(mod, @"public const string StateSchema = ""3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";")
+            Check(Regex.IsMatch(mod, @"public const string StateSchema = ""3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";")
                 && mod.Contains("/// 1.4.0: every selection state (*_select) shown while a fight is in progress carries battle", StringComparison.Ordinal),
                 "追加は MINOR（1.4.0。版の値そのものは V0113CompatContract）");
 
@@ -84,16 +89,42 @@ namespace STS2_MCP
                 $"{battleBuilder}: 敵の ID を準備してから活動列を組み立てる");
         }
 
-        private static void CheckWiring(string source, string label, string battleBuilder, string gridBranch)
+        private static void CheckMapCoveredCardSelectWiring(string source, string label)
         {
-            string attach = $"result[\"battle\"] = {battleBuilder}(runState, selectionCombatRoom, localPlayer);";
+            string dispatch = source[source.IndexOf("var topOverlay = NOverlayStack.Instance?.Peek();", StringComparison.Ordinal)..];
+            int map = dispatch.IndexOf("result[\"state_type\"] = \"map\";", StringComparison.Ordinal);
+            Check(map > 0 && new[]
+            {
+                @"if \(topOverlay is NCardGridSelectionScreen cardSelectScreen\)\s*\{\s*result\[""state_type""\] = ""card_select"";\s*result\[""card_select""\] = BuildCardSelectState\(",
+                @"if \(topOverlay is NChooseACardSelectionScreen chooseCardScreen\)\s*\{\s*result\[""state_type""\] = ""card_select"";\s*result\[""card_select""\] = BuildChooseCardState\("
+            }.All(branch => Regex.IsMatch(dispatch[..map], branch))
+                && Regex.IsMatch(dispatch, @"if \(currentRoom is CombatRoom selectionCombatRoom\s*&& ShouldAttachSelectionBattle\(")
+                && Attach("card_select") && !Attach("card_select", inProgress: false),
+                $"{label}: 戦闘室でも地図に覆われた grid・choose は card_select に入り、進行中の戦闘なら battle を付ける");
+        }
+
+        private static void CheckMultiplayerCoverWiring(string source)
+        {
+            Check(!source.Contains("TryBuildSettingsMenuState(", StringComparison.Ordinal)
+                && !source.Contains("TryBuildPauseMenuState(", StringComparison.Ordinal)
+                && Regex.IsMatch(source, @"else if \(currentRoom is CombatRoom combatRoom\)\s*\{\s*if \(CombatManager\.Instance\.IsInProgress\)"),
+                "マルチの画面判定はメニューを割り込ませず、戦闘室では進行中判定が map より先");
+            Check(source.Contains("bool mapCoversBattle = mapIsOpen && result.ContainsKey(\"hand_select\");", StringComparison.Ordinal)
+                && Regex.IsMatch(source, @"if \(!mapCoversBattle && GetOpenRunSubmenu\(\(Engine\.GetMainLoop\(\) as SceneTree\)\?\.Root\) == null\)\s*AttachBattlePotionRewardContext\("),
+                "マルチの地図で戦闘本体や手札選択が覆われる場合と、ラン内メニューが開いた場合はポーション報酬を出さない");
+        }
+
+        private static void CheckWiring(string source, string label, string battleBuilder, bool multiplayer = false)
+        {
+            string selectionCover = multiplayer ? ", mapCoversBattle" : "";
+            string attach = $"result[\"battle\"] = {battleBuilder}(runState, selectionCombatRoom, localPlayer{selectionCover});";
             int central = source.IndexOf(attach, StringComparison.Ordinal);
             int common = source.IndexOf("result[\"run\"] = BuildRunState(runState);", StringComparison.Ordinal);
-            int grid = source.IndexOf(gridBranch, StringComparison.Ordinal);
+            int grid = source.IndexOf("NCardGridSelectionScreen cardSelectScreen", StringComparison.Ordinal);
             Check(central > 0 && common > central && grid > 0 && grid < central,
                 $"{label}: 画面の振り分けの後、run・player の前で一度だけ付ける");
-            int blockStart = source.LastIndexOf("if (!mapIsOpen && currentRoom is CombatRoom selectionCombatRoom", central, StringComparison.Ordinal);
-            Check(blockStart > grid, $"{label}: 地図が閉じていて現在室が CombatRoom のときだけ判定する");
+            int blockStart = source.LastIndexOf("if (currentRoom is CombatRoom selectionCombatRoom", central, StringComparison.Ordinal);
+            Check(blockStart > grid, $"{label}: 現在室が CombatRoom のとき判定する");
             string block = source[blockStart..common];
             Check(block.Contains("ShouldAttachSelectionBattle(", StringComparison.Ordinal)
                 && block.Contains("result.GetValueOrDefault(\"state_type\") as string", StringComparison.Ordinal)
@@ -108,7 +139,8 @@ namespace STS2_MCP
             string dispatch = source[grid..central];
             Check(CountOf(dispatch, $"result[\"battle\"] = {battleBuilder}(") == 1,
                 $"{label}: 振り分けの中の battle は戦闘の画面の 1 か所だけ（hand_select・choose は共通の配線）");
-            string normal = $"result[\"battle\"] = {battleBuilder}(runState, combatRoom, localPlayer);";
+            string normalCover = multiplayer ? ", mapCoversBattle: mapIsOpen" : "";
+            string normal = $"result[\"battle\"] = {battleBuilder}(runState, combatRoom, localPlayer{normalCover});";
             Check(dispatch.IndexOf("CombatManager.Instance.IsInProgress", StringComparison.Ordinal) is var inProgress
                 && inProgress >= 0 && inProgress < dispatch.IndexOf(normal, StringComparison.Ordinal),
                 $"{label}: 通常戦闘の battle は戦闘中に同じビルダーで作る");

@@ -353,11 +353,14 @@ Schema 3.1.0 adds `player.potion_reward_base_odds` (finite game `float`, 1 = 100
 to an active fight and its battle-bearing selections in solo and multiplayer. The base odds are also available on the map and
 belong to the local player; multiplayer `players[]` summaries omit the value. A failed odds read returns null with
 `player.unavailable_reasons.potion_reward_base_odds` and a warning.
+In multiplayer, a map covering the fight or hand selection, or an open run submenu covering the fight or a selection,
+keeps the existing `state_type` and `battle` while omitting both potion reward fields. A selection overlay hidden only
+by the map still carries both fields during an active fight.
 
 The battle context carries `room_type` (Monster / Elite / Boss), `encounter_gives_rewards`, `is_final_act`,
 `standard_projection`, `standard_roll_on_win` and `forced`. The roll field is false when a standard solo win has no standard roll
 and null when projection is disabled or the decision is unavailable. The force hook is independent of that decision.
-Null fields carry a key-specific reason in `unavailable_reasons`. Match `run_instance_id`, `player.player_id`, `run.act`, and
+Null fields carry a key-specific reason in `unavailable_reasons`. Match `run_instance_id` (always a string), `player.player_id`, `run.act`, and
 `current_position` (integer `col` and `row`). For example, a solo map choice at `{col: 2, row: 3}` must match the upcoming
 battle's position, with the same run, player and act. [Full contract](raw-full.md#戦闘中のポーション報酬の投影条件schema-310)
 
@@ -582,7 +585,7 @@ rather than pressing through it (pressing through appends duplicate cards to the
 **A screen can be on top and still hidden.** A selection opened while the map is open (for example by
 the dev console's `relic add` on the map) is pushed hidden under the map, and in combat the peek button hides
 the grid. Hidden `card_select` states carry `screen_visible: false` and a `hidden_by` reason (`map`, `peek`,
-`capstone`, `unknown`). Since schema 3.1.0, a map covering a selection in a combat room reports `state_type: "map"`.
+`capstone`, `unknown`). This also applies in a combat room. An active fight's selection keeps its `battle` snapshot.
 When `reveal_on_action` is true, `select_card`, `confirm_selection` and
 `cancel_selection` first undo the cover the player's way — the map's own back button (only while it is
 enabled and the map is not traveling), or the peek button's `SetPeeking(false)` — and report it in

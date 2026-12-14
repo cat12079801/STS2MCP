@@ -384,8 +384,10 @@
     [JSON 契約とゲーム側の出典](raw-full.md#ポーション報酬基礎率schema-2180)
   - **戦闘中の投影条件**（schema 3.1.0、`cat12079801/sts2#1921`）は `battle.potion_reward_context` に出す。現在室の部屋種別と遭遇の報酬有無、標準投影と最終幕の判定、勝利時の標準経路、本人への現在室の強制フックを読む。投影対象外や欠測では標準経路が null、標準対象で抽選経路が無いと確定すれば false。欠測は項目別に理由を返す。
     単人 map と戦闘は `run_instance_id`（不透明な文字列）、本人 ID、幕、座標で照合する。例えば `next_options` の `(2, 3)` へ移動したら、戦闘の `current_position` がその座標と一致することを確かめる。
+    マルチでは地図に覆われた戦闘本体・手札選択や、ラン内メニューが覆っている戦闘・選択でも従来の画面種別と `battle` を返し、追加した戦闘時のポーション報酬項目は省く。地図だけに覆われた選択 overlay は `*_select` のままで、進行中の戦闘ならポーション報酬項目も返す。
     導入は fork の契約試験とレビュー、merge SHA の DLL 配備、実機原本の採取、sts2 側の参照・fixture 更新の順。
     [フィールド表と照合例](raw-full.md#戦闘中のポーション報酬の投影条件schema-310)
+  - **本人の `player` を組み立てられない場合**（schema 3.1.0、`cat12079801/sts2#1921`）。ソロ・マルチとも `player` を省いて残りの state を返す。本人を解決できない場合は `local_player_unavailable` の warning を返す。パスは `player`、基礎率の対象画面では `player.potion_reward_base_odds`。本人行の組み立てが例外になった場合は応答全体を失敗させず、`player` パスに例外の warning を返す。基礎率の対象画面では `player.potion_reward_base_odds` パスに `player_state_unavailable` も返す。
   - **マップの経路描画**（schema 2.17.0、`cat12079801/sts2#1834`）の `draw_map_route` は、単人の `POST /api/v1/singleplayer` で現在の幕のマスの中心を指定順に結ぶ。
     `points` に `map.nodes` の `col`・`row` を JSON 整数で2点以上渡す。閲覧用の地図でも使える。
     キャラクターの標準色で1本追記し、既存の線とペンの選択を保つ。マスの選択や移動は発生しない。
