@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
@@ -88,6 +89,7 @@ namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.CommonUi { public class NProceedButton : NClickableControl; }
+namespace MegaCrit.Sts2.Core.Entities.Players { public sealed record Player(ulong NetId); }
 namespace MegaCrit.Sts2.Core.Multiplayer.Game { public enum NetGameType { None, Singleplayer, Host, Client, Replay } }
 namespace MegaCrit.Sts2.Core.Combat
 {
@@ -100,10 +102,11 @@ namespace MegaCrit.Sts2.Core.Combat
 namespace MegaCrit.Sts2.Core.Runs
 {
     public enum GameMode { Standard, Blitz }
-    public sealed record Player(ulong NetId);
     public interface IRunState
     {
         GameMode GameMode { get; }
+        bool IsCustomGame { get; }
+        IReadOnlyList<object> Modifiers { get; }
         IReadOnlyList<Player> Players { get; }
         int CurrentActIndex { get; }
         int TotalFloor { get; }
@@ -111,6 +114,8 @@ namespace MegaCrit.Sts2.Core.Runs
     public sealed class RunState : IRunState
     {
         public GameMode GameMode { get; set; }
+        public bool IsCustomGame { get; set; }
+        public IReadOnlyList<object> Modifiers { get; set; } = [];
         public IReadOnlyList<Player> Players { get; set; } = [new(1234)];
         public int CurrentActIndex { get; set; }
         public int TotalFloor { get; set; }
@@ -119,7 +124,7 @@ namespace MegaCrit.Sts2.Core.Runs
     {
         public sealed class Net { public NetGameType Type = NetGameType.Singleplayer; }
         public static RunManager Instance { get; } = new();
-        public Net NetService { get; } = new();
+        public Net NetService { get; set; } = new();
         public bool IsChangingRooms;
         public RunState? Run;
         public RunState? DebugOnlyGetState() => Run;
@@ -129,7 +134,8 @@ namespace MegaCrit.Sts2.Core.Context
 {
     public static class LocalContext
     {
-        public static Player? GetMe(IRunState run) => run.Players.FirstOrDefault();
+        public static Func<IRunState, Player?> ReadPlayer = run => run.Players.FirstOrDefault();
+        public static Player? GetMe(IRunState run) => ReadPlayer(run);
     }
 }
 namespace MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent

@@ -149,7 +149,8 @@ public static partial class McpMod
     /// 3.7.0: Relic model IDs on relic hover tips (sts2#1889).
     /// 3.8.0: Live DARV and rest site inputs and Pandora's Box return room (sts2#1925).
     /// 3.9.0: Standard solo for the opening Crystal Sphere choices (sts2#1949).
-    public const string StateSchema = "3.9.0";
+    /// 3.10.0: Standard solo for the foreground Crystal Sphere and its matched inputs (sts2#1948).
+    public const string StateSchema = "3.10.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

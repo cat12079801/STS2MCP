@@ -246,7 +246,15 @@ namespace MegaCrit.Sts2.Core.Runs
 {
     public enum GameMode { Standard, Daily, Dread, Blitz }
 
-    public sealed class RunState
+    public interface IRunState
+    {
+        GameMode GameMode { get; }
+        bool IsCustomGame { get; }
+        IReadOnlyList<AbstractModel> Modifiers { get; }
+        IReadOnlyList<Player> Players { get; }
+    }
+
+    public sealed class RunState : IRunState
     {
         public IReadOnlyList<Player> Players { get; set; } = [];
         public IReadOnlyList<AbstractModel> RunModels { get; } = [];

@@ -340,22 +340,22 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:853, McpMod.CombatLogPatches.cs:896, McpMod.MultiplayerState.cs:406 … | mod-scan |
 | `Creature._maxHp` | entity | McpMod.CombatLogPatches.cs:854, McpMod.CombatLogPatches.cs:897, McpMod.EventRandomInputs.cs:58 … | mod-scan |
 | `Creature._powers` | entity | McpMod.StateAllowlist.Generated.cs:137 | allowlist |
-| `CrystalSphereCell.X` | entity | McpMod.CrystalSphere.cs:120, McpMod.CrystalSphere.cs:132, McpMod.CrystalSphere.cs:181 … | manual |
-| `CrystalSphereCell.Y` | entity | McpMod.CrystalSphere.cs:120, McpMod.CrystalSphere.cs:132, McpMod.CrystalSphere.cs:181 … | manual |
-| `CrystalSphereCell._isHidden` | entity | McpMod.CrystalSphere.cs:119, McpMod.CrystalSphere.cs:201, McpMod.CrystalSphere.cs:209 … | manual |
+| `CrystalSphereCell.X` | entity | McpMod.CrystalSphere.cs:134, McpMod.CrystalSphere.cs:146, McpMod.CrystalSphere.cs:206 … | manual |
+| `CrystalSphereCell.Y` | entity | McpMod.CrystalSphere.cs:134, McpMod.CrystalSphere.cs:146, McpMod.CrystalSphere.cs:206 … | manual |
+| `CrystalSphereCell._isHidden` | entity | McpMod.CrystalSphere.cs:133, McpMod.CrystalSphere.cs:226, McpMod.CrystalSphere.cs:234 … | manual |
 | `CrystalSphereItem.Position` | entity | McpMod.AutoPlayReservation.cs:248, McpMod.CombatHistory.cs:244, McpMod.CombatHistory.cs:252 … | manual |
-| `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:171 | manual |
-| `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:169 | manual |
+| `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:196 | manual |
+| `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:194 | manual |
 | `EncounterModel.ShouldGiveRewards` | entity | McpMod.BattlePotionRewardContext.cs:42, McpMod.StateBuilder.cs:879 | manual |
 | `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.StateBuilder.cs:2326, McpMod.StateBuilder.cs:2327 … | manual |
 | `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
 | `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:239, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:231 … | manual |
-| `EventOption.IsLocked` | entity | McpMod.Actions.cs:2549, McpMod.Actions.cs:602, McpMod.CrystalSphereEvent.cs:30 … | manual |
-| `EventOption.IsProceed` | entity | McpMod.CrystalSphereEvent.cs:31, McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:67 … | manual |
+| `EventOption.IsLocked` | entity | McpMod.Actions.cs:2549, McpMod.Actions.cs:602, McpMod.CrystalSphereEvent.cs:28 … | manual |
+| `EventOption.IsProceed` | entity | McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:67 … | manual |
 | `EventOption.Relic` | entity | McpMod.EventRelicOffers.cs:131, McpMod.EventRelicOffers.cs:154, McpMod.EventRelicOffers.cs:214 … | manual |
 | `EventOption.TextKey` | entity | McpMod.StateAllowlist.Generated.cs:143 | allowlist |
 | `EventOption.Title` | entity | McpMod.Actions.cs:1197, McpMod.Actions.cs:1482, McpMod.Actions.cs:2547 … | manual |
-| `EventOption.WasChosen` | entity | McpMod.CrystalSphereEvent.cs:31, McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:177 … | manual |
+| `EventOption.WasChosen` | entity | McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:177 … | manual |
 | `ExtraPlayerFields.CardShopRemovalsUsed` | entity | McpMod.StateAllowlist.Generated.cs:46 | allowlist |
 | `MapPoint.Children` | entity | McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224, McpMod.StateBuilder.cs:2909 … | manual |
 | `MapPoint.PointType` | entity | McpMod.MapPotionNote.cs:137, McpMod.MapPotionRewardContext.cs:222, McpMod.StateBuilder.cs:2869 … | manual |
@@ -414,13 +414,13 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `PlayerCombatState._stars` | entity | McpMod.StateBuilder.cs:1748, McpMod.StateBuilder.cs:1750 | mod-scan |
 | `RelicTrader._newRelics` | entity | McpMod.EventRelicOffers.cs:249 | manual |
 | `RelicTrader._ownedRelics` | entity | McpMod.EventRelicOffers.cs:247 | manual |
-| `RunManager.IsChangingRooms` | entity | McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72, McpMod.CrystalSphere.cs:110 … | manual |
+| `RunManager.IsChangingRooms` | entity | McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72, McpMod.CrystalSphere.cs:124 … | manual |
 | `RunState.Acts` | entity | McpMod.StateAllowlist.Generated.cs:167 | allowlist |
 | `RunState.CurrentMapCoord` | entity | McpMod.BattlePotionRewardContext.cs:48 | manual |
 | `RunState.GameMode` | entity | McpMod.Actions.cs:1086, McpMod.AncientDialogueScenario.cs:108, McpMod.ArchitectInput.cs:20 … | manual |
 | `RunState.Modifiers` | entity | McpMod.StateAllowlist.Generated.cs:103 | allowlist |
-| `RunState._currentActIndex` | entity | McpMod.AncientDialogueScenario.cs:76, McpMod.BossRewardExit.cs:75, McpMod.CrystalSphere.cs:146 … | manual |
-| `RunState._players` | entity | Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。水晶玉の初期二択の standard_solo では参加者1人と本人の参照の一致を確かめる。 | manual |
+| `RunState._currentActIndex` | entity | McpMod.AncientDialogueScenario.cs:76, McpMod.BossRewardExit.cs:75, McpMod.CrystalSphere.cs:166 … | manual |
+| `RunState._players` | entity | Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。水晶玉の初期二択と球の standard_solo では参加者1人と本人の参照の一致を確かめる。 | manual |
 | `RunState._visitedMapCoords` | entity | CurrentMapCoord の元。CurrentMapPoint が現在の地図上の点を取得する。 | manual |
 | `SlipperyBridge._randomCardToLose` | entity | McpMod.StateAllowlist.Generated.cs:169 | allowlist |
 | `TabletOfTruth._decipherCount` | entity | McpMod.StateAllowlist.Generated.cs:171 | allowlist |
@@ -689,10 +689,10 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Player.PlayerCombatState` | PlayerCombatState? | entity | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `Player._runState` | IRunState | entity | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `PlayerCombatState._player` | Player | entity | 他のモデルへの参照（所属） |
-| `RunManager.NetService` | INetGameService | entity | セッションの参照。ボス報酬・アーキテクトの入力可否・地図のポーション報酬の投影・水晶玉の初期二択の standard_solo は Singleplayer を条件にする。 |
+| `RunManager.NetService` | INetGameService | entity | セッションの参照。ボス報酬・アーキテクトの入力可否・地図のポーション報酬の投影・水晶玉の初期二択と球の standard_solo は Singleplayer を条件にする。 |
 | `RunManager.debugAfterCombatRewardsOverride` | Action? | entity | NRewardsScreen.OnProceedButtonPressed が終端で優先するデバッグ処理。存在だけを調べて unknown にする。 |
 | `RunState.CurrentRoom` | AbstractRoom? | entity | 部屋スタックの末尾。ポーション報酬の専用 reader の対象室を進行中の戦闘と参照照合する。 |
-| `RunState.IsCustomGame` | bool | entity | カスタムランの識別。標準ソロ向けのボス報酬とアーキテクトの公開範囲、水晶玉の初期二択の standard_solo に使う。 |
+| `RunState.IsCustomGame` | bool | entity | カスタムランの識別。標準ソロ向けのボス報酬とアーキテクトの公開範囲、水晶玉の初期二択と球の standard_solo に使う。 |
 | `RunState.Map` | ActMap | entity | 現在の幕の地図。ボス報酬では BossMapPoint と SecondBossMapPoint を CurrentMapPoint と参照照合する。ポーション報酬の入力 ID には公開済みの地図の構造と種別だけを使う。 |
 | `RunState._currentRooms` | List<AbstractRoom> | entity | CurrentRoom は部屋スタックの末尾。報酬の部屋種別とイベントの現在の部屋の照合に使う。 |
 | `SlipperyBridge._numberOfHoldOns` | int | entity | SlipperyBridge.HoldOn が進めるしがみついた回数。CurrentHpLoss（3 + 回数）として HOLD_ON 行の説明の HpLoss と ThatDoesDamage の値、ページの本文キー（HOLD_ON_0〜6・LOOP）に表れる。回数は表示中の HpLoss − 3 で決まる |

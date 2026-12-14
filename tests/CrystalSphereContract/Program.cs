@@ -1,7 +1,9 @@
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -25,6 +27,7 @@ namespace STS2_MCP
         private sealed class Cover : IOverlayScreen;
         private static bool _map, _menu, _ftue, _modal;
         private static int _checks;
+        private static readonly List<string> Warnings = [];
 
         // Test doubles stop at the Godot/HTTP boundary. The observers, action dispatch,
         // signal observers and reward session below all come from the linked MOD files.
@@ -45,8 +48,8 @@ namespace STS2_MCP
         private static Dictionary<string, object?> Error(string message) => new() { ["status"] = "error", ["message"] = message };
         private static string? TryReadStringParam(Dictionary<string, JsonElement> data, string key)
             => data.TryGetValue(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-        private static void Warn(string key, Exception exception) { }
-        private static void Warn(string key, string message) { }
+        private static void Warn(string key, Exception exception) => Warn(key, exception.Message);
+        private static void Warn(string key, string message) => Warnings.Add($"{key}: {message}");
 
         private static void Check(bool condition, string message)
         {
@@ -66,6 +69,85 @@ namespace STS2_MCP
             data["x"] = Json(x);
             data["y"] = Json(y);
             return data;
+        }
+
+        private static void CheckStandardSolo(RunState run, NCrystalSphereScreen sphere)
+        {
+            Dictionary<string, object?> Read(bool? expected, string? unavailable = null)
+            {
+                Warnings.Clear();
+                var state = BuildCrystalSphereState(sphere, run);
+                var markdown = new StringBuilder();
+                FormatCrystalSphereMarkdown(markdown, state);
+                bool present = Json(state).TryGetProperty("standard_solo", out var value);
+                Check(expected is bool verdict
+                    ? present && value.ValueKind == (verdict ? JsonValueKind.True : JsonValueKind.False)
+                        && markdown.ToString().Contains($"Standard solo: {(verdict ? "true" : "false")}")
+                    : !present && !markdown.ToString().Contains("Standard solo:"),
+                    $"JSON and Markdown agree on standard_solo ({expected}, {unavailable})");
+                Check(unavailable == null ? Warnings.Count == 0 : Warnings.Any(w =>
+                        w.StartsWith($"crystal_sphere.standard_solo.{unavailable}: ", StringComparison.Ordinal)),
+                    $"standard_solo reports the read failure ({unavailable})");
+                return state;
+            }
+
+            var standard = Read(true);
+            var standardId = standard["input_id"];
+            var big = sphere.GetNodeOrNull<NClickableControl>("%BigDivinationButton")!;
+            Dictionary<string, object?> SetBig(object? id)
+            {
+                var data = Guard(id);
+                data["tool"] = Json("big");
+                return ExecuteCrystalSphereAction(run, "crystal_sphere_set_tool", data);
+            }
+
+            run.IsCustomGame = true;
+            var custom = Read(false);
+            var customId = custom["input_id"];
+            Check(standardId is string && customId is string && !Equals(standardId, customId)
+                && JsonElement.DeepEquals(Json(standard.Where(row => row.Key is not ("standard_solo" or "input_id")).ToDictionary()),
+                    Json(custom.Where(row => row.Key is not ("standard_solo" or "input_id")).ToDictionary())),
+                "the custom flag changes only the verdict and the input ID on the same board");
+            const string stale = "Crystal Sphere input changed; read current state before acting";
+            Check(SetBig(standardId)["message"] is stale && big.Presses == 0,
+                "submission reobserves standard_solo and refuses a stale token before pressing");
+            Check(Ok(SetBig(customId)) && big.Presses == 1,
+                "a current token still allows the same action in custom Standard");
+
+            run.IsCustomGame = false;
+            run.Modifiers = [new object()];
+            Check(Equals(Read(false)["input_id"], customId), "a modifier without the custom flag gives the same false verdict");
+            run.Modifiers = null!;
+            var unknownId = Read(null, "run.modifiers")["input_id"];
+            Check(unknownId is string && !Equals(unknownId, standardId) && !Equals(unknownId, customId)
+                && SetBig(standardId)["message"] is stale && SetBig(customId)["message"] is stale && big.Presses == 1,
+                "the unknown verdict has its own input ID and rejects both prior tokens before pressing");
+            Check(Ok(SetBig(unknownId)) && big.Presses == 2, "a fresh token preserves actions on the observed board");
+            run.Modifiers = [];
+
+            var players = run.Players;
+            var readPlayer = LocalContext.ReadPlayer;
+            LocalContext.ReadPlayer = _ => players[0];
+            run.Players = [new(players[0].NetId)];
+            Check(Read(false)["input_id"] is string, "a different sole player with the same NetId does not count as the local player");
+            run.Players = [players[0], new(2)];
+            Check(Read(false)["input_id"] == null, "multiple players do not gain matched inputs");
+            run.Players = null!;
+            Check(Read(null, "run.players")["input_id"] == null, "unavailable players leave matched input unknown");
+            run.Players = players;
+            LocalContext.ReadPlayer = _ => null;
+            Check(Read(null, "local_player")["input_id"] == null, "missing local identity cannot authorize matched inputs");
+            LocalContext.ReadPlayer = _ => throw new InvalidOperationException("Local player not found in player collection.");
+            Check(Read(null, "local_player")["input_id"] == null && SetBig(standardId)["message"] is stale,
+                "a failed local identity lookup returns an observable board and rejects the old token");
+            LocalContext.ReadPlayer = readPlayer;
+
+            var net = RunManager.Instance.NetService;
+            RunManager.Instance.NetService = null!;
+            Check(Read(null, "net_service")["input_id"] == null && SetBig(standardId)["message"] is stale,
+                "an unavailable network type rejects the old token");
+            RunManager.Instance.NetService = net;
+            Check(Equals(Read(true)["input_id"], standardId), "restoring run conditions restores the original identity");
         }
 
         private static NCrystalSphereScreen CreateSphere(RunState run)
@@ -106,6 +188,7 @@ namespace STS2_MCP
             // Production install is also checked with the real assemblies in PatchTargetsContract.
             InstallCrystalSphereTracking();
             InstallRewardTracking();
+            CheckStandardSolo(run, sphere);
             var initial = Read();
             var firstId = initial["input_id"];
             var publicCells = Rows(initial, "cells");
@@ -141,18 +224,22 @@ namespace STS2_MCP
 
             var inputId = afterSwitch["input_id"];
             var click = Target(1, 0, inputId);
-            foreach (var cover in new Action<bool>[]
+            foreach (var (block, covered) in new (Action<bool> Set, bool Covered)[]
             {
-                value => _map = value, value => _menu = value, value => _ftue = value, value => _modal = value,
-                value => ActiveScreenContext.Instance.Blocked = value,
-                value => RunManager.Instance.IsChangingRooms = value,
-                value => CombatManager.Instance.IsInProgress = value
+                (value => _map = value, true), (value => _menu = value, true),
+                (value => _ftue = value, true), (value => _modal = value, true),
+                (value => ActiveScreenContext.Instance.Blocked = value, true),
+                (value => RunManager.Instance.IsChangingRooms = value, false),
+                (value => CombatManager.Instance.IsInProgress = value, false)
             })
             {
-                cover(true);
+                block(true);
+                var blocked = Read();
+                Check(covered ? !blocked.ContainsKey("standard_solo") : blocked["standard_solo"] is true,
+                    "the verdict follows the foreground independently of input readiness");
                 Check(!Ok(Act("click_cell", click)) && !Ok(Act("set_tool", new() { ["tool"] = Json("big") }))
-                    && !Ok(Act("proceed", [])) && Read()["input_id"] == null, "common guard blocks all actions");
-                cover(false);
+                    && !Ok(Act("proceed", [])) && blocked["input_id"] == null, "common guard blocks all actions");
+                block(false);
             }
             foreach (var otherMode in new Action<bool>[]
             {
@@ -161,14 +248,16 @@ namespace STS2_MCP
             })
             {
                 otherMode(true);
-                Check(Read()["input_id"] == null && !Ok(Act("click_cell", click))
+                Check(Read()["standard_solo"] is false && Read()["input_id"] == null && !Ok(Act("click_cell", click))
                     && Ok(Act("set_tool", new() { ["tool"] = Json("small") })),
                     "matched inputs are scoped to standard solo and legacy unguarded controls still work");
                 otherMode(false);
             }
             var overlay = new Cover();
             stack.Push(overlay);
-            Check(!Ok(Act("click_cell", click)) && Rows(Read(), "clickable_cells").Count == 0, "higher overlay blocks sphere");
+            Check(Act("click_cell", click)["message"] is "Crystal Sphere screen is not open"
+                && Rows(Read(), "clickable_cells").Count == 0 && !Read().ContainsKey("standard_solo"),
+                "higher unrelated overlay blocks the sphere and omits the verdict");
             stack.Remove(overlay);
             Check(!Ok(Act("click_cell", Target(0, 0, inputId))) && !Ok(Act("click_cell", Target(9, 0, inputId))),
                 "revealed or nonexistent center is rejected");
@@ -211,6 +300,10 @@ namespace STS2_MCP
             Check(!Ok(Act("proceed", [])), "enabled but invisible proceed is unavailable");
             proceed.Visible = true;
             proceed.OnClick = () => _map = true;
+            var priorExitId = Read()["input_id"];
+            run.IsCustomGame = true;
+            Check(!Ok(Act("proceed", Guard(priorExitId))) && proceed.Presses == 0, "final proceed rejects a stale run verdict");
+            run.IsCustomGame = false;
             var exit = Act("proceed", Guard(Read()["input_id"]));
             Check(Ok(exit) && exit["message"] is "Proceeding from Crystal Sphere" && proceed.Presses == 1
                 && !Ok(Act("proceed", [])), "exit signals once even when the open map leaves the sphere on stack");
@@ -294,7 +387,8 @@ namespace STS2_MCP
                 && Rows(origin, "cells").Single(c => c["x"] is 2 && c["y"] is 0)["is_hidden"] is false
                 && Rows(origin, "revealed_items").Count == 1, "independent rewards observation has the same final public board");
             Check(!origin.ContainsKey("clickable_cells") && !origin.ContainsKey("enabled_tools")
-                && !origin.ContainsKey("can_proceed") && !Rows(origin, "cells")[0].ContainsKey("is_clickable"),
+                && !origin.ContainsKey("can_proceed") && !origin.ContainsKey("standard_solo") && !sphereState.ContainsKey("standard_solo")
+                && !Rows(origin, "cells")[0].ContainsKey("is_clickable"),
                 "back board is observation only");
             Check(!Ok(ExecuteCrystalSphereAction(run, "crystal_sphere_proceed", [])) && proceed.Presses == 0,
                 "reward overlay blocks the sphere's exit");

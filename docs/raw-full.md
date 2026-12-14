@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.9.0",      // Contract version (semver) — see below
+  "schema": "3.10.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.9.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.10.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.9.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.10.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -338,6 +338,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.7.0** — [レリックのホバー](#keyword-object)にモデル ID の `relic_id` を加える（`cat12079801/sts2#1889`）。
 - **3.8.0** — [DARV と休憩所の部屋入力](#部屋入力room_inputschema-380)と、パンドラの箱の `return_room` を加える（`cat12079801/sts2#1925`）。
 - **3.9.0** — [水晶玉の初期二択](#水晶玉の初期二択schema-390)に `event.standard_solo` を加える（`cat12079801/sts2#1949`）。
+- **3.10.0** — [前面の水晶玉](#crystal_sphere--crystal-sphere-minigame)に `crystal_sphere.standard_solo` を加え、入力 ID の照合に使う（`cat12079801/sts2#1948`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4048,9 +4049,9 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 
 #### 水晶玉の初期二択（schema 3.9.0）
 
-`event.standard_solo` は前面にある `CrystalSphere` の初期ページで、本人の表示中の有効な二択を現在のイベントと照合できたときに返す。
+`event.standard_solo` は `ActiveScreenContext.IsCurrent` が `NEventRoom` を現在画面として認識し、`CrystalSphere` の初期ページで本人の表示中の有効な二択を現在のイベントと照合できたときに返す。
 選択肢のキーは `CRYSTAL_SPHERE.pages.INITIAL.options.UNCOVER_FUTURE` と `CRYSTAL_SPHERE.pages.INITIAL.options.PAYMENT_PLAN`。
-ランが `GameMode.Standard`、非カスタム、修飾子0件、参加者が本人1人、接続種別が `NetGameType.Singleplayer` のすべてを満たす場合は `true`、判定できて条件を外れる場合は `false`。
+ランが `GameMode.Standard`、非カスタム、修飾子0件、参加者が本人1人、接続種別が `NetGameType.Singleplayer` のすべてを満たす場合は `true`、判定できて条件を外れる場合は `false`。マルチの state でも二択を照合できれば `false` を返す。
 読取不能時は項目を省略し、`warnings` に `event.standard_solo` から始まる理由を返す。終了ページや別イベントでは項目自体を省略する。
 提示価格、占い回数、負債の獲得は各行の `options[].description` を読む。操作は既存の `choose_event_option` と同じ行の `options[].index` を使う。
 
@@ -5513,6 +5514,7 @@ MOD は候補の `RelicModel._dynamicVars` が初期化済みならその集合�
   "crystal_sphere": {
     "sphere_id": "…",
     "input_id": "…",
+    "standard_solo": true,
     "divinations_left": 3,
     "active_tool": "big",
     "enabled_tools": ["big", "small"],
@@ -5545,6 +5547,10 @@ MOD は候補の `RelicModel._dynamicVars` が初期化済みならその集合�
 ```
 
 - `sphere_id` は画面インスタンスごとの不透明 ID。ランやゲームプロセスをまたいで前の球の入力を使い回さない。
+- `standard_solo`（schema 3.10.0）は前面の球で返す真偽値。初期二択と同じ5条件を満たすときに `true`、判定できて条件を外れるときに `false`。
+  マルチの前面の球でも判定できれば `false` を返す。覆いがあるときは省略する。読取不能時も省略し、トップレベルの `warnings` に
+  `crystal_sphere.standard_solo` から始まる理由を返す。出典（v0.115.0、`sts2-370a9fc5`）は `IRunState.GameMode/IsCustomGame/Modifiers`、
+  `IPlayerCollection.Players`、`LocalContext.GetMe(runState)`、`RunManager.Instance.NetService.Type`。
 - `divinations_left` は 0 を含む整数、`active_tool` は実効値の `big` / `small`。不明なら該当欄は null で
   `unavailable_reasons` に理由が付く。`tool` は枠表示の `big` / `small` / `none`、`can_use_big_tool` /
   `can_use_small_tool` はボタン自体の可視性、`divinations_left_text` は翻訳済み表示文字列。
@@ -5552,9 +5558,10 @@ MOD は候補の `RelicModel._dynamicVars` が初期化済みならその集合�
   ボタン、`clickable_cells` は霧があり表示中かつ有効な中心座標。`cells[].is_clickable` は同じ集合を示す。
   残数 0 かつ前面の進行ボタンが表示中・有効のとき `can_proceed` が true になる。
   球の解決中は操作候補を出さず、トップレベルの `resolving_reasons` に `crystal_sphere_resolving` が付く。
-- `input_id` は同じ球・本人・幕階・実効道具・残数・霧・公開品・操作可否に対応する。不明または入力なしなら null。
+- `input_id` は同じ球・本人・幕階・実効道具・残数・霧・公開品・操作可否・`standard_solo` に対応する。不明または入力なしなら null。
+  `standard_solo` は `true`・`false`・省略を区別する。`expected_crystal_sphere_input` を渡した操作は再観測で ID が一致したときだけ押下する。
   ホバー、ハイライト、表示文言では変わらない。再取得で変化した場合は次の操作を決め直す。
-  入力 ID による照合と報酬の帰属は通常ソロに限る。マルチ・他モードの手動操作も共通の前面・押下可否の判定を使う。
+  入力 ID による照合と報酬の帰属は Standard・参加者1人・単人接続の戦闘外に限る。マルチ・他モードの手動操作も共通の前面・押下可否の判定を使う。
 - `revealed_items` は開いた根拠セルが 1 枚以上ある品の矩形。部分公開も含む。
   霧のセルには `item_type` / `is_good` を載せない。公開盤面から品の完成を判定する場合は、矩形内の全セルの霧を確認する。
 
@@ -5563,7 +5570,7 @@ MOD は候補の `RelicModel._dynamicVars` が初期化済みならその集合�
 最後の手で報酬が前面に出る場合、報酬画面の直下に同じ球があることを確認すると
 `rewards.reward_session_id` と `rewards.crystal_sphere_origin` を返す。由来の盤には
 `sphere_id`、`divinations_left`、`active_tool`、`grid_width`、`grid_height`、`cells`、
-`revealed_items` があり、セルは座標・霧と開示済み品だけの観測専用。残数の欠測時は理由も付く。
+`revealed_items` があり、セルは座標・霧と開示済み品だけの観測専用。残数の欠測時は理由も付く。`standard_solo` は前面の球に付く。
 `card_reward.reward_session_id` は `parent_reward_id` の親を同じ報酬セッションに照合したときだけ付く。
 球由来の報酬の取得・カード選択・`proceed` の成功応答も、押下元の `reward_session_id` を持つ。
 `proceed` に任意の `expected_reward_session_id` を渡すと、その球由来の一覧の有効な進行ボタンに限定する。

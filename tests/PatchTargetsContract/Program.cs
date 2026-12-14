@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -112,14 +113,16 @@ Check(typeof(NEventOptionButton).GetProperty("Event")?.PropertyType == typeof(Ev
     && typeof(NEventOptionButton).GetProperty("Option")?.PropertyType == typeof(EventOption)
     && typeof(EventOption).GetProperty("TextKey")?.PropertyType == typeof(string),
     "Crystal Sphere buttons expose their event, option, and text key");
-Check(typeof(RunState).GetProperty("GameMode")?.PropertyType == typeof(GameMode)
-    && typeof(RunState).GetProperty("IsCustomGame")?.PropertyType == typeof(bool)
-    && typeof(RunState).GetProperty("Modifiers")?.PropertyType == typeof(IReadOnlyList<ModifierModel>)
-    && typeof(RunState).GetProperty("Players")?.PropertyType == typeof(IReadOnlyList<Player>),
-    "the real run exposes separate mode, custom flag, modifiers, and players");
+Check(typeof(IRunState).GetProperty("GameMode")?.PropertyType == typeof(GameMode)
+    && typeof(IRunState).GetProperty("IsCustomGame")?.PropertyType == typeof(bool)
+    && typeof(IRunState).GetProperty("Modifiers")?.PropertyType == typeof(IReadOnlyList<ModifierModel>)
+    && typeof(IPlayerCollection).IsAssignableFrom(typeof(IRunState))
+    && typeof(IPlayerCollection).GetProperty("Players")?.PropertyType == typeof(IReadOnlyList<Player>)
+    && typeof(LocalContext).GetMethod("GetMe", [typeof(IPlayerCollection)])?.ReturnType == typeof(Player),
+    "the shared verdict reads mode, custom flag, modifiers, players, and local identity through the real public APIs");
 Check(typeof(RunManager).GetProperty("NetService")?.PropertyType == typeof(INetGameService)
     && typeof(INetGameService).GetProperty("Type")?.PropertyType == typeof(NetGameType),
-    "the real network service exposes the connection type used by the event");
+    "the real network service exposes the connection type used by the shared verdict");
 Check(typeof(IScreenContext).IsAssignableFrom(typeof(NEventRoom))
     && typeof(ActiveScreenContext).GetMethod("IsCurrent", [typeof(IScreenContext)])?.ReturnType == typeof(bool),
     "the current-screen reader accepts the real event room");

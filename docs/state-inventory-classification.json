@@ -1591,7 +1591,7 @@
  },
  "RunManager.NetService": {
   "class": "static/derived",
-  "note": "セッションの参照。ボス報酬・アーキテクトの入力可否・地図のポーション報酬の投影・水晶玉の初期二択の standard_solo は Singleplayer を条件にする。"
+  "note": "セッションの参照。ボス報酬・アーキテクトの入力可否・地図のポーション報酬の投影・水晶玉の初期二択と球の standard_solo は Singleplayer を条件にする。"
  },
  "RunManager.debugAfterCombatRewardsOverride": {
   "class": "static/derived",
@@ -1619,11 +1619,11 @@
  "RunState.GameMode": {
   "class": "exposed",
   "json_key": "game_mode",
-  "note": "ラン開始時に決まるモード。宝箱の進行方法、通常イベントの候補、ボス報酬とアーキテクトの公開範囲、水晶玉の初期二択の standard_solo に使う。"
+  "note": "ラン開始時に決まるモード。宝箱の進行方法、通常イベントの候補、ボス報酬とアーキテクトの公開範囲、水晶玉の初期二択と球の standard_solo に使う。"
  },
  "RunState.IsCustomGame": {
   "class": "static/derived",
-  "note": "カスタムランの識別。標準ソロ向けのボス報酬とアーキテクトの公開範囲、水晶玉の初期二択の standard_solo に使う。"
+  "note": "カスタムランの識別。標準ソロ向けのボス報酬とアーキテクトの公開範囲、水晶玉の初期二択と球の standard_solo に使う。"
  },
  "RunState.Map": {
   "class": "static/derived",
@@ -1652,7 +1652,7 @@
  "RunState._players": {
   "class": "exposed",
   "json_key": "run.player_count",
-  "note": "Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。水晶玉の初期二択の standard_solo では参加者1人と本人の参照の一致を確かめる。"
+  "note": "Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。水晶玉の初期二択と球の standard_solo では参加者1人と本人の参照の一致を確かめる。"
  },
  "RunState._visitedMapCoords": {
   "class": "exposed",

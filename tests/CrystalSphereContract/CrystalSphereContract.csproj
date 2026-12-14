@@ -7,9 +7,20 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../McpMod.CrystalSphere.cs" Link="CrystalSphere.cs" />
+    <Compile Include="../../McpMod.CrystalSphereStandardSolo.cs" Link="CrystalSphereStandardSolo.cs" />
     <Compile Include="../../McpMod.CrystalSphereRewards.cs" Link="CrystalSphereRewards.cs" />
     <Compile Include="../../McpMod.Rewards.cs" Link="Rewards.cs" />
     <Compile Include="../../Rewards/RewardSession.cs" Link="RewardSession.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
   </ItemGroup>
+  <Target Name="IncludeCrystalSphereFormatting" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_FormattingSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Formatting.cs'))</_FormattingSource>
+      <_SphereFormatting>$([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatCrystalSphereMarkdown\(.*?^    \}').Value)</_SphereFormatting>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)CrystalSphereFormatting.g.cs" Lines="#nullable enable;using System.Text%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;$([MSBuild]::Escape($(_SphereFormatting)));}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)CrystalSphereFormatting.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

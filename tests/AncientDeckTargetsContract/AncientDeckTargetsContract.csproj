@@ -15,6 +15,7 @@
     <Compile Include="../../McpMod.EventRelicOffers.cs;../../McpMod.RelicCandidateState.cs" />
     <Compile Include="../../McpMod.EventDeckTargets.cs" Link="EventDeckTargets.cs" />
     <Compile Include="../../McpMod.CrystalSphereEvent.cs" Link="CrystalSphereEvent.cs" />
+    <Compile Include="../../McpMod.CrystalSphereStandardSolo.cs" Link="CrystalSphereStandardSolo.cs" />
     <Compile Include="../../McpMod.DeckDecisionCards.cs" Link="DeckDecisionCards.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
     <Compile Include="../../McpMod.UpgradePreviewFormatting.cs" Link="UpgradePreviewFormatting.cs" />

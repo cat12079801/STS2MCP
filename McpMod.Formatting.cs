@@ -1253,6 +1253,8 @@ public static partial class McpMod
         var divinationsLeft = crystalSphere.GetValueOrDefault("divinations_left")
             ?? crystalSphere.GetValueOrDefault("divinations_left_text");
         sb.AppendLine($"**Tool:** {tool ?? "Unknown"} | **Divinations:** {divinationsLeft ?? "Unknown"}");
+        if (crystalSphere.GetValueOrDefault(CrystalSphereStandardSoloKey) is bool standardSolo)
+            sb.AppendLine($"Standard solo: {(standardSolo ? "true" : "false")}");
         if (crystalSphere.GetValueOrDefault("enabled_tools") is List<string> tools && tools.Count > 0)
             sb.AppendLine($"**Enabled tools:** {string.Join(", ", tools)}");
         if (crystalSphere.GetValueOrDefault("input_id") is string inputId)

@@ -9,6 +9,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -102,12 +103,25 @@ public static partial class McpMod
                 state[key] = StripRichTextTags(text.Value.AsString());
         }
 
-        var player = LocalContext.GetMe(runState);
+        Player? player = null;
+        if (IsCrystalSphereForeground(screen))
+        {
+            string path = "local_player";
+            try
+            {
+                player = LocalContext.GetMe(runState);
+                state[CrystalSphereStandardSoloKey] = ReadCrystalSphereStandardSolo(runState, player, ref path);
+            }
+            catch (Exception ex)
+            {
+                Warn($"crystal_sphere.{CrystalSphereStandardSoloKey}.{path}", ex);
+            }
+        }
         bool resolving = model != null && (CrystalSphereClicks.TryGetValue(model, out var clicks)
             && clicks.Exists(task => !task.IsCompleted));
         bool acceptsInput = _crystalSphereTrackingAvailable && model != null && player != null
             && ReferenceEquals(model.Owner, player) && !CombatManager.Instance.IsInProgress
-            && !RunManager.Instance.IsChangingRooms && IsCrystalSphereForeground(screen)
+            && !RunManager.Instance.IsChangingRooms
             && !resolving && state["active_tool"] != null;
         if (acceptsInput && state["divinations_left"] is int count)
         {
@@ -138,12 +152,19 @@ public static partial class McpMod
         // tracking is unavailable, leave the input unknown instead of promising a transition.
         state["is_resolving"] = resolving || (acceptsInput && state["divinations_left"] is 0 && input.Proceed == null);
         state["input_id"] = null;
-        if (SupportsCrystalSphereInputMatch(runState) && (input.Tools.Count > 0 || input.Cells.Count > 0 || input.Proceed != null))
+        if (input.Tools.Count == 0 && input.Cells.Count == 0 && input.Proceed == null)
+            return state;
+
+        try
         {
+            if (!SupportsCrystalSphereInputMatch(runState))
+                return state;
+
             var board = (List<Dictionary<string, object?>>)state["cells"]!;
             state["input_id"] = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
             {
                 Sphere = state["sphere_id"], Player = player!.NetId, runState.CurrentActIndex, runState.TotalFloor,
+                StandardSolo = state.GetValueOrDefault(CrystalSphereStandardSoloKey),
                 Count = state["divinations_left"], Tool = state["active_tool"], Tools = state["enabled_tools"],
                 Width = state["grid_width"], Height = state["grid_height"], Proceed = state["can_proceed"],
                 Cells = board.Select(cell => new
@@ -153,6 +174,10 @@ public static partial class McpMod
                 }),
                 Items = state["revealed_items"]
             })));
+        }
+        catch (Exception ex)
+        {
+            Warn("crystal_sphere.input_id", ex);
         }
         return state;
     }
