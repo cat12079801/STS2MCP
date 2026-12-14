@@ -442,6 +442,7 @@ namespace STS2_MCP
             CheckDeckEffectSelections();
             RunBundleSelectChecks();
             RunPandorasBoxViewChecks();
+            RunRoomInputChecks();
 
             // Lightweight integration assertions for entry points not linked into this
             // small boundary project (the entire state/action builders depend on Godot).

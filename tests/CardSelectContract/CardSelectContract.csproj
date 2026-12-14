@@ -15,6 +15,7 @@
     <Compile Include="../../McpMod.CardSelectionFormatting.cs" Link="CardSelectionFormatting.cs" />
     <Compile Include="../../McpMod.CardSelectVisibility.cs" Link="CardSelectVisibility.cs" />
     <Compile Include="../../McpMod.PandorasBoxView.cs" Link="PandorasBoxView.cs" />
+    <Compile Include="../../McpMod.RoomInput.cs" Link="RoomInput.cs" />
     <Compile Include="../../McpMod.CardEnergyCostFormatting.cs" Link="CardEnergyCostFormatting.cs" />
     <Compile Include="../../McpMod.RewardFormatting.cs" Link="RewardFormatting.cs" />
     <Compile Include="../../McpMod.SelectionCandidateFormatting.cs" Link="SelectionCandidateFormatting.cs" />
@@ -29,6 +30,7 @@
       <_ActionSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Actions.cs'))</_ActionSource>
       <_FormattingSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Formatting.cs'))</_FormattingSource>
       <_ModSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.cs'))</_ModSource>
+      <_WaitSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.ActionWait.cs'))</_WaitSource>
     </PropertyGroup>
     <ItemGroup>
       <!-- Compile the adjacent capstone and grid branches from the run state builder. -->
@@ -37,6 +39,11 @@
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_StateBuilderSource), '(?ms)^        var currentCapstone = .*?(?=^        else if \(topOverlay is NChooseACardSelectionScreen)').Value)))" />
       <_CardSelectContractMethod Include="return result%3B;}" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_StateBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildCardSelectState\(.*?^    \}').Value)))" />
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_StateBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildEventState\(.*?^    \}').Value)))" />
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_StateBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildRestSiteState\(.*?^    \}').Value)))" />
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecuteChooseEventOption\(.*?^    internal static NRestSiteButton\? FindRestSiteButton\(.*?^    \}').Value)))" />
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecuteProceed\(.*?^    \}').Value)))" />
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; MissingIntParam\(.*?^    private static string\? TryReadStringParam\(.*?^    \}').Value)))" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_StateBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildBundleSelectState\(.*?^    \}').Value)))" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecuteSelectBundle\(.*?^    \}').Value)))" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecuteConfirmBundleSelection\(.*?^    \}').Value)))" />
@@ -51,10 +58,13 @@
       <_CardSelectContractMethod Include="return PressLowerMenu()%3B%0A}" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecutePopupOption\(.*?^    \}').Value)))" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatOverlayMarkdown\(.*?^    \}').Value)))" />
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt;\? FormatRoomInputMarkdown\(.*?^    \}').Value)))" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ModSource), '(?ms)^    internal static bool IsSettledState\(.*?^    \}').Value)))" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ModSource), '(?ms)^    internal static string StateFingerprint\(.*?^    \}').Value)))" />
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_WaitSource), '(?ms)^    private sealed class ActionDeadline\(.*?^    \}').Value)))" />
+      <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_WaitSource), '(?ms)^    private static void AppendSettleResult\(.*?^    \}').Value)))" />
     </ItemGroup>
-    <WriteLinesToFile File="$(IntermediateOutputPath)CardSelectContractSource.g.cs" Lines="#nullable enable;using System.Text%3B;using System.Text.Json%3B;using Godot%3B;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Nodes.Cards.Holders%3B;using MegaCrit.Sts2.Core.Nodes.CommonUi%3B;using MegaCrit.Sts2.Core.Nodes.GodotExtensions%3B;using MegaCrit.Sts2.Core.Nodes.Screens%3B;using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection%3B;using MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen%3B;using MegaCrit.Sts2.Core.Nodes.Screens.Overlays%3B;using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu%3B;using MegaCrit.Sts2.Core.Nodes.Screens.Settings%3B;using MegaCrit.Sts2.Core.Rooms%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_CardSelectContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)CardSelectContractSource.g.cs" Lines="#nullable enable;using System.Text%3B;using System.Text.Json%3B;using Godot%3B;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Entities.RestSite%3B;using MegaCrit.Sts2.Core.Models%3B;using MegaCrit.Sts2.Core.Nodes.Cards.Holders%3B;using MegaCrit.Sts2.Core.Nodes.CommonUi%3B;using MegaCrit.Sts2.Core.Nodes.Events%3B;using MegaCrit.Sts2.Core.Nodes.GodotExtensions%3B;using MegaCrit.Sts2.Core.Nodes.RestSite%3B;using MegaCrit.Sts2.Core.Nodes.Rooms%3B;using MegaCrit.Sts2.Core.Nodes.Screens%3B;using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection%3B;using MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen%3B;using MegaCrit.Sts2.Core.Nodes.Screens.Overlays%3B;using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu%3B;using MegaCrit.Sts2.Core.Nodes.Screens.Settings%3B;using MegaCrit.Sts2.Core.Rooms%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_CardSelectContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)CardSelectContractSource.g.cs" />
     </ItemGroup>

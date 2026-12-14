@@ -62,3 +62,7 @@ v0.114.0 のプレビューは実際の `DamageVar`・`CalculatedDamageVar` で�
 
 通常イベントの取得・交換は、現行 DLL で `DollRoom._dolls` と `DollChoice.relic`、商人の取引配列、
 博物館・浴場・ウォンゴズの提示個体のフィールド名・型を検査する。
+
+部屋入力（schema 3.8.0）は、現行 DLL の `NRestSiteRoom._room / _roomExiting`、
+`NRestSiteButton._isUnclickable` と `NHotkeyManager._blockingScreens` が宣言型に存在し、
+読み取り側が想定する型であることを検査する。

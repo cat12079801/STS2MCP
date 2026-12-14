@@ -85,7 +85,11 @@ public static partial class McpMod
             // no amount of further waiting will change that.
             if (before != null && !changed && elapsed.ElapsedMilliseconds >= SettleNoChangeGiveUpMs)
             {
-                settled = true;
+                // A covered room may stay the same until a person dismisses the cover.
+                // The no-op shortcut must not report that room as the next usable input.
+                bool hasRoomInput = last?.GetValueOrDefault("state_type") is string kind && kind is "event" or "rest_site"
+                    && last.GetValueOrDefault(kind) is Dictionary<string, object?> room && room.ContainsKey("room_input");
+                settled = !hasRoomInput || IsSettledState(last!);
                 break;
             }
 

@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.7.0",      // Contract version (semver) — see below
+  "schema": "3.8.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.7.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.8.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.7.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.8.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -336,6 +336,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.5.0** — パエルの歯の `deck_targets`、[通常店の取得時のデッキ観測](#通常店の取得時のデッキ観測schema-350)、[鏡・歯・クッキーの候補のデッキ位置](#取得時のデッキ選択の位置schema-350)を加える（`cat12079801/sts2#1927`）。
 - **3.6.0** — [通常イベントのレリック取得・交換](#通常イベントのレリック取得交換schema-360)の候補と、交換で手放す本人の所持位置を加える（`cat12079801/sts2#1858`）。
 - **3.7.0** — [レリックのホバー](#keyword-object)にモデル ID の `relic_id` を加える（`cat12079801/sts2#1889`）。
+- **3.8.0** — [DARV と休憩所の部屋入力](#部屋入力room_inputschema-380)と、パンドラの箱の `return_room` を加える（`cat12079801/sts2#1925`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4044,6 +4045,29 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 本文が未設定、または取得・整形で例外が起きた場合も `null`。例外の詳細は状態の `warnings` に載る。
 エンシェントの会話進行は `in_dialogue` で示す。`options[].index` は UI のボタンの列挙順で、終了ページの「続ける」も含む。
 
+#### 部屋入力（`room_input`、schema 3.8.0）
+
+標準ソロでは、DARV の `event.room_input` と休憩所の `rest_site.room_input` で操作できる現物を返す。
+既存の画面判定が覆いの下にある部屋を返す場合も付く。
+
+| フィールド | 内容 |
+|---|---|
+| `room_id` | 現在の訪問の UI ノードに結び付いた不透明な文字列。同じ訪問で読み直したり画面の覆いを開閉したりしても同値。ノードの再生成やゲームの再起動で変わる。現物を照合できない場合は `null`。 |
+| `foreground` | 現在の部屋が入力を受ける場合は `true`、覆いがある場合は `false`。部屋の遷移中や読取失敗は `null`。 |
+| `reason` | 操作できる場合は `null`。覆いは `capstone`、`inspect`、`modal`、`ftue`、`run_submenu`、`console`、`hotkey_block`、`map`、`overlay`、`other_screen`。遷移は `room_changing`、読取不能は `room_unreadable` または `input_context_unreadable`、前景で操作が出揃っていない場合などは `no_input`。 |
+| `option_indices` | 同じ応答の `options[].index` のうち、現在押せるボタンに結び付いた値の配列。休憩所の index は同じ行の `id` も参照できる。DARV の終了操作は `is_proceed: true` の行としてここに載る。 |
+| `can_advance_dialogue` | DARV の会話を進める hitbox を今押せる場合に `true`。 |
+| `can_proceed` | 休憩所自身の ProceedButton を今押せる場合に `true`。 |
+
+覆い、遷移、読取失敗では `option_indices: []` と両操作フラグの `false` を返す。通常の候補欄は引き続き表示する。
+標準ソロの該当操作はクリック直前に同じ現物を再確認し、押せない場合はエラーを返す。
+`wait` は部屋の実入力があるときに受付可能と判定する。手動で閉じる覆いの `reason` は部屋入力に出る。
+
+出典（ゲーム v0.115.0、`sts2-370a9fc5`）は
+`ActiveScreenContext.GetCurrentScreen`、`NEventRoom.SetOptions`、`NEventOptionButton.EnableButton / OnRelease`、
+`NAncientEventLayout.SetDialogueLineAndAnimate`、`RestSiteRoom.Options`、`NRestSiteRoom.GetButtonForOption / ShowProceedButton`、
+`NRestSiteButton.AnimateIn / OnRelease`。
+
 #### エンシェントの複数行会話（schema 3.4.0）
 
 `event.dialogue_line_index` は表示中の行を示す 0 始まりの JSON 整数。`NEventRoom.Instance.Layout` が、
@@ -4404,6 +4428,9 @@ Markdown は真の行の見出しに `(LETHAL)` を付け、キーを `Option ke
 Markdown では取得 ID と候補の最大 HP、交換時の旧品 ID と所持位置、付随効果または欠測箇所を表示する。
 
 ### `rest_site` — Rest Site
+
+標準ソロの操作可否は [`rest_site.room_input`](#部屋入力room_inputschema-380) を参照する。
+`rest_site.can_proceed` は従来どおりボタンの有効フラグを返す。
 
 ```jsonc
 {
@@ -5605,6 +5632,7 @@ Prevents soft-locks when an unrecognized overlay is active.
 | `input_id` | MOD セッション内の一覧個体に束縛した不透明な文字列。同じ個体を読み直すと同値で、一覧を開き直すと新しい値になる。発行できない場合は `null`。 |
 | `can_close` | 結果を照合でき、一覧が最前面で、画面と配下の ConfirmButton が生存・準備済み・可視で、ボタンが有効な間だけ `true`。その状態は `wait` の入力待ちとして扱う。 |
 | `reason` | `can_close: true` では `null`。利用不能時は結果の欠測・矛盾・読取失敗、画面の覆い、ボタンの無効などを表す。 |
+| `return_room` | schema 3.8.0。標準ソロで一覧の背後の対象室を照合できる場合は、`kind`（`darv` または `rest_site`）と `room_id` を持つオブジェクト。他室や照合不能は `null`。退出後は独立 GET で同じ訪問の [部屋入力](#部屋入力room_inputschema-380) を確認できる。 |
 
 `cards` の照合に失敗した場合の `reason` は `results_missing_or_empty`、`result_grid_mismatch`、
 `player_deck_unavailable`、`player_deck_mismatch`、`result_deck_mismatch`、`results_unreadable`。
@@ -5902,7 +5930,7 @@ Response, with the wait's own fields appended after the action's:
 |---|---|
 | `waited_ms` | Wall-clock duration of the wait. |
 | `polls` | Number of state reads performed. |
-| `settled` | `true` if the game came to rest; `false` means the timeout was reached and the state may still be mid-resolution. |
+| `settled` | `true` if the state settled. With `room_input`, an unavailable room input can return `false` even when the state has stopped changing. |
 | `changed` | Whether anything observable moved compared with the state read just before the action. `false` means the action was a no-op. |
 | `state` | The final state, identical in shape to `GET /api/v1/singleplayer`. Omitted when `include_state` is `false`, and when the wait could not read a state at all. |
 | `wait_error` | Present only when the wait itself failed (the main thread stopped answering, or the state could not be built). The action already ran, so this is not a `503`. |
@@ -5920,6 +5948,10 @@ block / energy, the uids in hand, each enemy's HP and block, the number of optio
 taken just before the action and compared on every poll. If it has not moved within the first
 **3000 ms**, the wait stops and returns `settled: true, changed: false` rather than burning the
 whole timeout on an action the game ignored.
+
+標準ソロの DARV と休憩所では、部屋が前景で `room_input` に押せる入力がある場合に待機完了とする。
+入力がないまま 3 秒間変化しなかった場合は `settled: false, changed: false` で終了し、
+`state` が指定されていれば `room_input.reason` を確認できる。
 
 The wait never runs when the action returned `"status": "error"`, and a state that cannot be built
 (it throws while a scene is swapping) counts as "not settled" and is simply polled again.

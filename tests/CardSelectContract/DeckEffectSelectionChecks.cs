@@ -158,7 +158,7 @@ public static partial class McpMod
         Match(Read(transform), 2, 1);
         ShowEvent(new WoodCarvings(), "FromDeckGeneric", "Bird");
         Match(Read(wrongClass), 1);
-        run.CurrentRoom = new object();
+        run.CurrentRoom = new AbstractRoom();
         Check(!Rows(Read(wrongClass))[0].ContainsKey("deck_index"), "another room does not inherit the event join");
 
         run.CurrentRoom = new MerchantRoom();

@@ -147,7 +147,8 @@ public static partial class McpMod
     /// 3.5.0: Relic pickup deck targets, shop enchantment snapshots, and selection deck indices (sts2#1927).
     /// 3.6.0: Presented relic gains and exchanges on ordinary event options (sts2#1858).
     /// 3.7.0: Relic model IDs on relic hover tips (sts2#1889).
-    public const string StateSchema = "3.7.0";
+    /// 3.8.0: Live DARV and rest site inputs and Pandora's Box return room (sts2#1925).
+    public const string StateSchema = "3.8.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -1018,6 +1019,14 @@ public static partial class McpMod
             return state.GetValueOrDefault("treasure") is Dictionary<string, object?> treasure
                 && treasure.GetValueOrDefault("phase") is "closed" or "offered" or "finished";
 
+        if (stateType is "event" or "rest_site"
+            && state.GetValueOrDefault(stateType) is Dictionary<string, object?> room
+            && room.GetValueOrDefault("room_input") is Dictionary<string, object?> input)
+            return input.GetValueOrDefault("foreground") is true
+                && (input.GetValueOrDefault("option_indices") is int[] { Length: > 0 }
+                    || input.GetValueOrDefault("can_advance_dialogue") is true
+                    || input.GetValueOrDefault("can_proceed") is true);
+
         if (stateType is "monster" or "elite" or "boss")
         {
             // The enemies' turn drains the action queue in bursts, so `is_resolving` blinks false
@@ -1092,6 +1101,30 @@ public static partial class McpMod
             && overlay.GetValueOrDefault("pandoras_box") is Dictionary<string, object?> box)
             sb.Append('|').Append(box.GetValueOrDefault("input_id"))
                 .Append('|').Append(box.GetValueOrDefault("can_close"));
+
+        if (state.GetValueOrDefault("state_type") is string kind && kind is "event" or "rest_site"
+            && state.GetValueOrDefault(kind) is Dictionary<string, object?> room
+            && room.GetValueOrDefault("room_input") is Dictionary<string, object?> input)
+        {
+            sb.Append('|').Append(input.GetValueOrDefault("room_id"))
+                .Append('|').Append(input.GetValueOrDefault("foreground"))
+                .Append('|').Append(input.GetValueOrDefault("reason"))
+                .Append('|').Append(input.GetValueOrDefault("can_advance_dialogue"))
+                .Append('|').Append(input.GetValueOrDefault("can_proceed"))
+                .Append('|').Append(room.GetValueOrDefault("dialogue_line_index"));
+            if (input.GetValueOrDefault("option_indices") is int[] indices
+                && room.GetValueOrDefault("options") is List<Dictionary<string, object?>> rows)
+            {
+                foreach (var row in rows)
+                {
+                    if (row.GetValueOrDefault("index") is not int index || Array.IndexOf(indices, index) < 0)
+                        continue;
+                    sb.Append('|').Append(index).Append(':').Append(row.GetValueOrDefault("id"))
+                        .Append(':').Append(row.GetValueOrDefault("text_key"))
+                        .Append(':').Append(row.GetValueOrDefault("is_proceed"));
+                }
+            }
+        }
 
         return sb.ToString();
     }

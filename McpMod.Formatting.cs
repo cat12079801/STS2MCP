@@ -693,12 +693,33 @@ public static partial class McpMod
         sb.AppendLine();
     }
 
+    private static Dictionary<string, object?>? FormatRoomInputMarkdown(StringBuilder sb, Dictionary<string, object?> room)
+    {
+        if (room.GetValueOrDefault("room_input") is not Dictionary<string, object?> input)
+            return null;
+
+        string foreground = input.GetValueOrDefault("foreground") switch
+        {
+            true => "foreground",
+            false => "covered",
+            _ => "foreground unknown"
+        };
+        sb.AppendLine($"**Room input** · `{input["room_id"] ?? "unavailable"}` · {foreground}");
+        if (input.GetValueOrDefault("reason") is string reason)
+            sb.AppendLine($"Input unavailable (`{reason}`).");
+        if (input.GetValueOrDefault("option_indices") is int[] { Length: > 0 } indices)
+            sb.AppendLine($"Available option indices — {string.Join(", ", indices)}");
+        sb.AppendLine();
+        return input;
+    }
+
     private static void FormatEventMarkdown(StringBuilder sb, Dictionary<string, object?> evt)
     {
         string name = evt.TryGetValue("event_name", out var n) && n != null ? n.ToString()! : "Unknown Event";
         bool isAncient = evt.TryGetValue("is_ancient", out var a) && a is true;
         sb.AppendLine($"## {(isAncient ? "Ancient" : "Event")}: {name}");
         sb.AppendLine();
+        var input = FormatRoomInputMarkdown(sb, evt);
 
         bool inDialogue = evt.TryGetValue("in_dialogue", out var d) && d is true;
         bool hasDialogueLine = evt.GetValueOrDefault("dialogue_line_index") is int;
@@ -706,7 +727,9 @@ public static partial class McpMod
             sb.AppendLine($"Dialogue line index: {evt["dialogue_line_index"]}");
         if (inDialogue)
         {
-            sb.AppendLine("*Ancient dialogue in progress - use `advance_dialogue` to continue.*");
+            sb.AppendLine(input == null || input.GetValueOrDefault("can_advance_dialogue") is true
+                ? "*Ancient dialogue in progress - use `advance_dialogue` to continue.*"
+                : "*Ancient dialogue in progress.*");
             sb.AppendLine();
             return;
         }
@@ -742,6 +765,7 @@ public static partial class McpMod
 
     private static void FormatRestSiteMarkdown(StringBuilder sb, Dictionary<string, object?> restSite)
     {
+        var input = FormatRoomInputMarkdown(sb, restSite);
         if (restSite.TryGetValue("options", out var optObj) && optObj is List<Dictionary<string, object?>> options && options.Count > 0)
         {
             sb.AppendLine("## Rest Site Options");
@@ -758,7 +782,7 @@ public static partial class McpMod
             sb.AppendLine();
         }
 
-        bool canProceed = restSite.TryGetValue("can_proceed", out var cp) && cp is true;
+        bool canProceed = (input ?? restSite).GetValueOrDefault("can_proceed") is true;
         sb.AppendLine($"**Can proceed:** {(canProceed ? "Yes" : "No")}");
         sb.AppendLine();
     }
@@ -1272,6 +1296,8 @@ public static partial class McpMod
         if (overlay.GetValueOrDefault("pandoras_box") is Dictionary<string, object?> box)
         {
             sb.AppendLine($"Player: {box.GetValueOrDefault("player_id") ?? "unavailable"}");
+            if (box.GetValueOrDefault("return_room") is Dictionary<string, object?> room)
+                sb.AppendLine($"**Room behind the results** · `{room["kind"]}` · `{room["room_id"]}`");
             if (box.GetValueOrDefault("cards") is List<Dictionary<string, object?>> cards)
                 foreach (var card in cards)
                     sb.AppendLine($"- {card["name"] ?? card["id"]} ({card["id"]}, upgrade {card["upgrade_level"]}, deck index {card["deck_index"]})");

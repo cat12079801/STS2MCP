@@ -9,7 +9,11 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 namespace Godot
 {
     public class CanvasItem : TestNode;
-    public class Control : CanvasItem;
+    public class Control : CanvasItem
+    {
+        public enum MouseFilterEnum { Stop, Pass, Ignore }
+        public MouseFilterEnum MouseFilter { get; set; }
+    }
 
     public sealed class SceneTree
     {

@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace MegaCrit.Sts2.Core.Localization
@@ -272,6 +273,18 @@ namespace STS2_MCP
 {
     public static partial class McpMod
     {
+        // Standard-solo DARV is covered by CardSelectContract using the real observer.
+        private sealed class RoomInputObservation
+        {
+            internal NClickableControl? Dialogue => throw new InvalidOperationException();
+            internal NClickableControl? OptionAt(int index) => throw new InvalidOperationException();
+            internal Dictionary<string, object?> ToState() => throw new InvalidOperationException();
+        }
+        private static RoomInputObservation? ObserveCurrentDarvInput() => null;
+        private static RoomInputObservation? ObserveRoomInput(RunState run, EventRoom room, Player? player) => null;
+        private static Dictionary<string, object?> RoomInputUnavailable(RoomInputObservation observation) =>
+            throw new InvalidOperationException();
+
         private static T? FindFirst<T>(NEventRoom room) where T : class => (room.DiscoveredAncientLayout ?? room.Layout) as T;
         private static List<T> FindAll<T>(NEventRoom room) => room.Buttons.OfType<T>().ToList();
         private static bool IsNodeVisible(NEventOptionButton button) => button.Visible;

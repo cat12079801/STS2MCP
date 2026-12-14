@@ -182,6 +182,7 @@ namespace MegaCrit.Sts2.Core.Nodes.Rooms
 
 namespace MegaCrit.Sts2.Core.Rooms
 {
+    internal sealed class RestSiteRoom;
     internal sealed class MerchantRoom;
 }
 

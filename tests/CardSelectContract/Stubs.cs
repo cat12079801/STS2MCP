@@ -52,7 +52,7 @@ namespace MegaCrit.Sts2.Core.Entities.Players
     public class Player
     {
         public ulong NetId { get; init; }
-        public MegaCrit.Sts2.Core.Runs.RunState? RunState { get; set; }
+        public MegaCrit.Sts2.Core.Runs.RunState RunState { get; set; } = null!;
         public MegaCrit.Sts2.Core.Entities.Cards.CardPile? Deck { get; set; }
     }
 }

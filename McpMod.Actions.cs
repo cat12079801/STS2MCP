@@ -602,6 +602,8 @@ public static partial class McpMod
         if (button.Option.IsLocked)
             return Error($"Event option {index} is locked");
         string title = SafeGetText(() => button.Option.Title) ?? "option";
+        if (ObserveCurrentDarvInput() is { } input && !ReferenceEquals(input.OptionAt(index), button))
+            return RoomInputUnavailable(input);
         button.ForceClick();
 
         return new Dictionary<string, object?>
@@ -625,6 +627,8 @@ public static partial class McpMod
         if (hitbox == null || !hitbox.Visible || !hitbox.IsEnabled)
             return Error("Dialogue hitbox not available - dialogue may have ended");
 
+        if (ObserveCurrentDarvInput() is { } input && !ReferenceEquals(input.Dialogue, hitbox))
+            return RoomInputUnavailable(input);
         hitbox.ForceClick();
 
         return new Dictionary<string, object?>
@@ -686,6 +690,9 @@ public static partial class McpMod
                 + $"Available: {DescribeRestOptions(options, uiRoom)}");
 
         string optionName = SafeGetText(() => option.Title) ?? option.OptionId;
+        if (ObserveRoomInput(player.RunState, restSiteRoom, player) is { } input
+            && !ReferenceEquals(input.OptionAt(index), button))
+            return RoomInputUnavailable(input);
         button.ForceClick();
 
         return new Dictionary<string, object?>
@@ -1080,6 +1087,13 @@ public static partial class McpMod
             return ExecuteShopProceed();
 
         // Try rest site
+        if (ObserveRoomInput(player.RunState, player.RunState.CurrentRoom as RestSiteRoom, player) is { } input)
+        {
+            if (input.Proceed is not { } proceed)
+                return RoomInputUnavailable(input);
+            proceed.ForceClick();
+            return new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Proceeding from rest site" };
+        }
         if (NRestSiteRoom.Instance is { } restRoom && restRoom.ProceedButton.IsEnabled)
         {
             restRoom.ProceedButton.ForceClick();

@@ -50,6 +50,36 @@ public static partial class McpMod
     private static bool IsBehindPandorasBoxView(Node node) =>
         PandorasBoxViewCoversRun() && NRun.Instance?.IsBehindCapstone(node) != false;
 
+    private static bool IsInputNodeReady(CanvasItem? node) =>
+        node != null && IsLiveNode(node) && node.IsInsideTree() && node.IsNodeReady();
+
+    private static bool IsActiveInputNode(CanvasItem node) =>
+        IsInputNodeReady(node) && IsNodeVisible(node) && node.CanProcess();
+
+    private static string? ReadInputCoverReason()
+    {
+        if (GetOpenModalNode() != null)
+            return "modal";
+        if (NDevConsole.IsConsoleVisible)
+            return "console";
+        if (Engine.GetMainLoop() is not SceneTree tree)
+            return "input_context_unreadable";
+        if (IsAnyFtueVisible(tree.Root))
+            return "ftue";
+        return GetOpenRunSubmenu(tree.Root) != null ? "run_submenu" : null;
+    }
+
+    private static Node? ReadActiveHotkeyBlock()
+    {
+        if (NHotkeyManager.Instance is not { } manager)
+            return null;
+        // BlockingScreens prunes its list in the public getter. Inspect the same list without
+        // modifying it and follow the visibility checks in NHotkeyManager.ActiveBlock.
+        var screens = ReadDeclaredStateField<List<Node>>(manager, typeof(NHotkeyManager), "_blockingScreens");
+        return screens.LastOrDefault(node => IsLiveNode(node) && node.IsInsideTree()
+            && (node is not CanvasItem canvas || IsNodeVisible(canvas)));
+    }
+
     private static void AttachPandorasBoxView(Dictionary<string, object?> result, NSimpleCardsViewScreen view,
         Player? player)
     {
@@ -68,7 +98,8 @@ public static partial class McpMod
             ["cards"] = observation.Cards,
             ["input_id"] = observation.Input?.Id,
             ["can_close"] = observation.Confirm != null,
-            ["reason"] = observation.Reason
+            ["reason"] = observation.Reason,
+            ["return_room"] = ReadPandorasBoxReturnRoom(player)
         };
     }
 
@@ -139,24 +170,18 @@ public static partial class McpMod
             observation = observation with { Cards = cards, Reason = "input_unreadable" };
             if (input.Submitted)
                 return observation with { Reason = "close_already_submitted" };
-            if (!IsNodeVisible(view) || !view.IsInsideTree() || !view.IsNodeReady() || !view.CanProcess())
+            if (!IsActiveInputNode(view))
                 return observation with { Reason = "view_inactive" };
             if (!ReferenceEquals(GetRunCapstoneContainer()?.CurrentCapstoneScreen, view)
-                || !ActiveScreenContext.Instance.IsCurrent(view) || GetOpenModalNode() != null
-                || NDevConsole.IsConsoleVisible
-                || Engine.GetMainLoop() is not SceneTree tree || IsAnyFtueVisible(tree.Root)
-                || GetOpenRunSubmenu(tree.Root) != null)
+                || !ActiveScreenContext.Instance.IsCurrent(view) || ReadInputCoverReason() != null)
                 return observation with { Reason = "view_covered" };
 
             var confirm = ReadDeclaredStateField<NButton?>(view, typeof(NSimpleCardsViewScreen),
                 "_confirmButton", static () => null);
-            if (confirm == null || !IsNodeVisible(confirm) || !confirm.IsInsideTree() || !confirm.IsNodeReady()
-                || !confirm.CanProcess() || !IsDescendantOf(confirm, view) || !confirm.IsEnabled)
+            if (confirm == null || !IsActiveInputNode(confirm) || !IsDescendantOf(confirm, view) || !confirm.IsEnabled)
                 return observation with { Reason = "confirm_unavailable" };
 
-            // Follow NHotkeyManager.ActiveBlock for controls outside the active screen context.
-            var inputBlock = NHotkeyManager.Instance?.BlockingScreens.LastOrDefault(node =>
-                IsLiveNode(node) && node.IsInsideTree() && (node is not CanvasItem canvas || IsNodeVisible(canvas)));
+            var inputBlock = ReadActiveHotkeyBlock();
             if (inputBlock != null && !IsDescendantOf(confirm, inputBlock))
                 return observation with { Reason = "view_covered" };
 

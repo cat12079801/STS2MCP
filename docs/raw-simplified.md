@@ -46,7 +46,7 @@ Every JSON response includes:
 - `mod_version` — mod version string, e.g. `0.4.0`
 - `mod_commit` — git commit the mod was built from, e.g. `2de67cd` (`2de67cd-dirty` for a build from an edited tree), `null` when the build could not determine one
 - `game_version`, `game_commit` — running game's version and commit from `release_info.json` (e.g. `v0.114.0`, `a7b9a9c0`), `null` if unavailable. Present on menu, singleplayer and multiplayer states; dump consumers should preserve them in `meta.json`.
-- `schema` — the contract version as semantic versioning, currently `"3.7.0"`; the full history is in [raw-full.md](raw-full.md#common-top-level-fields) (`1.0.0` is exactly the contract of `schema_version` 12; `1.1.0` adds GremlinMerc / KinPriest `combat_state`; `1.2.0` adds `internal_state` on card, power, relic, player and battle rows; `1.3.0` adds `applier_combat_id` / `target_combat_id` to every power row's `internal_state`; `1.4.0` adds `battle` to every `*_select` state shown while a fight is in progress; `1.5.0` adds the inputs of four colorless cards: `combat_history.card_plays_finished_this_combat`, `other_character_attack_generation_pool`, `transformation_options` and `choice_source`; `1.6.0` adds `combat_history.card_resolution_events`, the whole combat's draw / play / generated stream; `1.7.0` adds `battle.enemies[].hp_display_is_infinite`; `1.8.0` は `card_resolution_events` に山札からの自動プレイ〔カスケードなど〕の予約の行と play の行の `reservation` を、戦闘を終えた POST の応答に `ended_combat` を足す; `1.9.0` は `choice_source.await_chain`〔選択を待つ async の呼出しの鎖。エントロピー・計略の段・残りの listener・ドローの残り・シャッフルの元・手番の初めの続き〕を足す; `1.10.0` は `battle.combat_log`〔戦闘の出来事の通し列〕・全選択画面の `decision_context`・`player.potion_generation_pool`・手札の `energy_cost.x_value_if_played`・`ended_combat.combat_log` を足す; `1.11.0` は `battle.enemies[].can_receive_powers`〔`Creature.CanReceivePowers`〕を足す; `1.12.0` は戦闘の札の行の `internal_state.deck_version_id`〔`CardModel._deckVersion`〕と 4 パイルの行の `rarity` を足す; `1.13.0` は戦闘中の醸造の候補・通知・使用履歴と、歯のあるランの修飾子 ID を足す; `1.14.0` は戦闘の試行・choose の識別子と初手ドロー前の待機段・残りの listener を足す; `1.15.0` は多段攻撃用の戦闘履歴・星 X・矢の状態を足す; `1.16.0` は生死・個体 ID・パワー ID を含む戦闘中のワッピーの行を足す; `1.17.0` は提示中のエンシェント6候補の `deck_targets`、`1.18.0` は無色ポーションの母集団と三択ポーションの飲用前通知、`1.19.0` は複数の味方がいる戦闘での本人の戦闘個体 ID、`1.20.0` は何でも屋+ の[使用前の通知元](raw-full.md#何でも屋-の使用前の通知元schema-1200)を足す). **MAJOR**: a backward-incompatible change (an existing field's meaning, type or shape changes, a field, action, enum value or `state_type` is removed or renamed, the structure changes); a client requires only the same MAJOR. **MINOR**: a backward-compatible addition (new fields, actions, optional parameters, `state_type`s, new values of an existing enum-like field such as `resolving_reasons` or `can_use_now_reason`); detect added features by field presence and the existing `unavailable_reasons` / `warnings` conventions, not by comparing versions, and treat an unknown value as unobserved (stop on the safe side), never as a known one. Partial contracts with their own version (`generation_pool.filter_version`, `scenario_capabilities` values, the recorder's `sts2-mod-record/N`) are judged by that version; `schema` still moves by the ordinary rules. The canonical rules are in [raw-full.md](raw-full.md#common-top-level-fields). **PATCH**: a fix that does not change the contract (a value that was wrong per the documented meaning becomes right, docs / formatting fixes). The Markdown header shows `mod 0.4.0+<commit> · schema 3.7.0 (schema_version 12)`.
+- `schema` — the contract version as semantic versioning, currently `"3.8.0"`; the full history is in [raw-full.md](raw-full.md#common-top-level-fields) (`1.0.0` is exactly the contract of `schema_version` 12; `1.1.0` adds GremlinMerc / KinPriest `combat_state`; `1.2.0` adds `internal_state` on card, power, relic, player and battle rows; `1.3.0` adds `applier_combat_id` / `target_combat_id` to every power row's `internal_state`; `1.4.0` adds `battle` to every `*_select` state shown while a fight is in progress; `1.5.0` adds the inputs of four colorless cards: `combat_history.card_plays_finished_this_combat`, `other_character_attack_generation_pool`, `transformation_options` and `choice_source`; `1.6.0` adds `combat_history.card_resolution_events`, the whole combat's draw / play / generated stream; `1.7.0` adds `battle.enemies[].hp_display_is_infinite`; `1.8.0` は `card_resolution_events` に山札からの自動プレイ〔カスケードなど〕の予約の行と play の行の `reservation` を、戦闘を終えた POST の応答に `ended_combat` を足す; `1.9.0` は `choice_source.await_chain`〔選択を待つ async の呼出しの鎖。エントロピー・計略の段・残りの listener・ドローの残り・シャッフルの元・手番の初めの続き〕を足す; `1.10.0` は `battle.combat_log`〔戦闘の出来事の通し列〕・全選択画面の `decision_context`・`player.potion_generation_pool`・手札の `energy_cost.x_value_if_played`・`ended_combat.combat_log` を足す; `1.11.0` は `battle.enemies[].can_receive_powers`〔`Creature.CanReceivePowers`〕を足す; `1.12.0` は戦闘の札の行の `internal_state.deck_version_id`〔`CardModel._deckVersion`〕と 4 パイルの行の `rarity` を足す; `1.13.0` は戦闘中の醸造の候補・通知・使用履歴と、歯のあるランの修飾子 ID を足す; `1.14.0` は戦闘の試行・choose の識別子と初手ドロー前の待機段・残りの listener を足す; `1.15.0` は多段攻撃用の戦闘履歴・星 X・矢の状態を足す; `1.16.0` は生死・個体 ID・パワー ID を含む戦闘中のワッピーの行を足す; `1.17.0` は提示中のエンシェント6候補の `deck_targets`、`1.18.0` は無色ポーションの母集団と三択ポーションの飲用前通知、`1.19.0` は複数の味方がいる戦闘での本人の戦闘個体 ID、`1.20.0` は何でも屋+ の[使用前の通知元](raw-full.md#何でも屋-の使用前の通知元schema-1200)を足す). **MAJOR**: a backward-incompatible change (an existing field's meaning, type or shape changes, a field, action, enum value or `state_type` is removed or renamed, the structure changes); a client requires only the same MAJOR. **MINOR**: a backward-compatible addition (new fields, actions, optional parameters, `state_type`s, new values of an existing enum-like field such as `resolving_reasons` or `can_use_now_reason`); detect added features by field presence and the existing `unavailable_reasons` / `warnings` conventions, not by comparing versions, and treat an unknown value as unobserved (stop on the safe side), never as a known one. Partial contracts with their own version (`generation_pool.filter_version`, `scenario_capabilities` values, the recorder's `sts2-mod-record/N`) are judged by that version; `schema` still moves by the ordinary rules. The canonical rules are in [raw-full.md](raw-full.md#common-top-level-fields). **PATCH**: a fix that does not change the contract (a value that was wrong per the documented meaning becomes right, docs / formatting fixes). The Markdown header shows `mod 0.4.0+<commit> · schema 3.7.0 (schema_version 12)`.
   `2.7.0` は [自動戦闘オーバーレイの受け口](raw-full.md#自動戦闘オーバーレイ)を追加する。`2.7.1` は自動戦闘オーバーレイの表示を調整する。
   `2.8.0` は単独プレイの passive GET に [シナリオ用のパイルの品目 ID](raw-full.md#シナリオ用のパイルの品目-id) の指定を追加する。
   `2.9.0` は通常店の在庫札に [`shop.items[].card`](raw-full.md#shop--shop) を追加する。
@@ -268,7 +268,7 @@ Extra response fields, appended after the action's own keys:
 |---|---|
 | `waited_ms` | How long the wait took. |
 | `polls` | How many state reads it took. |
-| `settled` | `true` if the game came to rest, `false` on timeout. |
+| `settled` | `true` if the game came to rest. An unavailable `room_input` can return `false` when the wait ends. |
 | `changed` | `false` means nothing observable moved — the action was a no-op. |
 | `state` | The settled state, same shape as `GET /api/v1/singleplayer` (omitted when `include_state` is `false`). |
 | `wait_error` | Only present if the wait itself failed; the action still ran. |
@@ -279,6 +279,9 @@ battle is back in its play phase, and that has held for 3 consecutive polls (~18
 not enough: a click takes effect a frame later, and the game looks idle for a frame between two
 queued actions. If the state has not changed at all within the first 3 s the wait stops early and
 returns `settled: true, changed: false`.
+
+標準ソロの DARV と休憩所では `room_input` が前景の実入力を示すときに `settled: true` になる。
+覆われた部屋が 3 秒間変化しない場合は `settled: false, changed: false` で返り、最終 state から理由を読める。
 
 Nothing is waited on when the action returned `"status": "error"`. Singleplayer only —
 `POST /api/v1/multiplayer` ignores these parameters.
@@ -438,6 +441,12 @@ SACRIFICE の完了、REROLL の継続、中断はそれぞれ別に記録する
 
 `event.body` はローカルプレイヤーの現在のページの本文。取得できないときは `null`（schema 2.9.1）。
 
+標準ソロの DARV は schema 3.8.0 から `event.room_input` を返す。
+`room_id` は同じ部屋の訪問を照合する文字列。 `foreground: true` のとき、`option_indices` に載った
+選択行を押せる。終了行も `choose_event_option` を使う。 `can_advance_dialogue: true` のときは
+`advance_dialogue` を使える。Markdown でも前景・覆いの理由・押せる index を表示する。
+[部屋入力の契約](raw-full.md#部屋入力room_inputschema-380)
+
 エンシェントの複数行会話では、途中と最終行に 0 始まりの `dialogue_line_index` が付く（schema 3.4.0）。
 `in_dialogue: true` の間は `advance_dialogue` で1行ずつ進め、候補が列挙されていても `input_ready` は全件 false。
 最終行では `in_dialogue: false` になり、受付可能な祝福の `input_ready` が true になる。
@@ -477,6 +486,10 @@ schema 3.5.0 からはパエルの歯を含む。歯は行の `is_removable` と
 | `advance_dialogue` | _(none)_ | `in_dialogue: true` のときに1行進める。次の GET で行または受付可能な祝福を確認する。 |
 
 ### Rest Site (`rest_site`)
+
+標準ソロでは `rest_site.room_input` の `option_indices` を `options[].index` と `id` に結び、
+`can_proceed: true` なら休憩所の退出ボタンを押せる。覆いがある場合は理由を返す。
+[部屋入力の契約](raw-full.md#部屋入力room_inputschema-380)
 
 | Action | Parameters | When to Use |
 |---|---|---|
@@ -536,6 +549,9 @@ schema 3.3.0 では `overlay.pandoras_box` に本人の `player_id`、表示順�
 | Action | Parameters | Description |
 |---|---|---|
 | `close_pandoras_box` | `expected_input_id`（必須の文字列） | `can_close: true` の一覧を、現在の `input_id` で閉じる。成功時は閉じた `input_id` が返る。 |
+
+schema 3.8.0 の `return_room` は、標準ソロの DARV または休憩所が背後にあるときの `kind` と `room_id`。
+同じ訪問で入力が再開したことは、一覧を閉じた後の GET で `room_input` から確認する。
 
 一覧がランを覆う間は、`open_pause_menu` を含め、`close_pandoras_box` 以外の単人ランの操作をすべて拒否する。
 閉じた後は GET で次の入力を読み直す。

@@ -815,6 +815,12 @@ public static partial class McpMod
         if (transitionReason != null)
             reasons.Add(transitionReason);
 
+        if (stateType is "event" or "rest_site"
+            && result.GetValueOrDefault(stateType) is Dictionary<string, object?> room
+            && room.GetValueOrDefault("room_input") is Dictionary<string, object?> input
+            && input.GetValueOrDefault("reason") is "room_changing")
+            reasons.Add("room_changing");
+
         // The rest site behind Wuppy's revive animation (see RestSiteTransitionReason): also added after the clear,
         // and it ends when the overlay removes itself.
         if (stateType == "rest_site")
@@ -2531,6 +2537,9 @@ public static partial class McpMod
         }
         state["options"] = options;
 
+        if (ObserveRoomInput(runState, eventRoom, localPlayer) is { } input)
+            state["room_input"] = input.ToState();
+
         return state;
     }
 
@@ -2661,6 +2670,9 @@ public static partial class McpMod
 
         var proceedButton = uiRoom?.ProceedButton;
         state["can_proceed"] = proceedButton?.IsEnabled ?? false;
+
+        if (ObserveRoomInput(runState, restSiteRoom, LocalContext.GetMe(runState)) is { } input)
+            state["room_input"] = input.ToState();
 
         return state;
     }

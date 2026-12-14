@@ -28,6 +28,8 @@ namespace MegaCrit.Sts2.Core.Nodes
         public static NRun? Instance { get; set; }
         public NGlobalUi? GlobalUi { get; set; }
         public Node? CoveredRoot { get; set; }
+        public MegaCrit.Sts2.Core.Nodes.Rooms.NEventRoom? EventRoom { get; set; }
+        public MegaCrit.Sts2.Core.Nodes.Rooms.NRestSiteRoom? RestSiteRoom { get; set; }
 
         public bool IsBehindCapstone(Node node)
         {
@@ -46,7 +48,7 @@ namespace MegaCrit.Sts2.Core.Nodes
 
 namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions
 {
-    public sealed class NButton : NClickableControl;
+    public class NButton : NClickableControl;
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.Screens
@@ -78,6 +80,7 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens
     }
 
     public sealed class NDeckViewScreen : NCardsViewScreen;
+    public sealed class NCardPileScreen : Control;
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen
@@ -104,7 +107,8 @@ namespace MegaCrit.Sts2.Core.Nodes.CommonUi
     public sealed class NHotkeyManager
     {
         public static NHotkeyManager? Instance { get; set; }
-        public List<Node> BlockingScreens { get; } = [];
+        private readonly List<Node> _blockingScreens = [];
+        public List<Node> BlockingScreens => _blockingScreens;
     }
 }
 

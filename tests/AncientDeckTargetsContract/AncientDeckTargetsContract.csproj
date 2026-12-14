@@ -44,6 +44,7 @@
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static object\? GetInstanceFieldValue\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_EventBuilderSource), '(?ms)^    private static void AddDeckState\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatEventMarkdown\(.*?^    \}').Value)))" />
+      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt;\? FormatRoomInputMarkdown\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static CardModel BuildUpgradedCardPreview\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatMasterDeckMarkdown\(.*?^    \}').Value)))" />
     </ItemGroup>

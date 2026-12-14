@@ -2,6 +2,8 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace MegaCrit.Sts2.Core.Models
@@ -14,6 +16,8 @@ namespace MegaCrit.Sts2.Core.Models
     public abstract class RelicModel
     {
         public virtual Task AfterObtained() => Task.CompletedTask;
+        public string? Title { get; set; }
+        public string? DynamicDescription { get; set; }
     }
     public sealed record TestText(string Text);
     public class EventModel(ModelId id, TestText title)
@@ -23,13 +27,20 @@ namespace MegaCrit.Sts2.Core.Models
         public EventModel CanonicalInstance { get; set; } = null!;
         public Player? Owner { get; set; }
         public bool IsFinished { get; set; }
+        public Godot.Control? Node { get; set; }
+        public string? Description { get; set; }
+        private List<MegaCrit.Sts2.Core.Events.EventOption>? _currentOptions;
+        public void SetOptions(params MegaCrit.Sts2.Core.Events.EventOption[] options) => _currentOptions = [.. options];
+        public bool OptionsInitialized => _currentOptions != null;
     }
+    public class AncientEventModel(ModelId id, TestText title) : EventModel(id, title);
 }
 
 namespace MegaCrit.Sts2.Core.Models.Events
 {
     public sealed class Pael() : EventModel(new("PAEL"), new("Pael"));
     public sealed class Tezcatara() : EventModel(new("TEZCATARA"), new("Tezcatara"));
+    public sealed class Darv() : AncientEventModel(new("DARV"), new("Darv"));
 }
 
 namespace MegaCrit.Sts2.Core.Models.Relics
@@ -46,13 +57,23 @@ namespace MegaCrit.Sts2.Core.Runs
     {
         public static RunManager Instance { get; } = new();
         public bool IsChangingRooms { get; set; }
+        public NetService? NetService { get; set; } = new();
+        public RunState? Run { get; set; }
+        public RunState? DebugOnlyGetState() => Run;
     }
-    public sealed class RunState
+    public interface IRunState
+    {
+        GameMode GameMode { get; }
+        bool IsCustomGame { get; }
+        IReadOnlyList<Player> Players { get; }
+        AbstractRoom? CurrentRoom { get; }
+    }
+    public sealed class RunState : IRunState
     {
         public GameMode GameMode { get; set; }
         public bool IsCustomGame { get; set; }
         public IReadOnlyList<Player> Players { get; set; } = [];
-        public object? CurrentRoom { get; set; }
+        public AbstractRoom? CurrentRoom { get; set; }
     }
 }
 
@@ -61,17 +82,22 @@ namespace MegaCrit.Sts2.Core.Context
     public static class LocalContext
     {
         public static ulong? NetId { get; set; }
-        public static Player? GetMe(RunState run) => GetMe(run.Players);
+        public static Player? GetMe(IRunState run) => GetMe(run.Players);
         public static Player? GetMe(IEnumerable<Player> players) => players.FirstOrDefault(player => player.NetId == NetId);
     }
 }
 
 namespace MegaCrit.Sts2.Core.Rooms
 {
-    public sealed class MerchantRoom;
-    public sealed class RestSiteRoom;
+    public record AbstractRoom;
+    public sealed record MerchantRoom : AbstractRoom;
+    public sealed record TreasureRoom : AbstractRoom;
+    public sealed record RestSiteRoom : AbstractRoom
+    {
+        public IReadOnlyList<MegaCrit.Sts2.Core.Entities.RestSite.RestSiteOption> Options { get; set; } = [];
+    }
     public sealed record EventRoom(MegaCrit.Sts2.Core.Models.EventModel CanonicalEvent,
-        MegaCrit.Sts2.Core.Models.EventModel LocalMutableEvent);
+        MegaCrit.Sts2.Core.Models.EventModel LocalMutableEvent) : AbstractRoom;
 }
 
 namespace MegaCrit.Sts2.Core.Entities.RestSite

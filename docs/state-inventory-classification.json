@@ -1108,7 +1108,25 @@
  },
  "NEventRoom._eventContainer": {
   "class": "static/derived",
-  "note": "Layout が現在のイベント画面を取得する参照。アーキテクトの候補ボタンの所属を照合する。"
+  "note": "Layout が現在のイベント画面を取得する参照。アーキテクトと DARV の候補ボタンの所属を照合する。"
+ },
+ "NHotkeyManager._blockingScreens": {
+  "class": "static/derived",
+  "note": "ActiveBlock と同じ順で表示中のブロックを探す。公開 getter のリスト整理を避け、room_input とパンドラの箱の入力可否を読む。"
+ },
+ "NRestSiteButton._isUnclickable": {
+  "class": "exposed",
+  "json_key": "rest_site.room_input.option_indices",
+  "note": "Create が設定し OnRelease が読むクリック不可フラグ。ホバーできる無効行を選択可能な index から除く。"
+ },
+ "NRestSiteRoom._room": {
+  "class": "static/derived",
+  "note": "Create が保持する部屋モデルを run の現在室と参照照合して room_input.room_id を公開する。"
+ },
+ "NRestSiteRoom._roomExiting": {
+  "class": "exposed",
+  "json_key": "rest_site.room_input.reason",
+  "note": "BeforeExitingRoom で立つフラグ。退出処理中は room_changing を返し、残っているボタンを入力対象から外す。"
  },
  "NOverlayStack._overlays": {
   "class": "static/derived",
