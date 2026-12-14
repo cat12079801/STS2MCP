@@ -326,7 +326,7 @@ public static partial class McpMod
         // SlipperyBridge keeps OVERCOME's INITIAL key on every HOLD_ON page.
         player.Relics = [];
         var bridge = new SlipperyBridge();
-        void ShowBridge(CardModel? shown, object? hover, string? title, string holdKey = "INITIAL.options.HOLD_ON_0")
+        void ShowBridge(CardModel? shown, MegaCrit.Sts2.Core.HoverTips.IHoverTip? hover, string? title, string holdKey = "INITIAL.options.HOLD_ON_0")
         {
             Show(bridge, new SlipperyBridge { CanonicalInstance = bridge, Shown = shown }, "INITIAL.options.OVERCOME", holdKey);
             local.CurrentOptions = [local.CurrentOptions[0] with { HoverTips = hover == null ? [] : [hover] }, local.CurrentOptions[1]];

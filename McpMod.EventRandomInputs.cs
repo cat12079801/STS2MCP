@@ -333,7 +333,9 @@ public static partial class McpMod
         typeof(TrashHeap).GetProperty(property, BindingFlags.Static | BindingFlags.NonPublic)
             ?.GetValue(null) as T[] ?? throw new InvalidOperationException($"TrashHeap.{property} is unavailable.");
 
-    private static IEnumerable<string> ReadDollRoomRelicIds()
+    private static IEnumerable<string> ReadDollRoomRelicIds() => ReadDollRoomRelics().Select(relic => relic.Id.Entry);
+
+    private static IEnumerable<RelicModel> ReadDollRoomRelics()
     {
         var field = typeof(DollRoom).GetField("_dolls", BindingFlags.Static | BindingFlags.NonPublic);
         if (field?.GetValue(null) is not Array dolls)
@@ -345,7 +347,7 @@ public static partial class McpMod
         {
             if (relicField.GetValue(doll) is not RelicModel relic || string.IsNullOrWhiteSpace(relic.Id.Entry))
                 throw new InvalidOperationException("A DollRoom choice has no readable relic ID.");
-            yield return relic.Id.Entry;
+            yield return relic;
         }
     }
 

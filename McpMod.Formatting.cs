@@ -729,6 +729,7 @@ public static partial class McpMod
                 FormatEventEnchantmentOptionMarkdown(sb, opt);
                 FormatEventDeckOptionMarkdown(sb, opt);
                 FormatEventRandomOptionMarkdown(sb, opt);
+                FormatEventRelicOfferMarkdown(sb, opt);
             }
             sb.AppendLine();
         }

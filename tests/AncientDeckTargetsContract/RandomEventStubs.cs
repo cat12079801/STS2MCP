@@ -38,8 +38,8 @@ namespace MegaCrit.Sts2.Core.Models.Events
     }
 
     public sealed class Reflections() : EventModel(new("REFLECTIONS"), new("鏡"));
-    public sealed class WelcomeToWongos() : EventModel(new("WELCOME_TO_WONGOS"), new("ウォンゴズ"));
-    public sealed class MuseumOfTorture() : EventModel(new("MUSEUM_OF_TORTURE"), new("博物館"));
+    public sealed partial class WelcomeToWongos() : EventModel(new("WELCOME_TO_WONGOS"), new("ウォンゴズ"));
+    public sealed partial class MuseumOfTorture() : EventModel(new("MUSEUM_OF_TORTURE"), new("博物館"));
     public sealed class PotionCourier() : EventModel(new("POTION_COURIER"), new("運び屋"));
     public sealed class WuppyInTrouble() : EventModel(new("WUPPY_IN_TROUBLE"), new("ワッピー"));
     public sealed class TheLegendsWereTrue() : EventModel(new("THE_LEGENDS_WERE_TRUE"), new("伝説"));

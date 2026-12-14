@@ -48,3 +48,9 @@ Late の追加・パイル通知、Dominion、溶けたレリック、フック�
 ```fish
 dotnet run --project tests/AncientDeckTargetsContract -c Release
 ```
+
+schema 3.6.0 の `relic_offer` は、本番のイベントビルダー・Markdown・候補行の生成を取り込んで検査する。
+`Fixtures/event-relic-offers.json` はオフライン試験の期待値。剣と交換の JSON、2件・3件の人形の物理順を検査する。
+欠けたボタン、重複人形、別 owner、古いボタン参照、交換の新旧表示・所持位置、果物の壊れた MaxHpVar を検査し、
+読み取りを繰り返しても RNG・候補・レリック袋・所持が維持されることを確かめる。
+実機の原本採取は fork の merge と配備の後に行う。

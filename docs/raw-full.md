@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.5.0",      // Contract version (semver) — see below
+  "schema": "3.6.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.5.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.6.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.5.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.6.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -334,6 +334,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.3.0** — パンドラの箱の変化結果に `overlay.pandoras_box` と画面個体に束縛した `close_pandoras_box` を加える（`cat12079801/sts2#1925`）。
 - **3.4.0** — [エンシェントの複数行会話](#エンシェントの複数行会話schema-340)に現在行と祝福の入力可否を加える（`cat12079801/sts2#1926`）。
 - **3.5.0** — パエルの歯の `deck_targets`、[通常店の取得時のデッキ観測](#通常店の取得時のデッキ観測schema-350)、[鏡・歯・クッキーの候補のデッキ位置](#取得時のデッキ選択の位置schema-350)を加える（`cat12079801/sts2#1927`）。
+- **3.6.0** — [通常イベントのレリック取得・交換](#通常イベントのレリック取得交換schema-360)の候補と、交換で手放す本人の所持位置を加える（`cat12079801/sts2#1858`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4341,6 +4342,52 @@ Markdown は真の行の見出しに `(LETHAL)` を付け、キーを `Option ke
 出典は v0.114.0（`sts2-ae309f85`）の `EventOption.ThatDoesDamage/ThatDecreasesMaxHp/ThatWillKillPlayerIf` と
 `NEventOptionButton.WillKillPlayer`。例えば `AbyssalBaths`・`SlipperyBridge`・`ColossalFlower` の HP を失う行は `ThatDoesDamage`、
 `TabletOfTruth` の解読は `MaxHp <= DecipherMaxHpLoss`、`Trial` の `REJECT.options.DOUBLE_DOWN` は常に真の述語を持つ。
+
+#### 通常イベントのレリック取得・交換（schema 3.6.0）
+
+標準ソロの通常イベントで、取得品が確定した登録行に `event.options[].relic_offer` が付く。
+表示中で入力可能なボタンについて、現在の部屋、ローカルイベントの作成元と本人、ボタンの実 index、
+`EventModel._currentOptions[index]` との参照一致を確認する。ロック・続行・選択済み・終了行は対象外。
+行と物理 `index` はそのまま使い、操作は従来の `choose_event_option` に同じ index を渡す。
+
+```json
+{
+  "known": true,
+  "gain": {
+    "index": 0,
+    "id": "STRAWBERRY",
+    "name": "イチゴ",
+    "description": "最大HPが7増加する。",
+    "rarity": "Common",
+    "keywords": [],
+    "vars": {"MaxHp": 7}
+  },
+  "give": {"id": "HAPPY_FLOWER", "owned_index": 2},
+  "unavailable_reasons": {}
+}
+```
+
+- `gain` は宝箱・`relic_select` と同じ候補行。果物など対応5品の `vars.MaxHp` は候補モデルの値で、プレイヤーの実増分は取得後に確認する。
+- `give` は交換時だけ、本人の `player.relics` の 0 始まりの位置と ID。交換以外では `null`。金貨・HP・カードなどの代価は行の説明や既存の欄にある。
+- `known` は取得品と、交換時に渡す個体の照合結果。型・参照・表示・候補の数値を照合できない場合は `known: false`、
+  `gain: null`・`give: null` とし、`unavailable_reasons` と `warnings` に欠測箇所を載せる。
+- `unavailable_reasons.effects` が付くときは、表示済み取得品とは別に行全体の評価に残る効果がある。
+  `known: true` の行にも付き、呪い・回復・取得時の効果・条件付きバッジなどの説明を返す。
+  `will_kill_player` は従来どおりゲームの致死表示の述語から読む。
+
+出典は v0.115.0（`sts2-370a9fc5`）の通常イベントとイベント用ローカライズ。
+
+| 行 | 取得品の根拠 |
+|---|---|
+| 沈んだ像 `GRAB_SWORD`、巨花の最深部 `POLLINOUS_CORE`、墓 `ACCEPT`、チーズ `SEARCH`、灯台 `CLIMB` | 現在のページと選択肢のキーを固定の取得型に結び、品のホバーを照合する。 |
+| ドール・ルームの `TAKE_SOME_TIME` / `EXAMINE` の後段 | 表示された2件 / 3件すべてを照合する。`DollRoom.OptionFromChoice` が作った `relics` テーブルのタイトルを `_dolls[].relic.Title` と比較し、共通の `DOLL_ROOM.pages.TAKE.options.TAKE.description`、埋め込みのレリック名、ホバーを確かめる。タイトルや ID の重複、候補不足はページ全体の欠測になる。実物の `TextKey` はローカライズされた人形名であり、通常行の `text_key` は省略する。初期行の抽選母集団は従来の `random_effect_inputs` にある。 |
+| レリック商人 `TOP` / `MIDDLE` / `BOTTOM` | 初期化済みの `_ownedRelics[0..2]` と `_newRelics[0..2]`。旧品は本人の所持列のただ1か所と参照一致し、`IsTradable` が真であることを確かめる。説明の `*RelicOwned` / `*RelicNew` と、追加キーワードを除いた旧品→新品のホバーの順を照合する。遅延生成するプロパティは呼ばない。 |
+| キノコ2行、茶3行、迷えるウィスプ `CLAIM`、武将の祠 `TAKE_WINGS`、茶会 `ENJOY_TEA`、レピー `UNLOCK_CAGE` | ソースで確定する取得品。キノコは `RelicOption` が `EventOption.Relic` に保持する表示用個体も照合する。 |
+| ワッピーの救出2行、浴場 `THERMAL_BATHS` / `PRIVATE_OASIS`、ウォンゴズ `MYSTERY_BOX` | 型が決まった取得品。ワッピーの説明には表示中のホバーを使い、取得時に設定される個体 HP は行の説明にある。 |
+| 博物館 `DISPLAY/TAKE`、ウォンゴズ `FEATURED_ITEM`、浴場 `DRINK_WATERS` | それぞれ表示済みの `_offeredRelic`、`_featuredItem`、`_drinkRelic` を読み、行の名前とホバーを照合する。 |
+
+選択後に抽選される品、後段へ進むだけの行、訓練人形の戦闘後報酬などは各画面の既存契約で扱う。
+Markdown では取得 ID と候補の最大 HP、交換時の旧品 ID と所持位置、付随効果または欠測箇所を表示する。
 
 ### `rest_site` — Rest Site
 

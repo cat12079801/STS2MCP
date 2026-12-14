@@ -4,7 +4,7 @@
 
 - ゲームの版: **v0.115.0**（デコンパイル `sts2-370a9fc5`）
 - 全候補の機械向けの表: [`state-inventory-members.tsv`](state-inventory-members.tsv)
-- イベント本文の `EventModel.Description` はこの表の分類対象外。`event.body` はソロ・マルチとも `EventRoom.LocalMutableEvent.Description` から読む（schema 2.9.1）。[イベントの契約](raw-full.md#event--event--ancient-encounter)
+- `event.body` はソロ・マルチとも `EventRoom.LocalMutableEvent.Description` から読む（schema 2.9.1）。[イベントの契約](raw-full.md#event--event--ancient-encounter)
 - 生成: `bin/sts2-python -B tools/state_inventory.py --decompile <dir> --mod . --game-version <版>`
 - 許可リスト: `--write-allowlist` が public の項目から [`../McpMod.StateAllowlist.Generated.cs`](../McpMod.StateAllowlist.Generated.cs) を作る。`section` の項目は各行の `internal_state`、`reader_key` の項目は専用 reader が備考の公開パスに出す。`--check-allowlist` が分類表との一致を、棚卸しの実行が今の版の宣言との一致を確かめる
 
@@ -28,33 +28,33 @@
 
 | 種別 | exposed | partial | public | hidden | cosmetic | static/derived | out_of_scope | unknown | unclassified | 計 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| monster | 26 | 0 | 0 | 2 | 38 | 21 | 0 | 0 | 0 | 87 |
-| relic | 97 | 0 | 3 | 0 | 29 | 15 | 0 | 0 | 0 | 144 |
-| power | 57 | 0 | 26 | 0 | 9 | 5 | 0 | 0 | 0 | 97 |
-| card | 47 | 0 | 8 | 0 | 7 | 15 | 0 | 0 | 0 | 77 |
-| potion | 1 | 0 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 7 |
-| enchantment | 5 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 10 |
-| affliction | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
-| orb | 1 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
+| monster | 27 | 0 | 0 | 2 | 38 | 20 | 0 | 0 | 0 | 87 |
+| relic | 98 | 0 | 3 | 0 | 29 | 14 | 0 | 0 | 0 | 144 |
+| power | 58 | 0 | 26 | 0 | 9 | 4 | 0 | 0 | 0 | 97 |
+| card | 48 | 0 | 8 | 0 | 7 | 14 | 0 | 0 | 0 | 77 |
+| potion | 2 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 7 |
+| enchantment | 6 | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 10 |
+| affliction | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 3 |
+| orb | 2 | 0 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 5 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
-| entity | 103 | 0 | 0 | 14 | 12 | 51 | 0 | 0 | 0 | 180 |
-| **計** | 339 | 0 | 39 | 16 | 97 | 123 | 0 | 0 | 0 | 614 |
+| entity | 113 | 0 | 0 | 14 | 12 | 53 | 0 | 0 | 0 | 192 |
+| **計** | 357 | 0 | 39 | 16 | 97 | 117 | 0 | 0 | 0 | 626 |
 
 ### アイアンクラッドの範囲だけ（他キャラ・廃止・モックを除く）
 
 | 種別 | exposed | partial | public | hidden | cosmetic | static/derived | out_of_scope | unknown | unclassified | 計 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| monster | 26 | 0 | 0 | 2 | 38 | 21 | 0 | 0 | 0 | 87 |
-| relic | 95 | 0 | 0 | 0 | 27 | 15 | 0 | 0 | 0 | 137 |
-| power | 52 | 0 | 0 | 0 | 5 | 3 | 0 | 0 | 0 | 60 |
-| card | 39 | 0 | 0 | 0 | 5 | 12 | 0 | 0 | 0 | 56 |
-| potion | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 6 |
-| enchantment | 5 | 0 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 10 |
-| affliction | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
-| orb | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
+| monster | 27 | 0 | 0 | 2 | 38 | 20 | 0 | 0 | 0 | 87 |
+| relic | 96 | 0 | 0 | 0 | 27 | 14 | 0 | 0 | 0 | 137 |
+| power | 53 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 60 |
+| card | 40 | 0 | 0 | 0 | 5 | 11 | 0 | 0 | 0 | 56 |
+| potion | 2 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 6 |
+| enchantment | 6 | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 10 |
+| affliction | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 3 |
+| orb | 2 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 3 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
-| entity | 103 | 0 | 0 | 14 | 12 | 51 | 0 | 0 | 0 | 180 |
-| **計** | 324 | 0 | 0 | 16 | 88 | 118 | 0 | 0 | 0 | 546 |
+| entity | 113 | 0 | 0 | 14 | 12 | 53 | 0 | 0 | 0 | 192 |
+| **計** | 342 | 0 | 0 | 16 | 88 | 112 | 0 | 0 | 0 | 558 |
 
 範囲（pool）: `ironclad`・`colorless`・`curse`・`status`・`event-only`・`shared`・`ancient`・`monster`・`enchantment`・`affliction`・`base`（モデルの基底）・`entity`（Creature・Player など）を範囲に入れる。`other-character`・`deprecated`・`mock`・`unreferenced` は範囲外（一覧には残す）。ランの `RunState` は、Deck の追加通知に使う `Modifiers`、モード、ボス報酬の退出分岐に使う現在地・残りの幕などを対象にする。パワー・トークンのカード・プール外のレリックは、参照するクラスのプールから決める（アイアンクラッドの札・共有のレリックが付けるならその範囲）。
 
@@ -75,6 +75,8 @@
 通常イベントの無作為効果は、本人の現在の選択肢だけに `random_effect_inputs` を出す。石板の回数は `TabletOfTruth._decipherCount` と選択肢キーを照合し、代価は初期化済みの `EventModel._dynamicVars` から読む。対象個体、変化先と報酬の母集団を公開する。滑りやすい橋の乗り越える行は、表示中の `SlipperyBridge._randomCardToLose` を公開デッキの同一参照の位置に、行のホバーの札とタイトルの変数を照合して出す。次の札の除外集合 `_skippedRemovals` は出さない。ゲームの抽選、報酬袋、次ページの結果は読まない。[無作為効果の入力契約](raw-full.md#通常イベントの無作為効果の入力schema-2200)を参照。
 
 エンシェントを除く全通常イベントは、照合できた現在のページの行に `EventOption.TextKey` を出し、全行に `EventOption.WillKillPlayer` を本人で評価した `will_kill_player`（述語が無い行は null）を出す。[通常イベントの選択肢キーと致死の印](raw-full.md#通常イベントの選択肢キーと致死の印schema-2240)を参照。
+
+通常イベントの取得・交換は、準備済みの本人の行に `relic_offer` を出す。商人の新旧候補・展示品・目玉商品・浴場の品は初期化済みの専用フィールドから読み、人形の静的な型一覧は表示中のタイトルキーの照合に使う。[通常イベントのレリック取得・交換](raw-full.md#通常イベントのレリック取得交換schema-360)を参照。
 
 ポーション報酬の基礎率は、`Player.PlayerOdds` を hidden とし、`Player.PlayerOdds.PotionReward.CurrentValue` だけを専用 reader で公開する。map、進行中の戦闘、その戦闘の選択画面で、本人の `player.potion_reward_base_odds` に `float` の実値を出す。[ポーション報酬基礎率の契約](raw-full.md#ポーション報酬基礎率schema-2180)を参照。
 
@@ -252,16 +254,18 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 |---|---|---|---|
 | `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:393[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | 容器そのものは値ではない。中身は派生ごとの Data の欄（Power.Data.field の行、kind=data_field）として一つずつ分類し、出すものはその行の判断で出す（PowerInternalState の各 case・許可リストの DataField）。Data を持たない派生には読むものが無い |
 
-## exposed（出ている）（339 件）
+## exposed（出ている）（357 件）
 
 | クラス.メンバー | 範囲 | MOD の箇所 | 判定 |
 |---|---|---|---|
 | `AfflictionModel._amount` | base | McpMod.CardDetails.cs:50, McpMod.CardEnergyCost.cs:114, McpMod.CardPreview.cs:100 … | mod-scan |
+| `AfflictionModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `AbstractModel.Id` | base | McpMod.Actions.cs:1039, McpMod.Actions.cs:1643, McpMod.Actions.cs:2532 … | mod-scan |
 | `CardModel.Affliction` | base | McpMod.CardDetails.cs:47, McpMod.ChoiceContinuationState.cs:183, McpMod.CombatHistory.cs:126 | mod-scan |
 | `CardModel.Enchantment` | base | McpMod.StateAllowlist.Generated.cs:127 | allowlist |
 | `CardModel._baseReplayCount` | base | McpMod.CardDetails.cs:110 | mod-scan |
 | `CardModel._baseStarCost` | base | McpMod.CardStarCost.cs:23 | mod-scan |
+| `CardModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `CardModel._cloneOf` | base | McpMod.StateAllowlist.Generated.cs:13 | allowlist |
 | `CardModel._currentPlayIndex` | base | McpMod.StateAllowlist.Generated.cs:16 | allowlist |
 | `CardModel._currentTarget` | base | McpMod.StateAllowlist.Generated.cs:19 | allowlist |
@@ -307,6 +311,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Thrash._extraDamage` | ironclad | McpMod.StateAllowlist.Generated.cs:112 | allowlist |
 | `Adroit.DynamicVars.Block` | enchantment | McpMod.CardDetails.cs:130（DynamicVars を丸ごと出す） | mod-scan |
 | `EnchantmentModel._amount` | base | McpMod.StateAllowlist.Generated.cs:141 | allowlist |
+| `EnchantmentModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `EnchantmentModel._dynamicVars` | base | McpMod.CardDetails.cs:130 | mod-scan |
 | `EnchantmentModel._status` | base | McpMod.ArrowState.cs:28, McpMod.CardDetails.cs:140 | mod-scan |
 | `Momentum._extraDamage` | enchantment | McpMod.CardDetails.cs:162 | mod-scan |
@@ -342,13 +347,18 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:171 | manual |
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:169 | manual |
 | `EncounterModel.ShouldGiveRewards` | entity | McpMod.BattlePotionRewardContext.cs:42, McpMod.StateBuilder.cs:873 | manual |
+| `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.StateBuilder.cs:2320, McpMod.StateBuilder.cs:2321 … | manual |
+| `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
+| `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:239, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:231 … | manual |
 | `EventOption.IsLocked` | entity | McpMod.Actions.cs:2535, McpMod.Actions.cs:602, McpMod.EventDeckTargets.cs:37 … | manual |
 | `EventOption.IsProceed` | entity | McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:67, McpMod.StateBuilder.cs:2508 | manual |
+| `EventOption.Relic` | entity | McpMod.EventRelicOffers.cs:131, McpMod.EventRelicOffers.cs:154, McpMod.EventRelicOffers.cs:214 … | manual |
 | `EventOption.TextKey` | entity | McpMod.StateAllowlist.Generated.cs:143 | allowlist |
+| `EventOption.Title` | entity | McpMod.Actions.cs:1183, McpMod.Actions.cs:1468, McpMod.Actions.cs:2533 … | manual |
 | `EventOption.WasChosen` | entity | McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:177, McpMod.EventEnchantmentTargets.cs:67 … | manual |
 | `ExtraPlayerFields.CardShopRemovalsUsed` | entity | McpMod.StateAllowlist.Generated.cs:46 | allowlist |
-| `MapPoint.Children` | entity | McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224, McpMod.StateBuilder.cs:2894 … | manual |
-| `MapPoint.PointType` | entity | McpMod.MapPotionNote.cs:137, McpMod.MapPotionRewardContext.cs:222, McpMod.StateBuilder.cs:2854 … | manual |
+| `MapPoint.Children` | entity | McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224, McpMod.StateBuilder.cs:2895 … | manual |
+| `MapPoint.PointType` | entity | McpMod.MapPotionNote.cs:137, McpMod.MapPotionRewardContext.cs:222, McpMod.StateBuilder.cs:2855 … | manual |
 | `MapPoint.coord` | entity | 幕地図上の座標。ボス報酬では第1ボスから退出する場合の第2ボス座標を公開する。分岐の現在地照合には点の参照を使う。 | manual |
 | `MerchantInventory._purchaseInFlight` | entity | McpMod.StateAllowlist.Generated.cs:147 | allowlist |
 | `MerchantRelicEntry.Model` | entity | McpMod.AsyncChain.cs:382, McpMod.PotionUsabilityLive.cs:118, McpMod.PotionUsabilityLive.cs:151 … | manual |
@@ -357,6 +367,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `MonsterMoveStateMachine._currentState` | entity | McpMod.EnemyMoveState.cs:71 | mod-scan |
 | `MonsterMoveStateMachine._initialState` | entity | McpMod.EnemyMoveState.cs:76 | mod-scan |
 | `MonsterMoveStateMachine._performedFirstMove` | entity | McpMod.EnemyMoveState.cs:78 | mod-scan |
+| `MuseumOfTorture._offeredRelic` | entity | DISPLAY/TAKE で展示中の名前とホバーを照合した現物。抽選は CalculateVars で済んでいる。 | manual |
 | `NAncientEventLayout._currentDialogueLine` | entity | McpMod.AncientDialogue.cs:39 | manual |
 | `NChooseACardSelectionScreen._completionSource` | entity | McpMod.PickupChoice.cs:88 | manual |
 | `NChooseACardSelectionScreen._screenComplete` | entity | McpMod.GuardedChooseAction.cs:35, McpMod.PickupChoice.cs:89 | manual |
@@ -369,8 +380,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NTreasureRoomRelicCollection._holdersInUse` | entity | InitializeRelics が提示に使う holder を集め、AnimateRelicAwards が次回の列に更新する。表示中で全件が CurrentRelics と一致する列だけを出す。 | manual |
 | `NTreasureRoomRelicCollection._isEmptyChest` | entity | McpMod.StateAllowlist.Generated.cs:155 | allowlist |
 | `NTreasureRoomRelicCollection._relicPickingCompleteTaskCompletionSource` | entity | RelicPickingFinished の Task の正常完了を通常退出できる条件に使う。 | manual |
-| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3739, McpMod.Treasure.cs:184 … | manual |
-| `NTreasureRoomRelicHolder.Relic` | entity | McpMod.RelicSelection.cs:43, McpMod.StateBuilder.cs:2512, McpMod.Treasure.cs:225 | manual |
+| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3740, McpMod.Treasure.cs:184 … | manual |
+| `NTreasureRoomRelicHolder.Relic` | entity | McpMod.EventRelicOffers.cs:131, McpMod.EventRelicOffers.cs:154, McpMod.EventRelicOffers.cs:321 … | manual |
 | `Player.Character` | entity | McpMod.Actions.cs:2531, McpMod.Actions.cs:2532, McpMod.Actions.cs:2533 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
 | `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:104, McpMod.CardSelection.cs:151 … | mod-scan |
@@ -399,6 +410,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `PlayerCombatState._phase` | entity | McpMod.Helpers.cs:26, McpMod.Helpers.cs:36, McpMod.StateBuilder.cs:784 | mod-scan |
 | `PlayerCombatState._piles` | entity | McpMod.TransformationOptions.cs:29, McpMod.TransformationOptions.cs:44 | manual |
 | `PlayerCombatState._stars` | entity | McpMod.StateBuilder.cs:1742, McpMod.StateBuilder.cs:1744 | mod-scan |
+| `RelicTrader._newRelics` | entity | McpMod.EventRelicOffers.cs:249 | manual |
+| `RelicTrader._ownedRelics` | entity | McpMod.EventRelicOffers.cs:247 | manual |
 | `RunManager.IsChangingRooms` | entity | McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72, McpMod.CrystalSphere.cs:110 … | manual |
 | `RunState.Acts` | entity | McpMod.StateAllowlist.Generated.cs:167 | allowlist |
 | `RunState.CurrentMapCoord` | entity | McpMod.BattlePotionRewardContext.cs:48 | manual |
@@ -409,10 +422,12 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RunState._visitedMapCoords` | entity | CurrentMapCoord の元。CurrentMapPoint が現在の地図上の点を取得する。 | manual |
 | `SlipperyBridge._randomCardToLose` | entity | McpMod.StateAllowlist.Generated.cs:169 | allowlist |
 | `TabletOfTruth._decipherCount` | entity | McpMod.StateAllowlist.Generated.cs:171 | allowlist |
+| `ThermaeNonupeipe._drinkRelic` | entity | CalculateVars が保持する提示個体。DRINK_WATERS 行の DrinkRelicName とホバーを照合する。 | manual |
 | `TreasureRoom._runState` | entity | McpMod.Treasure.cs:110 | manual |
 | `TreasureRoomRelicSynchronizer._currentRound` | entity | McpMod.StateAllowlist.Generated.cs:173 | allowlist |
 | `TreasureRoomRelicSynchronizer._predictedVote` | entity | PickRelicLocally が記録する本人の送信済み投票。GetPlayerVote を通して表示と再送防止に使う。 | manual |
 | `TreasureRoomRelicSynchronizer._votes` | entity | GetPlayerVote が返す投票状態。マルチの提示中に確定済み投票を表示する。 | manual |
+| `WelcomeToWongos._featuredItem` | entity | 初期化済みの目玉商品。購入可能な FEATURED_ITEM 行の説明の RandomRelic とホバーを照合する。 | manual |
 | `Aeonglass._additionalStrength` | monster | McpMod.EnemyCombatState.cs:52 | mod-scan |
 | `Aeonglass._witherUpgradeCount` | monster | McpMod.EnemyCombatState.cs:54 | mod-scan |
 | `Axebot._stockOverrideAmount` | monster | public getter StockAmount（_stockOverrideAmount ?? 2）として combat_state.stock_amount に出ている（McpMod.EnemyCombatState.cs:58） | manual |
@@ -425,6 +440,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `KnowledgeDemon._curseOfKnowledgeCounter` | monster | McpMod.EnemyCombatState.cs:82 | mod-scan |
 | `LivingFog._bloatAmount` | monster | McpMod.EnemyCombatState.cs:86 | mod-scan |
 | `MonsterModel.NextMove` | base | McpMod.EnemyMoveState.cs:30, McpMod.EnemyStunHandler.cs:48, McpMod.StateBuilder.cs:2296 … | mod-scan |
+| `MonsterModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `MonsterModel._isPerformingMove` | base | McpMod.StateAllowlist.Generated.cs:149 | allowlist |
 | `MonsterModel._moveStateMachine` | base | McpMod.EnemyMoveState.cs:32 | mod-scan |
 | `MonsterModel._spawnedThisTurn` | base | McpMod.EnemyMoveState.cs:80 | mod-scan |
@@ -439,8 +455,10 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `WaterfallGiant._currentPressureGunDamage` | monster | McpMod.EnemyCombatState.cs:39 | mod-scan |
 | `WaterfallGiant._isAboutToBlow` | monster | McpMod.EnemyCombatState.cs:34 | mod-scan |
 | `WaterfallGiant._steamEruptionDamage` | monster | McpMod.EnemyCombatState.cs:36 | mod-scan |
+| `OrbModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `OrbModel._owner` | base | McpMod.Actions.cs:339, McpMod.AutoPlayReservation.cs:162, McpMod.AutoPlayReservation.cs:223 … | mod-scan |
 | `PotionModel.IsQueued` | base | McpMod.Actions.cs:337, McpMod.PotionUsabilityLive.cs:154 | mod-scan |
+| `PotionModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `AdaptablePower.Data.isReviving` | monster | McpMod.PowerInternalState.cs:159 | mod-scan |
 | `AutomationPower.Data.cardsLeft` | colorless | McpMod.PowerInternalState.cs:137 | mod-scan |
 | `BeaconOfHopePower._hasAlreadyBeenGivenBlock` | colorless | McpMod.PowerInternalState.cs:192 | mod-scan |
@@ -477,6 +495,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `PowerModel._amount` | base | McpMod.CardEnergyCost.cs:114, McpMod.CardPreview.cs:100, McpMod.CardPreview.cs:89 … | mod-scan |
 | `PowerModel._amountOnTurnStart` | base | McpMod.StateAllowlist.Generated.cs:79 | allowlist |
 | `PowerModel._applier` | base | McpMod.StateAllowlist.Generated.cs:82 | allowlist |
+| `PowerModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `PowerModel._dynamicVars` | base | McpMod.PowerInternalState.cs:290 | mod-scan |
 | `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:393[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | partial-resolved |
 | `PowerModel._skipNextDurationTick` | base | McpMod.CombatLogPatches.cs:997, McpMod.PowerInternalState.cs:214 | mod-scan |
@@ -564,6 +583,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RainbowRing._skillsPlayedThisTurn` | shared | McpMod.RelicCombatState.cs:27 | mod-scan |
 | `RedSkull._strengthApplied` | ironclad | McpMod.RelicCombatState.cs:54 | mod-scan |
 | `Regalite._usedThisTurn` | other-character | McpMod.RelicCombatState.cs:82 | mod-scan |
+| `RelicModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `RelicModel._dynamicVars` | base | McpMod.StateAllowlist.Generated.cs:165 | allowlist |
 | `RelicModel._floorAddedToDeck` | base | McpMod.StateAllowlist.Generated.cs:94 | allowlist |
 | `RelicModel._isMelted` | base | McpMod.EventCardRewards.cs:125, McpMod.PetsState.cs:66, McpMod.StateBuilder.cs:1829 | mod-scan |
@@ -596,18 +616,16 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Wuppy[relic]._currentHp` | event-only | setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271） | manual |
 | `Wuppy[relic]._maxHp` | event-only | setter が DynamicVars（CurrentHp・MaxHp）に写す。レリックの vars に出ている（McpMod.RelicCombatState.cs:271） | manual |
 
-## static/derived（出す必要が無い）（123 件）
+## static/derived（出す必要が無い）（117 件）
 
 | クラス.メンバー | 型 | 範囲 | 何から決まるか |
 |---|---|---|---|
-| `AfflictionModel._canonicalInstance` | AfflictionModel | base | 正規インスタンスへの参照（ModelDb の定義。インスタンスごとの状態ではない） |
 | `AfflictionModel._card` | CardModel? | base | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `AbstractModel.CategorySortingId` | int | base | ModelDb の並び順（InitId）。ゲームの状態ではない |
 | `AbstractModel.EntrySortingId` | int | base | ModelDb の並び順（InitId）。ゲームの状態ではない |
 | `AbstractModel.IsMutable` | bool | base | インスタンスが可変（正規インスタンスでない）かの印。MOD の内部の検査に使うだけで、ゲームの状態ではない |
 | `CardModel.HasBeenRemovedFromState` | bool | base | state から外れたモデルの印（RemoveFromState）。外れたモデルは state の一覧に出ない |
 | `CardModel.ShouldShowInCardLibrary` | bool | base | コンストラクタで決まる定数（図鑑の表示） |
-| `CardModel._canonicalInstance` | CardModel? | base | 正規インスタンスへの参照（ModelDb の定義。インスタンスごとの状態ではない） |
 | `CardModel._isUpgrading` | bool | base | UpgradeInternal の実行中だけ true の一時値。state を読む安定点では false |
 | `CardModel._owner` | Player? | base | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `CardModel._pool` | CardPoolModel? | base | カードの定義から決まる（プール・CanonicalTags・星のコストの初期化の印） |
@@ -621,7 +639,6 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Splash._mockGeneratedCard` | CardModel? | colorless | テスト用の上書き（SetupForTests・Mock*・Set*Test* からだけ書く）。通常のランでは既定値のまま |
 | `TheScythe._currentDamage` | int | other-character | CanonicalVars の初期値に使う写し（Update* で更新）。今の値は DynamicVars.Damage として dynamic_vars に出る |
 | `EnchantmentModel.Props` | SavedProperties? | base | 保存用の SavedProperties の一時置き場（ToSerializable/FromSerializable）。mod-scan の検出（.Props）は戦闘履歴の別の型の誤検出 |
-| `EnchantmentModel._canonicalInstance` | EnchantmentModel | base | 正規インスタンスへの参照（ModelDb の定義。インスタンスごとの状態ではない） |
 | `EnchantmentModel._card` | CardModel? | base | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `Slither._testEnergyCostOverride` | int | enchantment | テスト用の上書き（SetupForTests・Mock*・Set*Test* からだけ書く）。通常のランでは既定値のまま |
 | `CardEnergyCost._card` | CardModel | entity | 他のモデルへの参照（所属） |
@@ -638,6 +655,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereMinigame._completionSource` | TaskCompletionSource | entity | 占い完了通知の同期用。報酬・退出の準備は実際の画面とボタンで判定する。 |
 | `CrystalSphereMinigame._owner` | Player | entity | Owner から本人と照合する。本人の ID は player.player_id に出ている。 |
 | `CrystalSphereMinigame._revealed` | List<CrystalSphereItem> | entity | OnItemRevealed が蓄える完成品。公開セルの霧と公開矩形で完成を判定でき、報酬は表示後に報酬 UI から読む。 |
+| `DollRoom._dolls` | DollChoice[] | entity | 固定の3種。初期行では抽選母集団、TAKE の後段では表示中の Title.LocTable・LocEntryKey を照合する辞書にだけ使う。後段の候補数・順序は現在のボタンから読む。 |
+| `DollRoom.DollChoice.relic` | RelicModel | entity | OptionFromChoice に渡る正規レリック。表示中のタイトルキーとホバーの参照が一致する行の relic_offer.gain に使う。 |
 | `EventModel.Owner` | Player? | entity | BeginEvent が結び付けるプレイヤー。通常イベントの候補と対象一覧、アーキテクトの input_ready で本人との参照照合に使う。 |
 | `EventModel._canonicalInstance` | EventModel | entity | ToMutable が保存する作成元。CanonicalInstance を部屋の CanonicalEvent と照合する。 |
 | `EventModel._currentOptions` | List<EventOption>? | entity | SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントのプレビューとアーキテクトの input_ready で表示中のボタンと現在のページの参照を照合する。 |
@@ -682,7 +701,6 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `DecimillipedeSegment._starterMoveIdx` | int | monster | 行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る |
 | `Inklet._middleInklet` | bool | monster | 行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る |
 | `KinFollower._index` | int | monster | 行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る |
-| `MonsterModel._canonicalInstance` | MonsterModel | base | 正規インスタンスへの参照（ModelDb の定義。インスタンスごとの状態ではない） |
 | `MonsterModel._creature` | Creature? | base | 他のモデルへの参照（所属） |
 | `PunchConstruct._startingHpReduction` | int | monster | AfterAddedToRoom で HP を減らすだけ（イベントの戦闘 PunchOffEventEncounter が設定）。減らした後の HP は出ている |
 | `PunchConstruct._startsWithFastPunch` | bool | monster | 行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る |
@@ -697,14 +715,11 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `WaterfallGiant._aboutToBlowState` | MoveState | monster | 行動の状態機械の状態オブジェクトへの参照（GenerateMoveStateMachine で作る）。今の状態・遷移は move_state に出る |
 | `Wriggler._startStunned` | bool | monster | 行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る |
 | `OrbModel.HasBeenRemovedFromState` | bool | base | state から外れたモデルの印（RemoveFromState）。外れたモデルは state の一覧に出ない |
-| `OrbModel._canonicalInstance` | OrbModel | base | 正規インスタンスへの参照（ModelDb の定義。インスタンスごとの状態ではない） |
 | `PotionModel.HasBeenRemovedFromState` | bool | base | state から外れたモデルの印（RemoveFromState）。外れたモデルは state の一覧に出ない |
-| `PotionModel._canonicalInstance` | PotionModel | base | 正規インスタンスへの参照（ModelDb の定義。インスタンスごとの状態ではない） |
 | `PotionModel._dynamicVars` | DynamicVarSet? | base | ポーションの DynamicVars を実行時に書き換える箇所が無く（dynamic_var_mutation 0 件）、定義の値のまま。mod-scan の検出（.DynamicVars）はカードの誤検出 |
 | `PotionModel._owner` | Player? | base | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `SneckoOil._testEnergyCostOverride` | int | shared | テスト用の上書き（SetupForTests・Mock*・Set*Test* からだけ書く）。通常のランでは既定値のまま |
 | `ConfusedPower._testEnergyCostOverride` | int | ancient | テスト用の上書き（SetupForTests・Mock*・Set*Test* からだけ書く）。通常のランでは既定値のまま |
-| `PowerModel._canonicalInstance` | PowerModel | base | 正規インスタンスへの参照（ModelDb の定義。インスタンスごとの状態ではない） |
 | `PowerModel._owner` | Creature? | base | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `ShowOffPower._showOffInstance` | ShowOff? | other-character | 元のカード ShowOff への参照（AfterDeath で使う） |
 | `SoulboundPower._isAddingSoul` | bool | other-character | AfterCardGeneratedForCombat の再入を防ぐ一時値。安定点では false |
@@ -715,7 +730,6 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `LordsParasol.LastPurchaseEverythingTask` | Task? | ancient | 非同期処理の参照（AfterRoomEntered）。ゲームの状態ではない |
 | `RelicModel.HasBeenRemovedFromState` | bool | base | state から外れたモデルの印（RemoveFromState）。外れたモデルは state の一覧に出ない |
 | `RelicModel.StackCount` | int | base | IncrementStackCount の呼び出しが v0.114.0 のどこにも無く、常に 1 |
-| `RelicModel._canonicalInstance` | RelicModel? | base | 正規インスタンスへの参照（ModelDb の定義。インスタンスごとの状態ではない） |
 | `RelicModel._owner` | Player? | base | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `SeaGlass._characterId` | ModelId? | ancient | エンシェントが提示するとき（SetupForPlayer）に決め、取得時（AfterObtained）にだけ効く。取得後は表示（ホバー・タイトル）にしか使わない |
 | `SneckoEye._testEnergyCostOverride` | int | ancient | テスト用の上書き（SetupForTests・Mock*・Set*Test* からだけ書く）。通常のランでは既定値のまま |

@@ -55,8 +55,28 @@ namespace MegaCrit.Sts2.Core.Models
     {
         public virtual ModelId Id => new(GetType().Name);
         public bool IsMelted { get; set; }
-        public string Title => GetType().Name;
+        public MegaCrit.Sts2.Core.Localization.LocString Title => new("relics", Id.Entry + ".title");
         public string DynamicDescription => "";
+        public bool IsTradable { get; set; } = true;
+        public Player? Owner { get; set; }
+        private RelicModel? _template;
+        private MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVarSet? _dynamicVars;
+        public RelicModel? Template
+        {
+            get => _template;
+            init
+            {
+                _template = value;
+                if (value != null) _dynamicVars = new(CanonicalVars);
+            }
+        }
+        public MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVarSet? InitializedVars => _dynamicVars;
+        public bool IsMutable => Template != null;
+        public bool IsCanonical => !IsMutable;
+        public RelicModel CanonicalInstance => Template ?? this;
+        public virtual string Rarity => "Event";
+        public IEnumerable<object> HoverTipsExcludingRelic => [];
+        protected virtual IEnumerable<MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVar> CanonicalVars => [];
     }
     public sealed class CardModel(string id, CardType type) : AbstractModel
     {
@@ -169,10 +189,15 @@ namespace MegaCrit.Sts2.Core.Models
     {
         public static bool FailLookup { get; set; }
         public static T CardPool<T>() where T : CardPoolModel, new() => new();
+        public static T Relic<T>() where T : RelicModel, new() => RelicTemplate<T>.Model;
         public static T Enchantment<T>() where T : EnchantmentModel, new()
             => FailLookup ? throw new InvalidOperationException("Enchantment lookup failed.") : Canonical<T>.Model;
 
         private static class Canonical<T> where T : EnchantmentModel, new()
+        {
+            public static readonly T Model = new();
+        }
+        private static class RelicTemplate<T> where T : RelicModel, new()
         {
             public static readonly T Model = new();
         }

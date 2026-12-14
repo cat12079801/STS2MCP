@@ -548,6 +548,14 @@
   "json_key": "has_command_to_modify",
   "effect": "AfterAttack"
  },
+ "DollRoom.DollChoice.relic": {
+  "class": "static/derived",
+  "note": "OptionFromChoice に渡る正規レリック。表示中のタイトルキーとホバーの参照が一致する行の relic_offer.gain に使う。"
+ },
+ "DollRoom._dolls": {
+  "class": "static/derived",
+  "note": "固定の3種。初期行では抽選母集団、TAKE の後段では表示中の Title.LocTable・LocEntryKey を照合する辞書にだけ使う。後段の候補数・順序は現在のボタンから読む。"
+ },
  "Dowsing._roomsEntered": {
   "class": "static/derived",
   "note": "setter が DynamicVars[\"Rooms\"] = max(1, 4 - RoomsEntered) に写す。4 で変化するので 0〜3 の範囲で dynamic_vars.Rooms から一意に決まる"
@@ -596,6 +604,11 @@
   "effect": "NCombatUi.OnCombatWon・CombatRoom.OfferRoomEndRewards",
   "note": "進行中の戦闘とその選択画面で、現在室の遭遇の getter を読む。"
  },
+ "EventModel.Description": {
+  "class": "exposed",
+  "json_key": "event.body",
+  "note": "SetEventState が保存する現在の本文。relic_offer はローカライズキーで現在ページを照合する。"
+ },
  "EventModel.Owner": {
   "class": "static/derived",
   "note": "BeginEvent が結び付けるプレイヤー。通常イベントの候補と対象一覧、アーキテクトの input_ready で本人との参照照合に使う。"
@@ -616,6 +629,16 @@
   "class": "static/derived",
   "note": "IsFinished が立つと NEventRoom.SetOptions が続行ボタンを作る。付与先の読み取りは初期ページに限り、deck_effect_targets は照合済みの後続ページも扱う。"
  },
+ "EventOption.Description": {
+  "class": "exposed",
+  "json_key": "event.options[].description",
+  "note": "ページに対応するキーと、交換の Owned/New や取得品の名前を埋める変数を照合する。"
+ },
+ "EventOption.HoverTips": {
+  "class": "exposed",
+  "json_key": "event.options[].keywords",
+  "note": "取得・交換の照合では表示前の列の CanonicalModel とタイトルを使い、追加キーワードをレリック本体の tip と区別する。"
+ },
  "EventOption.IsLocked": {
   "class": "exposed",
   "json_key": "event.options[].is_locked",
@@ -626,6 +649,11 @@
   "json_key": "event.options[].is_proceed",
   "note": "NEventRoom.SetOptions が作る終了ページの続行ボタンを区別する。"
  },
+ "EventOption.Relic": {
+  "class": "exposed",
+  "json_key": "event.options[].relic_offer.gain",
+  "note": "FromRelic/WithRelic が保存する提示個体。通常イベントではキノコの型と所有者を照合して取得候補に使う。既存の relic_name と relic_description にも用いる。"
+ },
  "EventOption.TextKey": {
   "class": "public",
   "reader_key": "EventOptionTextKey",
@@ -634,6 +662,11 @@
   "cs_type": "string",
   "kind": "auto_property",
   "note": "event.options[].text_key はエンシェントを除く全通常イベントで、表示中のボタンと現在の EventModel._currentOptions を参照照合できた行に公開する。ロック行のキーは付与を扱う通常イベント9件の初期行とデッキ効果を扱う通常イベント15件の行だけに出す（sts2#1847、#1852、#1879）。"
+ },
+ "EventOption.Title": {
+  "class": "exposed",
+  "json_key": "event.options[].title",
+  "note": "人形の TAKE では relics テーブルとレリックのタイトルキーで提示個体を照合する。"
  },
  "EventOption.WasChosen": {
   "class": "exposed",
@@ -974,6 +1007,11 @@
   "written": "MonsterModel.PerformMove",
   "effect": "CreatureCmd.KillWithoutCheckingWinCondition（戦闘 state からの除去や死亡後のパワー除去を保留する）",
   "note": "行動の進行は画面で見える。読取は公開 getter IsPerformingMove。Monster を持つ戦闘個体に実値を battle.creature_activity[].is_performing_move として出す。解決中に開いた選択にも付く"
+ },
+ "MuseumOfTorture._offeredRelic": {
+  "class": "exposed",
+  "json_key": "event.options[].relic_offer.gain",
+  "note": "DISPLAY/TAKE で展示中の名前とホバーを照合した現物。抽選は CalculateVars で済んでいる。"
  },
  "MusicBox._cardBeingPlayed": {
   "class": "public",
@@ -1518,6 +1556,16 @@
   "cs_type": "RelicStatus",
   "kind": "field"
  },
+ "RelicTrader._newRelics": {
+  "class": "exposed",
+  "json_key": "event.options[].relic_offer.gain",
+  "note": "初期化済みの新しい取引品。遅延生成・袋から取り出す NewRelics は呼ばない。"
+ },
+ "RelicTrader._ownedRelics": {
+  "class": "exposed",
+  "json_key": "event.options[].relic_offer.give",
+  "note": "初期化済みの取引列から、表示された旧品と本人の所持列の同一参照・物理位置を照合する。遅延生成する OwnedRelics は呼ばない。"
+ },
  "RunManager.IsChangingRooms": {
   "class": "exposed",
   "json_key": "is_resolving",
@@ -1784,6 +1832,11 @@
   "class": "cosmetic",
   "note": "アニメーション（GenerateAnimator の遷移条件）・効果音だけが読む。行動の選択・数値に効かない"
  },
+ "ThermaeNonupeipe._drinkRelic": {
+  "class": "exposed",
+  "json_key": "event.options[].relic_offer.gain",
+  "note": "CalculateVars が保持する提示個体。DRINK_WATERS 行の DrinkRelicName とホバーを照合する。"
+ },
  "TheScythe._currentDamage": {
   "class": "static/derived",
   "note": "CanonicalVars の初期値に使う写し（Update* で更新）。今の値は DynamicVars.Damage として dynamic_vars に出る"
@@ -1973,6 +2026,11 @@
  "WaterfallGiant._pressureBuildupIdx": {
   "class": "cosmetic",
   "note": "BGM のトラック（IncrementBuildUpAnimationTrack）と死亡時のフェード（ShouldFadeAfterDeath）だけ"
+ },
+ "WelcomeToWongos._featuredItem": {
+  "class": "exposed",
+  "json_key": "event.options[].relic_offer.gain",
+  "note": "初期化済みの目玉商品。購入可能な FEATURED_ITEM 行の説明の RandomRelic とホバーを照合する。"
  },
  "Wither._fakeUpgradeLevel": {
   "class": "cosmetic",

@@ -104,6 +104,11 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Models", "EventModel", "entity"),
     ("MegaCrit.Sts2.Core.Models.Events", "TabletOfTruth", "entity"),
     ("MegaCrit.Sts2.Core.Models.Events", "SlipperyBridge", "entity"),
+    ("MegaCrit.Sts2.Core.Models.Events", "DollRoom", "entity"),
+    ("MegaCrit.Sts2.Core.Models.Events", "RelicTrader", "entity"),
+    ("MegaCrit.Sts2.Core.Models.Events", "MuseumOfTorture", "entity"),
+    ("MegaCrit.Sts2.Core.Models.Events", "WelcomeToWongos", "entity"),
+    ("MegaCrit.Sts2.Core.Models.Events", "ThermaeNonupeipe", "entity"),
     ("MegaCrit.Sts2.Core.Events", "EventOption", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "EventRoom", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "CombatRoom", "entity"),
@@ -144,9 +149,15 @@ BASE_MEMBER_SCOPE = {
     "NMapScreen": {"_map", "_runState"},
     "MerchantInventory": {"_purchaseInFlight"},
     "MerchantRelicEntry": {"Model"},
-    "EventModel": {"_canonicalInstance", "Owner", "_currentOptions", "_dynamicVars", "_isFinished"},
+    "EventModel": {"_canonicalInstance", "Owner", "_currentOptions", "_dynamicVars", "_isFinished", "Description"},
     "TabletOfTruth": {"_decipherCount"},
-    "EventOption": {"TextKey", "IsLocked", "IsProceed", "WasChosen"},
+    "DollRoom": {"_dolls"},
+    "DollRoom.DollChoice": {"relic"},
+    "RelicTrader": {"_ownedRelics", "_newRelics"},
+    "MuseumOfTorture": {"_offeredRelic"},
+    "WelcomeToWongos": {"_featuredItem"},
+    "ThermaeNonupeipe": {"_drinkRelic"},
+    "EventOption": {"TextKey", "Title", "Description", "Relic", "HoverTips", "IsLocked", "IsProceed", "WasChosen"},
     "EventRoom": {"CanonicalEvent"},
     "NEventOptionButton": {"Event", "Option", "Index"},
     "NEventLayout": {"_optionsContainer"},
@@ -170,6 +181,9 @@ BASE_MEMBER_SCOPE = {
     "NTreasureRoomRelicHolder": {"Index", "Relic"},
     "TreasureRoomRelicSynchronizer": {"_currentRelics", "_currentRound", "_rounds", "_sharedGrabBag", "_rng", "_votes", "_predictedVote"},
 }
+
+# Static fields are excluded unless an audited reader uses one to match displayed instances.
+STATIC_FIELD_SCOPE = {"DollRoom": {"_dolls"}}
 
 # 専用 reader が直接参照する、backing field を持たない読み取り専用のプロパティ。
 COMPUTED_PROPERTY_SCOPE = {
@@ -221,7 +235,7 @@ PRIMARY_CTOR_CLASS_RE = re.compile(CLASS_HEAD + r"(?:\([^()]*\))?" + CLASS_END)
 POTION_REWARD_ODDS_CLASS_RE = re.compile(
     CLASS_HEAD + r"(?=\s*:\s*(?:MegaCrit\.Sts2\.Core\.Odds\.)?AbstractOdds\s*(?:,|$))" + CLASS_END)
 FIELD_RE = re.compile(
-    r"^(?P<mods>(?:(?:public|private|protected|internal|readonly|volatile|new|required)\s+)+)"
+    r"^(?P<mods>(?:(?:public|private|protected|internal|readonly|volatile|new|required|static|const)\s+)+)"
     r"(?P<type>[\w.<>\[\],?() ]+?)\s+(?P<name>\w+)\s*(?:=\s*(?P<init>.*))?;$")
 AUTO_PROP_RE = re.compile(
     r"^(?P<mods>(?:(?:public|private|protected|internal|new|required|virtual|override|sealed|abstract)\s+)+)"
@@ -410,10 +424,13 @@ def parse_class_body(ci: ClassInfo, lines: list[str], start: int, end: int, mind
             i = body_end + 1
             continue
         fm = FIELD_RE.match(s) if "=>" not in s.split(";")[0].split("{")[0] else None
+        if fm is None and is_static and ci.name in STATIC_FIELD_SCOPE and body_end > i:
+            fm = FIELD_RE.match(s + ";")  # declaration before a multiline initializer
+        scoped_static = fm and is_static and fm.group("name") in STATIC_FIELD_SCOPE.get(ci.name, ())
         if fm and ({"override", "virtual", "abstract"} & set(fm.group("type").split())):
             fm = None
-        if fm and "(" not in s.split("=")[0] and body_end == i:
-            if not is_static:
+        if fm and "(" not in s.split("=")[0] and (body_end == i or scoped_static):
+            if not is_static or scoped_static:
                 mods = fm.group("mods").split()
                 ci.members.append(Member(
                     owner=ci.name, name=fm.group("name"), ctype=fm.group("type").strip(),
@@ -422,8 +439,8 @@ def parse_class_body(ci: ClassInfo, lines: list[str], start: int, end: int, mind
                     line=i + 1, family=ci.family, declared_on=ci.name, attrs=cur_attrs,
                     saved="SavedProperty" in cur_attrs, readonly="readonly" in mods,
                     init=(fm.group("init") or None)))
-            ci.spans.append((i, i, fm.group("name")))
-            i += 1
+            ci.spans.append((i, body_end, fm.group("name")))
+            i = body_end + 1
             continue
         pm = AUTO_PROP_RE.match(s)
         if pm:
@@ -589,8 +606,9 @@ def collect(decompile: Path):
                     ci.members.append(Member(owner=name, name=prop, ctype=ci.prop_types[prop],
                                           kind="computed_property", access="public", line=line + 1,
                                           family=fam, declared_on=name))
-            if name in BASE_MEMBER_SCOPE:
-                ci.members = [m for m in ci.members if m.name in BASE_MEMBER_SCOPE[name]]
+            scope = BASE_MEMBER_SCOPE.get(ci.name, BASE_MEMBER_SCOPE.get(name))
+            if scope is not None:
+                ci.members = [m for m in ci.members if m.name in scope]
             classes[ci.name] = ci
             lines_cache[p] = p.read_text(encoding="utf-8-sig").splitlines()
     parsed: list[ClassInfo] = []
@@ -1803,8 +1821,7 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
                "分類は `docs/state-inventory-classification.json` に書き、生成し直す。\n")
     out.append(f"- ゲームの版: **{version}**（デコンパイル `{decompile.name}`）")
     out.append(f"- 全候補の機械向けの表: [`state-inventory-members.tsv`](state-inventory-members.tsv)")
-    out.append("- イベント本文の `EventModel.Description` はこの表の分類対象外。"
-               "`event.body` はソロ・マルチとも `EventRoom.LocalMutableEvent.Description` から読む（schema 2.9.1）。"
+    out.append("- `event.body` はソロ・マルチとも `EventRoom.LocalMutableEvent.Description` から読む（schema 2.9.1）。"
                "[イベントの契約](raw-full.md#event--event--ancient-encounter)")
     out.append("- 生成: `bin/sts2-python -B tools/state_inventory.py --decompile <dir> --mod . --game-version <版>`")
     out.append(f"- 許可リスト: `--write-allowlist` が public の項目から [`../{ALLOWLIST_FILE}`](../{ALLOWLIST_FILE}) を作る。"
@@ -1913,6 +1930,11 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
     out.append("エンシェントを除く全通常イベントは、照合できた現在のページの行に `EventOption.TextKey` を出し、"
                "全行に `EventOption.WillKillPlayer` を本人で評価した `will_kill_player`（述語が無い行は null）を出す。"
                "[通常イベントの選択肢キーと致死の印](raw-full.md#通常イベントの選択肢キーと致死の印schema-2240)を参照。\n")
+
+    out.append("通常イベントの取得・交換は、準備済みの本人の行に `relic_offer` を出す。"
+               "商人の新旧候補・展示品・目玉商品・浴場の品は初期化済みの専用フィールドから読み、"
+               "人形の静的な型一覧は表示中のタイトルキーの照合に使う。"
+               "[通常イベントのレリック取得・交換](raw-full.md#通常イベントのレリック取得交換schema-360)を参照。\n")
 
     out.append("ポーション報酬の基礎率は、`Player.PlayerOdds` を hidden とし、"
                "`Player.PlayerOdds.PotionReward.CurrentValue` だけを専用 reader で公開する。"

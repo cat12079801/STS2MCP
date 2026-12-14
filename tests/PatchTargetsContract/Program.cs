@@ -198,6 +198,7 @@ foreach (var name in new[] { "EndCombatInternal", "EndPlayerTurnPhaseOneInternal
 }
 EntropicBrewChecks.Run(mod, Check);
 AncientDialogueVerificationChecks.Run(mod, Check, ancientDialogueVerification);
+EventRelicOfferChecks.Run(Check);
 Console.WriteLine($"PatchTargetsContract: {checks} checks passed (combat_log {combatLog}, decision_context {decision}, choice_source {choice}, {lastChanged.Count} patched methods scanned for inlining)");
 
 static class GdConsole

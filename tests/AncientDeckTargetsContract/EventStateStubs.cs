@@ -13,8 +13,15 @@ namespace MegaCrit.Sts2.Core.Localization
 {
     public sealed record LocString(string Text, bool FailFormatting = false)
     {
+        public LocString(string table, string key) : this(key) { LocTable = table; LocEntryKey = key; }
+        public string LocTable { get; init; } = "events";
+        public string LocEntryKey { get; init; } = "";
+        public string? RawText { get; init; }
         public Dictionary<string, object> Variables { get; } = new();
         public string GetFormattedText() => FailFormatting ? throw new FormatException("本文の整形に失敗") : Text;
+        public string GetRawText() => RawText ?? Text;
+        public void Add(DynamicVar variable) => Variables[variable.Name] = variable;
+        public void Add(string name, string value) => Variables[name] = value;
     }
 }
 
@@ -29,13 +36,13 @@ namespace MegaCrit.Sts2.Core.Models
     public class EventModel(ModelId id, LocString title)
     {
         public const int RngSeed = 1791;
-        private readonly EventModel? _canonicalInstance;
+        private EventModel? _canonicalInstance;
         private IReadOnlyList<EventOption>? _currentOptions;
         private DynamicVarSet? _dynamicVars;
 
         public ModelId Id { get; } = id;
         public LocString Title { get; } = title;
-        public EventModel CanonicalInstance { get => _canonicalInstance ?? this; init => _canonicalInstance = value; }
+        public EventModel CanonicalInstance { get => _canonicalInstance ?? this; set => _canonicalInstance = value; }
         public LocString InitialDescription { get; } = new("初期ページのテンプレート");
         public LocString? Description { get; set; }
         public Player? Owner { get; set; }
@@ -74,11 +81,27 @@ namespace MegaCrit.Sts2.Core.Entities.Ancients
 
 namespace MegaCrit.Sts2.Core.Localization.DynamicVars
 {
-    public record DynamicVar(int IntValue) { public decimal BaseValue => IntValue; }
-    public sealed record StringVar(string StringValue) : DynamicVar(0);
+    public class DynamicVar(int intValue)
+    {
+        public int IntValue { get; } = intValue;
+        public virtual decimal BaseValue => IntValue;
+        public string Name { get; init; } = "";
+    }
+    public sealed class StringVar(string stringValue) : DynamicVar(0) { public string StringValue => stringValue; }
+    public sealed class MaxHpVar(decimal amount) : DynamicVar((int)amount)
+    {
+        public override decimal BaseValue => amount;
+    }
+    public sealed class EnergyVar(int amount) : DynamicVar(amount)
+    {
+        public string? ColorPrefix { get; set; }
+        public object Clone() => MemberwiseClone();
+    }
 
     public sealed class DynamicVarSet : Dictionary<string, DynamicVar>
     {
+        public DynamicVarSet() { }
+        public DynamicVarSet(IEnumerable<DynamicVar> values) : base(values.ToDictionary(value => value.Name)) { }
         public DynamicVar Cards => this["Cards"];
     }
 }
@@ -110,15 +133,19 @@ namespace MegaCrit.Sts2.Core.Events
         public string TextKey { get; init; } = "";
         public bool IsLocked { get; init; }
         public bool WasChosen { get; set; }
-        public RelicModel? Relic => null;
-        public IEnumerable<object> HoverTips { get; init; } = [];
+        public RelicModel? Relic { get; init; }
+        public IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> HoverTips { get; init; } = [];
         public Func<Player, bool>? WillKillPlayer { get; init; }
     }
 }
 
 namespace MegaCrit.Sts2.Core.HoverTips
 {
-    public sealed record CardHoverTip(CardModel Card);
+    public sealed record CardHoverTip(CardModel Card) : IHoverTip
+    {
+        public string Id => Card.Id.Entry;
+        public AbstractModel CanonicalModel => Card;
+    }
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions
@@ -145,7 +172,9 @@ namespace MegaCrit.Sts2.Core.Nodes.Events
         public EventModel? Event { get; set; }
         public bool Visible { get; set; } = true;
         public bool IsEnabled { get; set; } = true;
-        public Godot.Control.MouseFilterEnum MouseFilter { get; set; }
+        public Godot.Control.MouseFilterEnum MouseFilter { get; set; } = Godot.Control.MouseFilterEnum.Stop;
+        public int Clicks { get; private set; }
+        public void ForceClick() => Clicks++;
     }
     public class NEventLayout : Godot.Control
     {

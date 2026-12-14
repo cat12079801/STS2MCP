@@ -59,3 +59,6 @@ v0.114.0 のプレビューは実際の `DamageVar`・`CalculatedDamageVar` で�
 配布ビルドと採取ビルドで操作と capability の有無を照合する。採取ビルドでだけ実 DLL の
 `NEventRoom.SetupLayout` と `AncientDialogueSet.GetValidDialogues` にパッチが入ること、
 開発コンソール無効時に拒否すること、4体の初対面と本人4回訪問時の行数を確認する。
+
+通常イベントの取得・交換は、現行 DLL で `DollRoom._dolls` と `DollChoice.relic`、商人の取引配列、
+博物館・浴場・ウォンゴズの提示個体のフィールド名・型を検査する。

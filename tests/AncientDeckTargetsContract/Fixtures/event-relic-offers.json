@@ -1,0 +1,18 @@
+{
+  "sword": {
+    "known": true,
+    "gain": {"index": 0, "id": "SWORD_OF_STONE", "name": "SWORD_OF_STONE.title", "description": "SWORD_OF_STONE.description", "rarity": "Event", "keywords": []},
+    "give": null,
+    "unavailable_reasons": {}
+  },
+  "trade": {
+    "known": true,
+    "gain": {"index": 0, "id": "STRAWBERRY", "name": "STRAWBERRY.title", "description": "STRAWBERRY.description", "rarity": "Common", "keywords": [], "vars": {"MaxHp": 7}},
+    "give": {"id": "HAPPY_FLOWER", "owned_index": 2},
+    "unavailable_reasons": {}
+  },
+  "dolls": {
+    "2": ["MR_STRUGGLES", "BING_BONG"],
+    "3": ["BING_BONG", "DAUGHTER_OF_THE_WIND", "MR_STRUGGLES"]
+  }
+}

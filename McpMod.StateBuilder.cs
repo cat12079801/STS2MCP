@@ -2523,6 +2523,7 @@ public static partial class McpMod
                 index++;
             }
             AttachEventDeckOptions(options, buttons, eventRoom, runState, localPlayer, playerState);
+            AttachEventRelicOffers(options, buttons, eventRoom, runState, localPlayer);
             if (eventId == "THE_ARCHITECT")
                 AttachArchitectInputReadiness(options, buttons, uiRoom, eventRoom, runState, localPlayer);
             else if (ancientLayout != null)
