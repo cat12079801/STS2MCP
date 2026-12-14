@@ -177,6 +177,9 @@ namespace STS2_MCP
             EventRoom room, RunState run, Player? player, Dictionary<string, object?>? playerState) { }
         private static void AttachEventDeckOptions(List<Dictionary<string, object?>> rows, List<NEventOptionButton> buttons,
             EventRoom room, RunState run, Player? player, Dictionary<string, object?>? playerState) { }
+        // The live Crystal Sphere event observer is exercised by AncientDeckTargetsContract.
+        private static void AttachCrystalSphereStandardSolo(Dictionary<string, object?> state, List<Dictionary<string, object?>> rows,
+            List<NEventOptionButton> buttons, NEventRoom ui, EventRoom room, RunState run, Player? player) { }
         private static void AttachEventRelicOffers(List<Dictionary<string, object?>> rows, List<NEventOptionButton> buttons,
             EventRoom room, RunState run, Player? player) { }
         private static void AttachArchitectInputReadiness(List<Dictionary<string, object?>> rows, List<NEventOptionButton> buttons,

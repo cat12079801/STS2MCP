@@ -38,6 +38,7 @@ namespace MegaCrit.Sts2.Core.Models
 
 namespace MegaCrit.Sts2.Core.Models.Events
 {
+    public sealed class CrystalSphere() : EventModel(new("CRYSTAL_SPHERE"), new("水晶玉"));
     public sealed class Pael() : EventModel(new("PAEL"), new("Pael"));
     public sealed class Tezcatara() : EventModel(new("TEZCATARA"), new("Tezcatara"));
     public sealed class Darv() : AncientEventModel(new("DARV"), new("Darv"));

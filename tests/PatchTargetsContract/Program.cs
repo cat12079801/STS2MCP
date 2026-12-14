@@ -3,9 +3,17 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+using MegaCrit.Sts2.Core.Runs;
 
 // Calls the MOD's own install methods (the same code Initialize runs) against the real sts2.dll / 0Harmony.dll and
 // checks that every group bound and patched. Nothing is invoked in the game: patching only rewrites the methods.
@@ -96,6 +104,25 @@ Check(beforeDrawPatches.Prefixes.Any(p => p.owner == "com.sts2mcp.hooklistsnapsh
     && beforeDrawPatches.Postfixes.Any(p => p.owner == "com.sts2mcp.hooklistsnapshot"),
     "BeforeHandDraw records the draw-pile membership at the start of each actual stage list");
 const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+Check(typeof(CrystalSphere).IsSealed && typeof(CrystalSphere).BaseType == typeof(EventModel),
+    "the Crystal Sphere event uses the expected concrete game model");
+Check(typeof(EventModel).GetField("_currentOptions", Instance) is { IsPrivate: true } eventOptions
+    && eventOptions.FieldType == typeof(List<EventOption>), "the reused current-page reader binds the private option list");
+Check(typeof(NEventOptionButton).GetProperty("Event")?.PropertyType == typeof(EventModel)
+    && typeof(NEventOptionButton).GetProperty("Option")?.PropertyType == typeof(EventOption)
+    && typeof(EventOption).GetProperty("TextKey")?.PropertyType == typeof(string),
+    "Crystal Sphere buttons expose their event, option, and text key");
+Check(typeof(RunState).GetProperty("GameMode")?.PropertyType == typeof(GameMode)
+    && typeof(RunState).GetProperty("IsCustomGame")?.PropertyType == typeof(bool)
+    && typeof(RunState).GetProperty("Modifiers")?.PropertyType == typeof(IReadOnlyList<ModifierModel>)
+    && typeof(RunState).GetProperty("Players")?.PropertyType == typeof(IReadOnlyList<Player>),
+    "the real run exposes separate mode, custom flag, modifiers, and players");
+Check(typeof(RunManager).GetProperty("NetService")?.PropertyType == typeof(INetGameService)
+    && typeof(INetGameService).GetProperty("Type")?.PropertyType == typeof(NetGameType),
+    "the real network service exposes the connection type used by the event");
+Check(typeof(IScreenContext).IsAssignableFrom(typeof(NEventRoom))
+    && typeof(ActiveScreenContext).GetMethod("IsCurrent", [typeof(IScreenContext)])?.ReturnType == typeof(bool),
+    "the current-screen reader accepts the real event room");
 PickupDeckChecks.Run(Check);
 var hookFrame = beforeHandDraw.GetCustomAttribute<AsyncStateMachineAttribute>()!.StateMachineType;
 Check(new[] { "combatState", "player", "playerChoiceContext", "<>7__wrap1", "<model>5__3" }

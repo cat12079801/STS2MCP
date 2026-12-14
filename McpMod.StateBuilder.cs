@@ -2529,6 +2529,8 @@ public static partial class McpMod
                 index++;
             }
             AttachEventDeckOptions(options, buttons, eventRoom, runState, localPlayer, playerState);
+            if (eventModel is CrystalSphere)
+                AttachCrystalSphereStandardSolo(state, options, buttons, uiRoom, eventRoom, runState, localPlayer);
             AttachEventRelicOffers(options, buttons, eventRoom, runState, localPlayer);
             if (eventId == "THE_ARCHITECT")
                 AttachArchitectInputReadiness(options, buttons, uiRoom, eventRoom, runState, localPlayer);

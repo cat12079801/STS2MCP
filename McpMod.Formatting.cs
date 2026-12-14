@@ -720,6 +720,8 @@ public static partial class McpMod
         sb.AppendLine($"## {(isAncient ? "Ancient" : "Event")}: {name}");
         sb.AppendLine();
         var input = FormatRoomInputMarkdown(sb, evt);
+        if (evt.GetValueOrDefault("standard_solo") is bool standardSolo)
+            sb.AppendLine($"Standard solo: {(standardSolo ? "true" : "false")}");
 
         bool inDialogue = evt.TryGetValue("in_dialogue", out var d) && d is true;
         bool hasDialogueLine = evt.GetValueOrDefault("dialogue_line_index") is int;

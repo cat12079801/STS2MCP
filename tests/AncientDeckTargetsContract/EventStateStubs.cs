@@ -109,6 +109,7 @@ namespace MegaCrit.Sts2.Core.Localization.DynamicVars
 
 namespace MegaCrit.Sts2.Core.Models.Events
 {
+    public sealed class CrystalSphere() : EventModel(new("CRYSTAL_SPHERE"), new("水晶玉"));
     public sealed class SelfHelpBook() : EventModel(new("SELF_HELP_BOOK"), new("自己啓発本"));
     public sealed class StoneOfAllTime() : EventModel(new("STONE_OF_ALL_TIME"), new("万古の石"));
     public sealed class SpiralingWhirlpool() : EventModel(new("SPIRALING_WHIRLPOOL"), new("らせんの渦巻き"));
@@ -218,6 +219,16 @@ namespace MegaCrit.Sts2.Core.Nodes.Rooms
     }
 }
 
+namespace MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext
+{
+    public sealed class ActiveScreenContext
+    {
+        public static ActiveScreenContext Instance { get; } = new();
+        public NEventRoom? Current { get; set; }
+        public bool IsCurrent(NEventRoom room) => ReferenceEquals(Current, room);
+    }
+}
+
 namespace MegaCrit.Sts2.Core.Context
 {
     public static class LocalContext
@@ -228,19 +239,19 @@ namespace MegaCrit.Sts2.Core.Context
 
 namespace MegaCrit.Sts2.Core.Multiplayer.Game
 {
-    public enum NetGameType { Singleplayer, Host }
+    public enum NetGameType { None, Singleplayer, Host, Client, Replay }
 }
 
 namespace MegaCrit.Sts2.Core.Runs
 {
-    public enum GameMode { Standard, Blitz }
+    public enum GameMode { Standard, Daily, Dread, Blitz }
 
     public sealed class RunState
     {
         public IReadOnlyList<Player> Players { get; set; } = [];
         public IReadOnlyList<AbstractModel> RunModels { get; } = [];
         public IReadOnlyList<AbstractModel> BadgeModels { get; } = [];
-        public IReadOnlyList<AbstractModel> Modifiers { get; } = [];
+        public IReadOnlyList<AbstractModel> Modifiers { get; set; } = [];
         public AbstractModel? Dominion { get; set; }
         public int CurrentActIndex { get; set; }
         public int CardMultiplayerConstraint => 0;
@@ -254,7 +265,7 @@ namespace MegaCrit.Sts2.Core.Runs
         public static RunManager Instance { get; } = new();
         public bool IsChangingRooms { get; set; }
         public EventSynchronizer EventSynchronizer { get; } = new();
-        public NetSession NetService { get; } = new();
+        public NetSession NetService { get; set; } = new() { Type = MegaCrit.Sts2.Core.Multiplayer.Game.NetGameType.Singleplayer };
     }
 
     public sealed class NetSession

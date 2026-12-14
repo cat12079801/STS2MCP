@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.8.0",      // Contract version (semver) — see below
+  "schema": "3.9.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.8.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.9.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.8.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.9.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -337,6 +337,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.6.0** — [通常イベントのレリック取得・交換](#通常イベントのレリック取得交換schema-360)の候補と、交換で手放す本人の所持位置を加える（`cat12079801/sts2#1858`）。
 - **3.7.0** — [レリックのホバー](#keyword-object)にモデル ID の `relic_id` を加える（`cat12079801/sts2#1889`）。
 - **3.8.0** — [DARV と休憩所の部屋入力](#部屋入力room_inputschema-380)と、パンドラの箱の `return_room` を加える（`cat12079801/sts2#1925`）。
+- **3.9.0** — [水晶玉の初期二択](#水晶玉の初期二択schema-390)に `event.standard_solo` を加える（`cat12079801/sts2#1949`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4044,6 +4045,14 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 部屋の移動中（`RunManager.IsChangingRooms`）、または入室の途中でローカル個体の作成元がこの部屋のテンプレートと一致しない間は、警告を出さずに本文を `null` とする。
 本文が未設定、または取得・整形で例外が起きた場合も `null`。例外の詳細は状態の `warnings` に載る。
 エンシェントの会話進行は `in_dialogue` で示す。`options[].index` は UI のボタンの列挙順で、終了ページの「続ける」も含む。
+
+#### 水晶玉の初期二択（schema 3.9.0）
+
+`event.standard_solo` は前面にある `CrystalSphere` の初期ページで、本人の表示中の有効な二択を現在のイベントと照合できたときに返す。
+選択肢のキーは `CRYSTAL_SPHERE.pages.INITIAL.options.UNCOVER_FUTURE` と `CRYSTAL_SPHERE.pages.INITIAL.options.PAYMENT_PLAN`。
+ランが `GameMode.Standard`、非カスタム、修飾子0件、参加者が本人1人、接続種別が `NetGameType.Singleplayer` のすべてを満たす場合は `true`、判定できて条件を外れる場合は `false`。
+読取不能時は項目を省略し、`warnings` に `event.standard_solo` から始まる理由を返す。終了ページや別イベントでは項目自体を省略する。
+提示価格、占い回数、負債の獲得は各行の `options[].description` を読む。操作は既存の `choose_event_option` と同じ行の `options[].index` を使う。
 
 #### 部屋入力（`room_input`、schema 3.8.0）
 
