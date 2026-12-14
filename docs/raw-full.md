@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.4.0",      // Contract version (semver) — see below
+  "schema": "3.5.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.4.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.5.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.4.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.5.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -333,6 +333,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.2.0** — 束選択に前面性、選択可能な index、選択中の束の index、標準ソロの判定を加える。確定・取消の可否も束操作と同じ観測から判定する（`cat12079801/sts2#1924`）。
 - **3.3.0** — パンドラの箱の変化結果に `overlay.pandoras_box` と画面個体に束縛した `close_pandoras_box` を加える（`cat12079801/sts2#1925`）。
 - **3.4.0** — [エンシェントの複数行会話](#エンシェントの複数行会話schema-340)に現在行と祝福の入力可否を加える（`cat12079801/sts2#1926`）。
+- **3.5.0** — パエルの歯の `deck_targets`、[通常店の取得時のデッキ観測](#通常店の取得時のデッキ観測schema-350)、[鏡・歯・クッキーの候補のデッキ位置](#取得時のデッキ選択の位置schema-350)を加える（`cat12079801/sts2#1927`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4082,12 +4083,12 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 成功時はローカルプレイヤーの `Player.Deck.Cards` 全件を順に返す。`deck_index` と `card_id` は
 同じ応答の `player.deck[].index` と `id` と一致し、同じ ID の札も位置で区別する。
 既存の `type`・`rarity`・強化段階は対応する `player.deck[]` の行、HP と最大 HP は `player` から読む。
-`enchantment_id` は全6候補の各行にあり、`CardModel.Enchantment.Id.Entry` の文字列か、付加がないときの `null`。
+`enchantment_id` は下表の各レリックの全行にあり、`CardModel.Enchantment.Id.Entry` の文字列か、付加がないときの `null`。
 デッキが空なら `known: true, rows: []`。取得・照合に失敗した場合は `known: false, rows: []` とし、
 `unavailable_reasons` に失敗位置と項目（例 `rows[2].enchantment_id`、デッキ全体なら `player.deck`）の理由を返す。
 Markdown は読み取れたデッキの枚数か取得失敗の項目を選択肢の下に表示する。
 
-| レリック ID | 行の追加項目と v0.114.0 の根拠 |
+| レリック ID | 行の追加項目とゲームの取得フック |
 |---|---|
 | `BEAUTIFUL_BRACELET` | `can_enchant` は `ModelDb.Enchantment<Swift>().CanEnchant(card)`。 `BeautifulBracelet.AfterObtained` が使う抽選母集団の判定。 |
 | `ELECTRIC_SHRYMP` | `can_enchant` は `ModelDb.Enchantment<Imbued>().CanEnchant(card)`。 `ElectricShrymp.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForEnchantment` の判定で、`Imbued.CanEnchantCardType` は Skill を許す。 |
@@ -4095,6 +4096,7 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 | `LEAFY_POULTICE` | `tags` と `is_transformable`（`CardModel.IsTransformable`）。 `LeafyPoultice.AfterObtained` は最大 HP を減らしてから Basic の先頭の Strike と Defend を決める。 `CardCmd.Transform` が変化可否を検査する。 |
 | `ASTROLABE` | `is_transformable`。 `Astrolabe.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForTransformation` は Quest も除く。 |
 | `PANDORAS_BOX` | `is_basic_strike_or_defend` と `is_removable` は `CardModel.IsBasicStrikeOrDefend` と `CardModel.IsRemovable`。 `PandorasBox.AfterObtained` は両方が真の全個体を変化させる。 |
+| `PAELS_TOOTH`（3.5.0） | `is_removable` は `CardModel.IsRemovable`。 `PaelsTooth.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForRemoval` は、同じ位置の `player.deck[].is_upgradable` と両方が真の札を対象にする。 |
 
 `EnchantmentModel.CanEnchant` は札の種類・プレイ不可・既存付加を検査する。
 `CardModel.IsRemovable` は永劫を検査し、恒久デッキにある除去不能札は `CardModel.IsTransformable` も偽になる。
@@ -4406,6 +4408,36 @@ Markdown では `Can proceed` に加え、`Proceed route` と `Purchase in fligh
 この版の修正元は `BowlerHat.ModifyGoldGained` と `Ectoplasm.ModifyGoldGained`。ポーションの遅延初期化は複製側で行い、
 照会からは入金や `Hook.AfterModifyingGoldGained` を呼ばない。
 
+#### 通常店の取得時のデッキ観測（schema 3.5.0）
+
+木札（`KIFUDA`）、王家の印（`ROYAL_STAMP`）、パンチダガー（`PUNCH_DAGGER`）の在庫行に
+`shop.items[].deck_targets` が付く。購入資金が足りない在庫も対象。各行の `can_enchant` は `MerchantRelicEntry.Model` の型に応じて
+`ModelDb.Enchantment<Adroit/RoyallyApproved/Momentum>().CanEnchant(card)` を本人のデッキ全件に適用した結果。
+付与済みの札や対象外の札も `false` の行として返す。ドリーの鏡（`DOLLYS_MIRROR`）の取得対象は `player.deck[].type != "Quest"` で判定できる。
+
+```json
+{"known":true,"rows":[{"deck_index":0,"card_id":"STRIKE_IRONCLAD","can_enchant":true}],"unavailable_reasons":{}}
+```
+
+上の4品のいずれかが在庫にあるか本人が所持しているとき、`shop.pickup_deck` にデッキ全件の実付与を返す。
+商品が購入後に棚から消えても、本人が所持していれば読める。値は `CardModel.Enchantment` の `Id.Entry` と整数の `EnchantmentModel.Amount`。
+付与なしは `enchantment: null`。付与画面のプレビューは `card_select.enchantment_id` と `card_select.enchantment_amount` で読む。
+
+```json
+{"known":true,"rows":[{"deck_index":0,"card_id":"STRIKE_IRONCLAD","enchantment":{"id":"MOMENTUM","amount":5}}],"unavailable_reasons":{}}
+```
+
+両方とも `deck_index` と `card_id` を同じ応答の `player.deck[].index` と `id` に照合し、同名の札を位置で区別する。
+空デッキは `known: true, rows: []`。読取・照合失敗では `known: false, rows: []` と、失敗位置・項目を含む
+`unavailable_reasons` と `warnings` を返す。Markdown は商品ごとに `Deck targets`、店全体に `Pickup deck` を表示し、
+各位置の判定または実付与、空デッキ、読取失敗を区別する。
+
+出典（v0.115.0、`sts2-370a9fc5`）は対象レリックの `AfterObtained`、`EnchantmentModel.CanEnchant`、
+`CardModel.Enchantment` と `EnchantmentModel.Amount`。通常購入では
+`MerchantRelicEntry.OnTryPurchaseInternal` が代金を引いてから `RelicCmd.Obtain` を待ち、
+`RelicCmd.Obtain` は所持に加えてから `AfterObtained` を待つ。選択中に支払いと所持への追加が済んでいる場合がある。
+確定後は同じ店の `purchase_in_flight: false` と在庫・所持金・所持品・`pickup_deck` を照合する。
+
 ```jsonc
 {
   "state_type": "shop",
@@ -4608,6 +4640,28 @@ list could not be read; do not select using a partial or stale list. Schema 4 re
 `selected_outside_grid`: selection marks now cover the full list. A mismatch with `selected_count`
 produces a `card_select.selected` warning without rewriting the game's selection.
 Combat-pile screens retain their game class name as `screen_type` (e.g. `NCombatPileCardSelectScreen`).
+
+#### 取得時のデッキ選択の位置（schema 3.5.0）
+
+戦闘外の本人の取得フックを `decision_context` の選択者、selector と `opener`（レリックの型・ID・`AfterObtained`）で照合し、
+次の候補に `card_select.cards[].deck_index` を返す。値は恒久デッキの元の `CardModel` と参照が一致する位置。
+同名の別個体には別の位置が付き、プレビューの表示用コピーは候補位置を持たない。選択操作の引数は画面の `cards[].index`。
+
+| 取得元 | 画面の型 | selector |
+|---|---|---|
+| 通常店の `DOLLYS_MIRROR` | `NDeckCardSelectScreen` | `FromDeckGeneric` |
+| `PAEL` の `PAELS_TOOTH` | `NDeckCardSelectScreen` | `FromDeckForRemoval` または外側が同メソッドの `FromDeckGeneric` |
+| `TEZCATARA` の `YUMMY_COOKIE` | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
+
+個体を照合できない行は `deck_index: null` と行の `unavailable_reasons.deck_index` を返す。
+適用対象の画面で文脈を確認できない場合は、画面側の `unavailable_reasons.deck_index` を使う。
+対象の古代で取得フックを示す文脈がない場合は位置を省略する。付与画面では既存の位置と効果 ID・量を使う。
+
+v0.115.0 の `CardSelectCmd` では、鏡・歯・クッキーは適格数がそれぞれ1・5・4枚以下なら自動選択し、
+超えるとその枚数を選ぶ画面を開く。クッキーの適格札は `player.deck[].is_upgradable` が真の札。
+王家の印とパンチダガーは適格数が1枚以下なら自動選択し、2枚以上で1枚を選ぶ。付与量はそれぞれ1と5。
+木札は適格札があると0〜3枚の手動選択を開き、選択した各札に3を付与する。候補がある状態で0枚のまま開いた
+プレビューを確定すると、`NDeckEnchantSelectScreen.ConfirmSelection` が画面を閉じず MOD はエラーを返す。
 
 #### レリック取得時のカード選択（schema 2.21.0）
 

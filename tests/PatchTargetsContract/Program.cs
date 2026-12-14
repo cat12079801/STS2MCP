@@ -96,6 +96,7 @@ Check(beforeDrawPatches.Prefixes.Any(p => p.owner == "com.sts2mcp.hooklistsnapsh
     && beforeDrawPatches.Postfixes.Any(p => p.owner == "com.sts2mcp.hooklistsnapshot"),
     "BeforeHandDraw records the draw-pile membership at the start of each actual stage list");
 const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+PickupDeckChecks.Run(Check);
 var hookFrame = beforeHandDraw.GetCustomAttribute<AsyncStateMachineAttribute>()!.StateMachineType;
 Check(new[] { "combatState", "player", "playerChoiceContext", "<>7__wrap1", "<model>5__3" }
     .All(name => hookFrame.GetField(name, Instance) != null), "BeforeHandDraw's two loops share the active iterator and model fields");

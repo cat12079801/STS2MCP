@@ -103,6 +103,32 @@ public static partial class McpMod
                 "preview observes the same screen fields and original candidates, with no position on the preview copy");
         }
 
+        var kifuda = new EnchantScreen(grid, new(new("ADROIT"), Amount: 0), 3);
+        kifuda.SetPrefs(0, 3);
+        kifuda.Confirm = new() { OnReleased = () => kifuda.Preview = true };
+        kifuda.PreviewConfirm = new()
+        {
+            OnReleased = () =>
+            {
+                // NDeckEnchantSelectScreen.ConfirmSelection leaves an empty preview open.
+                if (GetCardSelectSelection(kifuda) is { Count: > 0 })
+                    NOverlayStack.Instance!.Top = null;
+            }
+        };
+        var kifudaBefore = Read(kifuda).CardSelect;
+        Check(kifudaBefore.GetProperty("min_select").GetInt32() == 0
+            && kifudaBefore.GetProperty("max_select").GetInt32() == 3, "Kifuda reports the zero-to-three range");
+        Check(ExecuteConfirmSelection().GetValueOrDefault("preview_showing") is true, "first empty confirm opens the preview");
+        var rejected = ExecuteConfirmSelection();
+        Check(Equals(rejected["status"], "error") && rejected["error"] is string error && error.Contains("preview is empty")
+            && ReferenceEquals(NOverlayStack.Instance!.Top, kifuda), "empty preview is rejected and the same screen stays open");
+        kifuda.Preview = false; // The game's preview Cancel returns to the grid.
+        Check(Equals(ExecuteSelectGridCard(kifuda, 0)["status"], "ok") && ReferenceEquals(kifuda.LastCard, second),
+            "the same grid still accepts a position after the rejected preview");
+        Check(ExecuteConfirmSelection().GetValueOrDefault("preview_showing") is true, "one selected card opens a new preview");
+        Check(Equals(ExecuteConfirmSelection()["status"], "ok") && NOverlayStack.Instance?.Top == null,
+            "a nonempty preview can complete");
+
         void CheckFieldFailure(NCardGridSelectionScreen screen, string key, string markdown)
         {
             var read = Read(screen);

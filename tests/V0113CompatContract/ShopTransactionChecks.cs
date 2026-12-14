@@ -27,7 +27,7 @@ public static partial class McpMod
         var back = panel.BackButton!;
 
         var jsonOptions = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
-        Dictionary<string, object?> ReadShop() => BuildShopState(new(), run);
+        Dictionary<string, object?> ReadShop() => BuildShopState(new(), run, out _);
         JsonElement Read() => JsonSerializer.SerializeToElement(ReadShop(), jsonOptions);
         bool Proceed() => Equals(ExecuteProceed(player, [])["status"], "ok");
         static string Markdown(Dictionary<string, object?> shop)
@@ -188,7 +188,7 @@ public static partial class McpMod
         Check(IsUnknown(failedLookup, "purchase_in_flight") && IsUnknown(failedLookup, "proceed_route")
             && failedLookup.GetProperty("error").GetString()!.Contains("Inventory lookup failed"), "inventory lookup failure is diagnosed");
         sync.FailRead = false;
-        var blitz = BuildShopState(new(), new() { GameMode = GameMode.Blitz });
+        var blitz = BuildShopState(new(), new() { GameMode = GameMode.Blitz }, out _);
         Check(!blitz.ContainsKey("purchase_in_flight") && !blitz.ContainsKey("proceed_route"), "new route is scoped to normal shops");
         var blitzMarkdown = Markdown(blitz);
         Check(!blitzMarkdown.Contains("**Proceed route:**") && !blitzMarkdown.Contains("**Purchase in flight:**"),

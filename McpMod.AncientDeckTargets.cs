@@ -16,7 +16,7 @@ public static partial class McpMod
         RelicModel relic, Player? localPlayer, Dictionary<string, object?>? playerState)
     {
         if (!isPresentedAncient || relic is not (BeautifulBracelet or ElectricShrymp or NeowsTalisman
-            or LeafyPoultice or Astrolabe or PandorasBox))
+            or LeafyPoultice or Astrolabe or PandorasBox or PaelsTooth))
             return;
 
         var rows = new List<Dictionary<string, object?>>();
@@ -51,7 +51,7 @@ public static partial class McpMod
                 Read(AncientDeckEnchantmentIdKey, () => card.Enchantment is { } attached
                     ? RequireAncientDeckModelId(attached.Id.Entry) : null);
 
-                // AfterObtained on these six relics reads these inputs. The reader never
+                // AfterObtained on these relics reads these inputs. The reader never
                 // calls those effects or their selectors, factories, or RNG.
                 switch (relic)
                 {
@@ -72,6 +72,9 @@ public static partial class McpMod
                         break;
                     case PandorasBox:
                         Read("is_basic_strike_or_defend", () => card.IsBasicStrikeOrDefend);
+                        Read("is_removable", () => card.IsRemovable);
+                        break;
+                    case PaelsTooth:
                         Read("is_removable", () => card.IsRemovable);
                         break;
                 }

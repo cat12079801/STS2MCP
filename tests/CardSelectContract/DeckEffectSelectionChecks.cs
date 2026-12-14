@@ -164,6 +164,54 @@ public static partial class McpMod
         run.CurrentRoom = new MerchantRoom();
         OpenContext("FromDeckForRemoval", "other", "MerchantCardRemovalEntry", null, "DoCardRemoval");
         Match(Read(removal), 2, 0, 1);
+
+        int pickupChecks = Checks;
+        var mirror = OpenContext("FromDeckGeneric", "relic", "DollysMirror", "DOLLYS_MIRROR", "AfterObtained");
+        Match(Read(removal), 2, 0, 1);
+        mirror["model_id"] = "ANOTHER_RELIC";
+        Unconfirmed(removal);
+        mirror["model_id"] = "DOLLYS_MIRROR";
+        DeckDecision!["outer_selectors"] = new List<string> { "FromDeckForRemoval" };
+        Unconfirmed(removal);
+        DeckDecision["outer_selectors"] = new List<string>();
+        var mirrorClone = new CardModel("STRIKE") { Owner = player, Pile = player.Deck };
+        Check(Rows(Read(new NDeckCardSelectScreen(new NCardGrid(new[] { mirrorClone }))))[0]["deck_index"] == null,
+            "mirror candidate with the same ID and no matching reference has no position");
+
+        var pael = ShowEvent(new Pael(), "FromDeckForRemoval", "unused");
+        OpenContext("FromDeckForRemoval", "relic", "PaelsTooth", "PAELS_TOOTH", "AfterObtained");
+        Match(Read(removal), 2, 0, 1);
+        DeckDecision!["selector"] = "FromDeckGeneric";
+        Unconfirmed(removal);
+        DeckDecision["outer_selectors"] = new List<string> { "FromDeckForRemoval" };
+        Match(Read(removal), 2, 0, 1);
+        DeckDecision["chooser_player_id"] = "2";
+        Unconfirmed(removal);
+        DeckDecision["chooser_player_id"] = "1";
+        pael.IsFinished = true;
+        Unconfirmed(removal);
+        pael.IsFinished = false;
+        Check(Rows(Read(upgrade)).All(row => !row.ContainsKey("deck_index")),
+            "tooth cannot join an upgrade screen");
+
+        ShowEvent(new Tezcatara(), "FromDeckForUpgrade", "unused");
+        var cookie = OpenContext("FromDeckForUpgrade", "relic", "YummyCookie", "YUMMY_COOKIE", "AfterObtained");
+        Match(Read(upgrade), 1);
+        cookie["method"] = "Other";
+        Unconfirmed(upgrade);
+        cookie["method"] = "AfterObtained";
+        run.CurrentRoom = new EventRoom(pael.CanonicalInstance, pael);
+        var outOfScope = Read(upgrade);
+        Check(Rows(outOfScope).All(row => !row.ContainsKey("deck_index")) && !outOfScope.ContainsKey("unavailable_reasons"),
+            "cookie outside Tezcatara keeps the original upgrade state");
+        OpenContext("FromDeckGeneric", "relic", "OtherRelic", "OTHER", "AfterObtained");
+        var unrelated = new NDeckCardSelectScreen(new NCardGrid(new[] { strike, upgraded }));
+        outOfScope = Read(unrelated);
+        Check(Rows(outOfScope).All(row => !row.ContainsKey("deck_index")) && !outOfScope.ContainsKey("unavailable_reasons")
+            && Equals(ExecuteSelectGridCard(unrelated, 1)["status"], "ok") && ReferenceEquals(unrelated.LastCard, upgraded),
+            "another relic in Pael retains the original state and grid action");
+        Console.WriteLine($"Pickup deck selection: {Checks - pickupChecks} checks passed (included in CardSelectContract)");
+
         run.CurrentRoom = new RestSiteRoom();
         OpenContext("FromDeckForUpgrade", "rest_site_option", "SmithRestSiteOption", null, "OnSelect");
         Match(Read(upgrade), 1);

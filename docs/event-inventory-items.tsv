@@ -47,7 +47,7 @@ cmd:CardPileCmd.Shuffle	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardPi
 cmd:CardPileCmd.ShuffleIfNecessary	exposed	item	other-only	MegaCrit.Sts2.Core.Commands/CardPileCmd.cs:1199	0	2	1		McpMod.CombatLogPatches.cs:267
 cmd:Cmd.CustomScaledWait	cosmetic	rule:wait-cmd	ironclad	MegaCrit.Sts2.Core.Commands/Cmd.cs:69	18	15			
 cmd:Cmd.TryWait	cosmetic	rule:wait-cmd	core	MegaCrit.Sts2.Core.Commands/Cmd.cs:50	0	0			
-cmd:Cmd.Wait	cosmetic	rule:wait-cmd	ironclad	MegaCrit.Sts2.Core.Commands/Cmd.cs:23	58	38			
+cmd:Cmd.Wait	cosmetic	rule:wait-cmd	ironclad	MegaCrit.Sts2.Core.Commands/Cmd.cs:23	58	39			
 cmd:CreatureCmd.Add	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CreatureCmd.cs:39	9	0			McpMod.CombatLogPatches.cs:285
 cmd:CreatureCmd.Damage	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CreatureCmd.cs:100	50	30	1		
 cmd:CreatureCmd.Escape	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CreatureCmd.cs:820	3	0			McpMod.CombatLogPatches.cs:288
@@ -91,7 +91,7 @@ cmd:PlayerCmd.GainGold	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/PlayerC
 cmd:PlayerCmd.GainMaxPotionCount	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/PlayerCmd.cs:220	3	0			
 cmd:PlayerCmd.GainStars	out_of_scope	item	ironclad	MegaCrit.Sts2.Core.Commands/PlayerCmd.cs:90	1	15			
 cmd:PlayerCmd.LoseEnergy	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/PlayerCmd.cs:50	2	1			
-cmd:PlayerCmd.LoseGold	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/PlayerCmd.cs:178	4	0			
+cmd:PlayerCmd.LoseGold	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/PlayerCmd.cs:178	4	1			
 cmd:PlayerCmd.LoseMaxPotionCount	exposed	item	core	MegaCrit.Sts2.Core.Commands/PlayerCmd.cs:226	0	0			
 cmd:PlayerCmd.LoseStars	out_of_scope	item	core	MegaCrit.Sts2.Core.Commands/PlayerCmd.cs:104	0	0			
 cmd:PlayerCmd.MimicRestSiteHeal	exposed	item	core	MegaCrit.Sts2.Core.Commands/PlayerCmd.cs:264	0	0			
@@ -107,20 +107,20 @@ cmd:PowerCmd.ModifyAmount	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/Powe
 cmd:PowerCmd.Remove	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/PowerCmd.cs:282	42	30			McpMod.CombatLogPatches.cs:330
 cmd:PowerCmd.TickDownDuration	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/PowerCmd.cs:194	3	0			McpMod.CombatLogPatches.cs:329
 cmd:RelicCmd.Melt	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/RelicCmd.cs:89	1	1			
-cmd:RelicCmd.Obtain	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/RelicCmd.cs:22	2	2			McpMod.RelicSelectScenario.cs:106
+cmd:RelicCmd.Obtain	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/RelicCmd.cs:22	2	3			McpMod.RelicSelectScenario.cs:106
 cmd:RelicCmd.Remove	exposed	item	other-only	MegaCrit.Sts2.Core.Commands/RelicCmd.cs:61	0	1			
 cmd:RelicCmd.Replace	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/RelicCmd.cs:74	2	0			
 cmd:RewardsCmd.GenerateCustom	exposed	item	core	MegaCrit.Sts2.Core.Commands/RewardsCmd.cs:65	0	0			
-cmd:RewardsCmd.GenerateForRoomEnd	exposed	item	other-only	MegaCrit.Sts2.Core.Commands/RewardsCmd.cs:55	0	1			
+cmd:RewardsCmd.GenerateForRoomEnd	exposed	item	other-only	MegaCrit.Sts2.Core.Commands/RewardsCmd.cs:55	0	2			
 cmd:RewardsCmd.OfferCustom	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/RewardsCmd.cs:47	8	0			
 cmd:RewardsCmd.OfferForRoomEnd	exposed	item	core	MegaCrit.Sts2.Core.Commands/RewardsCmd.cs:20	0	0			
 cmd:SfxCmd.Play	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:14	84	13			
 cmd:SfxCmd.PlayCardSwooshSfx	cosmetic	rule:cosmetic-cmd	core	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:105	0	0			
 cmd:SfxCmd.PlayDamage	cosmetic	rule:cosmetic-cmd	core	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:78	0	0			
 cmd:SfxCmd.PlayDeath	cosmetic	rule:cosmetic-cmd	core	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:86	0	0			
-cmd:SfxCmd.PlayLoop	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:30	8	0			
+cmd:SfxCmd.PlayLoop	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:30	8	1			
 cmd:SfxCmd.SetParam	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:70	2	0			
-cmd:SfxCmd.StopLoop	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:54	10	0			
+cmd:SfxCmd.StopLoop	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/SfxCmd.cs:54	10	1			
 cmd:TalkCmd.Play	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/TalkCmd.cs:17	13	0			
 cmd:ThinkCmd.Play	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/ThinkCmd.cs:17	2	0			
 cmd:VfxCmd.GetSideCenter	cosmetic	rule:cosmetic-cmd	ironclad	MegaCrit.Sts2.Core.Commands/VfxCmd.cs:131	1	0			
@@ -190,13 +190,13 @@ computed:Hook.ShouldAllowMerchantCardRemoval	exposed	item	core	MegaCrit.Sts2.Cor
 computed:Hook.ShouldAllowSelectingMoreCardRewards	exposed	item	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:2282	0	0			
 computed:Hook.ShouldAllowTargeting	exposed	item	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:2297	0	0			McpMod.PotionUsabilityLive.cs:296,McpMod.PotionUsabilityLive.cs:329
 computed:Hook.ShouldClearBlock	internal	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2314	4	0			
-computed:Hook.ShouldCreatureBeRemovedFromCombatAfterDeath	internal	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2335	4	2			McpMod.StateBuilder.cs:2233
+computed:Hook.ShouldCreatureBeRemovedFromCombatAfterDeath	internal	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2335	4	2			McpMod.StateBuilder.cs:2256
 computed:Hook.ShouldDie	internal	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2350	2	0			
 computed:Hook.ShouldDisableRemainingRestSiteOptions	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2375	1	0			
 computed:Hook.ShouldDraw	internal	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2390	2	0			
 computed:Hook.ShouldEtherealTrigger	internal	item	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:2407	0	0			
 computed:Hook.ShouldFlush	internal	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2422	2	1			
-computed:Hook.ShouldForcePotionReward	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2603	1	0			McpMod.MapPotionRewardContext.cs:103
+computed:Hook.ShouldForcePotionReward	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2603	1	0			McpMod.MapPotionRewardContext.cs:142
 computed:Hook.ShouldGainStars	out_of_scope	rule:other-char-hook	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:2452	0	0			
 computed:Hook.ShouldGenerateTreasure	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2437	1	0			
 computed:Hook.ShouldPayExcessEnergyCostWithStars	out_of_scope	rule:other-char-hook	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:2467	0	0			McpMod.CardStarXValue.cs:49
@@ -215,9 +215,9 @@ computed:PotionFactory.CreateRandomPotionOutOfCombat	hidden	item	ironclad	MegaCr
 computed:PotionFactory.CreateRandomPotionsOutOfCombat	hidden	item	ironclad	MegaCrit.Sts2.Core.Factories/PotionFactory.cs:45	2	1			
 computed:PotionFactory.GetPotionOptions	exposed	item	core	MegaCrit.Sts2.Core.Factories/PotionFactory.cs:92	0	0			McpMod.EntropicBrew.cs:73,McpMod.EntropicBrew.cs:188,McpMod.PotionGenerationPool.cs:12,McpMod.PotionGenerationPool.cs:33
 computed:RelicFactory.PullNextRelicForRewardFromFront	hidden	item	ironclad	MegaCrit.Sts2.Core.Factories/RelicFactory.cs:29	3	0			
-computed:RelicFactory.PullNextRelicFromBack	hidden	item	core	MegaCrit.Sts2.Core.Factories/RelicFactory.cs:69	0	0			
+computed:RelicFactory.PullNextRelicFromBack	hidden	item	other-only	MegaCrit.Sts2.Core.Factories/RelicFactory.cs:69	0	1			
 computed:RelicFactory.PullNextRelicFromFront	hidden	item	core	MegaCrit.Sts2.Core.Factories/RelicFactory.cs:19	0	0			McpMod.EventRandomOptions.cs:125
-computed:RelicFactory.RollRarity	hidden	item	other-only	MegaCrit.Sts2.Core.Factories/RelicFactory.cs:81	0	2			
+computed:RelicFactory.RollRarity	hidden	item	other-only	MegaCrit.Sts2.Core.Factories/RelicFactory.cs:81	0	3			
 computed:RelicFactory.RollRarityForReward	hidden	item	core	MegaCrit.Sts2.Core.Factories/RelicFactory.cs:76	0	0			
 history:ArrowShotEntry	out_of_scope	item	core	MegaCrit.Sts2.Core.Combat.History.Entries/ArrowShotEntry.cs:1	0	0			
 history:BlockGainedEntry	exposed	item	core	MegaCrit.Sts2.Core.Combat.History.Entries/BlockGainedEntry.cs:1	0	0			McpMod.CombatHistory.cs:168,McpMod.CombatHistory.cs:169,McpMod.CombatLogPatches.cs:397,McpMod.CombatLogPatches.cs:438
@@ -249,7 +249,7 @@ history:CombatHistory.PowerReceived	internal	rule:history-recorder	core	MegaCrit
 history:CombatHistory.StarsModified	internal	rule:history-recorder	core	MegaCrit.Sts2.Core.Combat.History/CombatHistory.cs:124	0	0			
 history:CombatHistory.Summoned	internal	rule:history-recorder	core	MegaCrit.Sts2.Core.Combat.History/CombatHistory.cs:129	0	0			
 history:CreatureAttackedEntry	exposed	item	core	MegaCrit.Sts2.Core.Combat.History.Entries/CreatureAttackedEntry.cs:1	0	0			McpMod.CombatHistory.cs:155,McpMod.CombatLogPatches.cs:399,McpMod.CombatLogPatches.cs:448
-history:DamageReceivedEntry	exposed	item	core	MegaCrit.Sts2.Core.Combat.History.Entries/DamageReceivedEntry.cs:1	0	0			McpMod.CombatHistory.cs:131,McpMod.CombatHistory.cs:135,McpMod.CombatLogPatches.cs:398,McpMod.CombatLogPatches.cs:443,McpMod.StateBuilder.cs:2024
+history:DamageReceivedEntry	exposed	item	core	MegaCrit.Sts2.Core.Combat.History.Entries/DamageReceivedEntry.cs:1	0	0			McpMod.CombatHistory.cs:131,McpMod.CombatHistory.cs:135,McpMod.CombatLogPatches.cs:398,McpMod.CombatLogPatches.cs:443,McpMod.StateBuilder.cs:2047
 history:EnergySpentEntry	exposed	item	core	MegaCrit.Sts2.Core.Combat.History.Entries/EnergySpentEntry.cs:1	0	0			McpMod.CombatHistory.cs:139,McpMod.CombatLogPatches.cs:400,McpMod.CombatLogPatches.cs:451
 history:MelodiesLostEntry	out_of_scope	item	core	MegaCrit.Sts2.Core.Combat.History.Entries/MelodiesLostEntry.cs:1	0	0			
 history:MonsterPerformedMoveEntry	exposed	item	core	MegaCrit.Sts2.Core.Combat.History.Entries/MonsterPerformedMoveEntry.cs:1	0	0			McpMod.CombatLogPatches.cs:401,McpMod.CombatLogPatches.cs:454
@@ -345,7 +345,7 @@ hook:Hook.BeforeSideTurnEnd	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.
 hook:Hook.BeforeSideTurnStart	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1207	24	10			McpMod.CombatLogPatches.cs:91
 manual:CardModel.OnPlayWrapper	exposed	item	ironclad	MegaCrit.Sts2.Core.Models/CardModel.cs:2049	0	0			
 manual:CardPileCmd.DrawInternal	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardPileCmd.cs:1011	0	0			
-manual:CardReward	exposed	item	ironclad	MegaCrit.Sts2.Core.Rewards/CardReward.cs:34	0	0			McpMod.Actions.cs:892,McpMod.Rewards.cs:51,McpMod.StateBuilder.cs:3726
+manual:CardReward	exposed	item	ironclad	MegaCrit.Sts2.Core.Rewards/CardReward.cs:34	0	0			McpMod.Actions.cs:902,McpMod.Rewards.cs:51,McpMod.StateBuilder.cs:3757
 manual:CardSelectCmd.skip_and_result	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:68	0	0			
 manual:CombatManager.CurrentCombatId	exposed	item	core	MegaCrit.Sts2.Core.Combat/CombatManager.cs:176	0	0			McpMod.CombatLog.cs:38
 manual:CombatState.IterateHookListeners	exposed	item	ironclad	MegaCrit.Sts2.Core.Combat/CombatState.cs:439	0	0			
@@ -392,10 +392,10 @@ select:CardSelectCmd.FromChooseABundleScreen	exposed	item	ironclad	MegaCrit.Sts2
 select:CardSelectCmd.FromChooseACardScreen	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:68	12	1	1		McpMod.ChoiceSource.cs:32
 select:CardSelectCmd.FromCombatPile	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:266	9	12	1		McpMod.ChoiceSource.cs:35,McpMod.ChoiceSource.cs:36
 select:CardSelectCmd.FromDeckForEnchantment	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:475	7	0			
-select:CardSelectCmd.FromDeckForRemoval	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:573	6	0			McpMod.CardSelection.cs:123,McpMod.DeckEffectSelections.cs:28
-select:CardSelectCmd.FromDeckForTransformation	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:419	3	0			McpMod.DeckEffectSelections.cs:29
-select:CardSelectCmd.FromDeckForUpgrade	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:365	2	0			McpMod.DeckEffectSelections.cs:27
-select:CardSelectCmd.FromDeckGeneric	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:588	1	0			McpMod.CardSelection.cs:129,McpMod.DeckEffectSelections.cs:30
+select:CardSelectCmd.FromDeckForRemoval	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:573	6	0			McpMod.CardSelection.cs:123,McpMod.DeckEffectSelections.cs:30
+select:CardSelectCmd.FromDeckForTransformation	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:419	3	0			McpMod.DeckEffectSelections.cs:31
+select:CardSelectCmd.FromDeckForUpgrade	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:365	2	0			McpMod.DeckEffectSelections.cs:29
+select:CardSelectCmd.FromDeckGeneric	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:588	1	0			McpMod.CardSelection.cs:129,McpMod.DeckEffectSelections.cs:32
 select:CardSelectCmd.FromHand	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:653	9	15	1		McpMod.ChoiceSource.cs:37,McpMod.ChoiceSource.cs:111
 select:CardSelectCmd.FromHandForDiscard	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:721	2	7	1		McpMod.ChoiceSource.cs:38
 select:CardSelectCmd.FromHandForUpgrade	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:746	1	0	1		McpMod.ChoiceSource.cs:39

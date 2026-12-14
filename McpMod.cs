@@ -144,7 +144,8 @@ public static partial class McpMod
     /// 3.2.0: bundle visibility, selectable indices, selected bundle identity and standard solo (sts2#1924).
     /// 3.3.0: Pandora's Box transformation results and guarded close (sts2#1925).
     /// 3.4.0: Ancient dialogue line index and blessing input readiness (sts2#1926).
-    public const string StateSchema = "3.4.0";
+    /// 3.5.0: Relic pickup deck targets, shop enchantment snapshots, and selection deck indices (sts2#1927).
+    public const string StateSchema = "3.5.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

@@ -85,7 +85,7 @@
  },
  "CardModel.Enchantment": {
   "class": "public",
-  "note": "付加したエンチャントは札のホバーで見える。戦闘のカード詳細は従来の enchantment を出し、提示中の対象エンシェント6候補では専用 reader が恒久デッキ各札の Enchantment の ID を出す。付加なしは null、読めない場合は deck_targets を未観測にする（sts2#1348）",
+  "note": "付加したエンチャントは札のホバーで見える。戦闘のカード詳細では enchantment、提示中の対象エンシェントでは deck_targets.rows[].enchantment_id、対象品が提示中か本人が所持する通常店では shop.pickup_deck.rows[].enchantment を出す。付加なしは null、読めない場合は対象の観測を未観測にする（sts2#1348、sts2#1927）",
   "json_key": "enchantment_id",
   "effect": "EnchantmentModel.CanEnchant・エンシェント取得で失う付加の確認",
   "reader_key": "AncientDeckEnchantmentIdKey",
@@ -568,6 +568,16 @@
   "class": "static/derived",
   "note": "他のモデルへの参照（所属）。state では入れ子・id で表す"
  },
+ "EnchantmentModel._amount": {
+  "class": "public",
+  "note": "CardModel.Enchantment.Amount の付与実体の量。対象品が提示中か本人が所持する通常店の shop.pickup_deck.rows[].enchantment.amount に出す。付与画面のプレビュー量や DisplayAmount とは別の取得元（sts2#1927）",
+  "json_key": "amount",
+  "effect": "付与・複製の前後差の確認",
+  "reader_key": "ShopPickupEnchantmentAmountKey",
+  "type_full": "MegaCrit.Sts2.Core.Models.EnchantmentModel",
+  "cs_type": "int",
+  "kind": "field"
+ },
  "EncorePower.Data.cardsBeingPlayed": {
   "class": "public",
   "note": "カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。",
@@ -929,6 +939,10 @@
   "cs_type": "bool",
   "kind": "field",
   "note": "本人の通常店で、操作した取引が終わり次の購入を受け付けられるかを示す。MerchantSynchronizer.PurchaseLocalEntry が MerchantInventory.TryBeginPurchase で保持し、finally の EndPurchase で解除する。shop.purchase_in_flight に出す。商品の未公開情報は含まない（sts2#1763）"
+ },
+ "MerchantRelicEntry.Model": {
+  "class": "exposed",
+  "note": "通常店の在庫レリック実体。既存の shop.items[].relic_id と、対象品に限る deck_targets・pickup_deck の適用判定に使う（sts2#1927）"
  },
  "Metronome._isActivating": {
   "class": "cosmetic",

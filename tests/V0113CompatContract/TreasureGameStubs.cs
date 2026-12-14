@@ -74,10 +74,7 @@ namespace MegaCrit.Sts2.Core.Nodes.TreasureRooms
 
 namespace MegaCrit.Sts2.Core.Models
 {
-    internal sealed record RelicModel(string Entry)
-    {
-        public STS2_MCP.McpMod.ModelId Id => new(Entry);
-    }
+    internal record RelicModel(string Entry) : STS2_MCP.McpMod.ShopModel(Entry);
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic

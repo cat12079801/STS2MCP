@@ -15,7 +15,13 @@ using STS2_MCP;
 
 namespace MegaCrit.Sts2.Core.Entities.Merchant
 {
-    internal sealed record MerchantInventory(McpMod.MerchantEntry[] CardEntries, McpMod.MerchantEntry[] RelicEntries,
+    internal sealed record MerchantRelicEntry(int Cost, MegaCrit.Sts2.Core.Models.RelicModel? Model = null)
+    {
+        public bool IsStocked => Model != null;
+        public bool EnoughGold => Cost <= 75;
+    }
+
+    internal sealed record MerchantInventory(McpMod.MerchantEntry[] CardEntries, MerchantRelicEntry[] RelicEntries,
         McpMod.MerchantEntry[] PotionEntries, McpMod.MerchantEntry? CardRemovalEntry)
     {
 #if SHOP_LOCK_WRONG_TYPE
@@ -64,6 +70,8 @@ namespace MegaCrit.Sts2.Core.Entities.Players
 {
     internal sealed class Player(RunState runState)
     {
+        public McpMod.TestDeck? Deck { get; set; }
+        public List<MegaCrit.Sts2.Core.Models.RelicModel> Relics { get; } = [];
         public RunState RunState { get; } = runState;
         public ShopCreature Creature { get; } = new();
         public List<McpMod.ShopModel?> PotionSlots { get; } = [];

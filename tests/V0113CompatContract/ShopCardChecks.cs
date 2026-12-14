@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using MegaCrit.Sts2.Core.Models;
 
 namespace STS2_MCP;
 
@@ -12,12 +13,14 @@ public static partial class McpMod
         var upgradedCard = new CardModel("力を3得る。", 2, 2, new(true, 0), 2);
         RunManager.Instance.MerchantSynchronizer.Inventory = new(
             CardEntries: [new(38, Card: baseCard, IsOnSale: true), new(78, Card: upgradedCard), new(65)],
-            RelicEntries: [new(150, Model: new("VAJRA"))],
+            RelicEntries: [new(150, new RelicModel("VAJRA"))],
             PotionEntries: [new(50, Model: new("FIRE_POTION"))],
             CardRemovalEntry: new(75, Model: new("REMOVAL")));
 
         var jsonOptions = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
-        var shop = BuildShopState(new(), new());
+        var shop = BuildShopState(new(), new(), out var pickupRelics);
+        AttachShopPickupDeck(shop, pickupRelics, null, null);
+        Check(!shop.ContainsKey("pickup_deck"), "unrelated stock keeps the shop schema");
         var items = JsonSerializer.SerializeToElement(shop, jsonOptions).GetProperty("items");
         Check(items.GetArrayLength() == 6, "売り切れも含めて商品枠を維持する");
         foreach (var (index, category, price, stocked, affordable) in new[]
@@ -65,7 +68,7 @@ public static partial class McpMod
             "売り切れでは従来の札の表示欄も省く");
 
         RunManager.Instance.MerchantSynchronizer.Inventory = null;
-        var waiting = JsonSerializer.SerializeToElement(BuildShopState(new(), new()), jsonOptions);
+        var waiting = JsonSerializer.SerializeToElement(BuildShopState(new(), new(), out _), jsonOptions);
         Check(waiting.GetProperty("items").GetArrayLength() == 0 && waiting.TryGetProperty("error", out _),
             "在庫準備中は空の商品一覧とエラーを返す");
     }
@@ -90,6 +93,12 @@ public static partial class McpMod
         public int GetStarCostWithModifiers() => CurrentStarCost;
         public string[] HoverTips => ["筋力"];
         public int DescriptionReads { get; set; }
+        public Player? Owner { get; set; }
+        public TestDeck? Pile { get; set; }
+        public string DeckType { get; init; } = "Attack";
+        public bool Unplayable { get; init; }
+        public bool FailEligibility { get; set; }
+        public EnchantmentModel? Enchantment { get; set; }
     }
     private static string SafeGetCardDescription(CardModel card, PileType pile)
     {

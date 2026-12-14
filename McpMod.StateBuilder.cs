@@ -419,6 +419,7 @@ public static partial class McpMod
         // overlay stack while the map opens after the player clicks proceed.
         var topOverlay = NOverlayStack.Instance?.Peek();
         var currentRoom = runState.CurrentRoom;
+        List<ShopPickupRelic>? shopPickupRelics = null;
         var localPlayer = ReadLocalRunPlayer(runState);
         bool mapIsOpen = IsMapScreenOpenOrVisible();
         // Set only for the battle-less combat state below (see CombatBoundaryReason).
@@ -613,7 +614,7 @@ public static partial class McpMod
                     merchUI.OpenInventory();
                 }
                 result["state_type"] = "shop";
-                result["shop"] = BuildShopState(merchantRoom, runState);
+                result["shop"] = BuildShopState(merchantRoom, runState, out shopPickupRelics);
             }
         }
         else if (currentRoom is RestSiteRoom restSiteRoom)
@@ -689,6 +690,9 @@ public static partial class McpMod
             AttachPandorasBoxView(result, cardsView, localPlayer);
         if (screen == "event" && currentRoom is EventRoom visibleEventRoom)
             result["event"] = BuildEventState(visibleEventRoom, runState, localPlayer,
+                result.GetValueOrDefault("player") as Dictionary<string, object?>);
+        if (screen == "shop" && runState.GameMode != GameMode.Blitz)
+            AttachShopPickupDeck((Dictionary<string, object?>)result["shop"]!, shopPickupRelics, localPlayer,
                 result.GetValueOrDefault("player") as Dictionary<string, object?>);
 
         AddResolvingState(result, result.GetValueOrDefault("state_type")?.ToString(), combatBoundaryReason);
@@ -2667,9 +2671,11 @@ public static partial class McpMod
     /// </summary>
     private static bool _passiveRead;
 
-    private static Dictionary<string, object?> BuildShopState(MerchantRoom merchantRoom, RunState runState)
+    private static Dictionary<string, object?> BuildShopState(MerchantRoom merchantRoom, RunState runState,
+        out List<ShopPickupRelic>? pickupRelics)
     {
         var state = new Dictionary<string, object?>();
+        pickupRelics = null;
 
         bool normalShop = runState.GameMode != GameMode.Blitz;
         MerchantInventory? inventory = null;
@@ -2737,6 +2743,8 @@ public static partial class McpMod
                 item["relic_name"] = SafeGetText(() => relic.Title);
                 item["relic_description"] = SafeGetText(() => relic.DynamicDescription);
                 item["keywords"] = BuildHoverTips(relic.HoverTipsExcludingRelic);
+                if (normalShop && IsShopPickupRelic(relic))
+                    (pickupRelics ??= []).Add(new(item, relic));
             }
             items.Add(item);
             index++;

@@ -11,6 +11,7 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    private static int _checks;
     private static readonly JsonSerializerOptions WireOptions = new()
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -38,7 +39,8 @@ public static partial class McpMod
             (new NeowsTalisman(), ["tags"]),
             (new LeafyPoultice(), ["tags", "is_transformable"]),
             (new Astrolabe(), ["is_transformable"]),
-            (new PandorasBox(), ["is_basic_strike_or_defend", "is_removable"])
+            (new PandorasBox(), ["is_basic_strike_or_defend", "is_removable"]),
+            (new PaelsTooth(), ["is_removable"])
         };
 
         foreach (var (relic, extraKeys) in relics)
@@ -95,6 +97,7 @@ public static partial class McpMod
         CheckBools(RowsFor(new Astrolabe()), "is_transformable", [true, false, false, true, true, true]);
         CheckBools(RowsFor(new PandorasBox()), "is_basic_strike_or_defend", [true, true, true, false, false, false]);
         CheckBools(RowsFor(new PandorasBox()), "is_removable", [true, false, false, true, true, true]);
+        CheckBools(RowsFor(new PaelsTooth()), "is_removable", [true, false, false, true, true, true]);
 
         var (other, _, otherMarkdown) = Snapshot(new OtherRelic(), null, null);
         Check(!other.TryGetProperty("deck_targets", out _) && otherMarkdown.Length == 0, "other Ancient relic is outside the contract");
@@ -104,6 +107,12 @@ public static partial class McpMod
         var shuffled = cards.ToArray();
         (shuffled[2], shuffled[3]) = (shuffled[3], shuffled[2]);
         CheckFailure(Snapshot(new PandorasBox(), player, PublishDeck(shuffled)), "rows[2].card_id");
+        var wrongPosition = PublishDeck(cards);
+        ((List<Dictionary<string, object?>>)wrongPosition["deck"]!)[1]["index"] = 0;
+        CheckFailure(Snapshot(new PaelsTooth(), player, wrongPosition), "rows[1].card_id");
+        cards[1].FailRemovalRead = true;
+        CheckFailure(Snapshot(new PaelsTooth(), player, playerState), "rows[1].is_removable");
+        cards[1].FailRemovalRead = false;
         cards[1].FailEnchantmentRead = true;
         CheckFailure(Snapshot(new BeautifulBracelet(), player, playerState), "rows[1].enchantment_id");
         cards[1].FailEnchantmentRead = false;
@@ -116,7 +125,7 @@ public static partial class McpMod
         Check(RowsFor(new BeautifulBracelet()).GetArrayLength() == cards.Length, "next read recovers independently");
 
         CheckWiring();
-        Console.WriteLine("Ancient deck targets contract checks passed.");
+        Console.WriteLine($"Ancient deck targets: {_checks} checks passed.");
         CheckEventBody();
         CheckArchitectInput();
         CheckAncientDialogue();
@@ -128,6 +137,7 @@ public static partial class McpMod
         CheckEventOptionKeys();
         Console.WriteLine("Event option keys and lethal verdict contract checks passed (solo and multiplayer).");
         Console.WriteLine("Event enchantment targets contract checks passed (solo and multiplayer).");
+        Console.WriteLine($"AncientDeckTargetsContract: {_checks} checks passed");
     }
 
     private static Dictionary<string, object?> PublishDeck(IReadOnlyList<CardModel> cards) => new()
@@ -187,6 +197,7 @@ public static partial class McpMod
 
     private static void Check(bool condition, string message)
     {
+        _checks++;
         if (!condition) throw new InvalidOperationException(message);
     }
 }

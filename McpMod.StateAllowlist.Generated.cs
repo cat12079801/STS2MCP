@@ -123,7 +123,7 @@ public static partial class McpMod
     };
 
     // 通常の internal_state と別の形で出す専用 reader のキー。
-    // CardModel.Enchantment（付加したエンチャントは札のホバーで見える。戦闘のカード詳細は従来の enchantment を出し、提示中の対象エンシェント6候補では専用 reader が恒久デッキ各札の Enchantment の ID を出す。付加なしは null、読めない場合は deck_targets を未観測にする（sts2#1348））
+    // CardModel.Enchantment（付加したエンチャントは札のホバーで見える。戦闘のカード詳細では enchantment、提示中の対象エンシェントでは deck_targets.rows[].enchantment_id、対象品が提示中か本人が所持する通常店では shop.pickup_deck.rows[].enchantment を出す。付加なしは null、読めない場合は対象の観測を未観測にする（sts2#1348、sts2#1927））
     private const string AncientDeckEnchantmentIdKey = "enchantment_id";
     // CardModel._lastStarsSpent（戦闘の手札・4 パイルの星 X 札の star_cost_state.last_stars_spent。CardModel.SpendStars と CardCmd.AutoPlay が保存した LastStarsSpent を読む。公開された個体の支払い・自動プレイ時の星から確定できる）
     private const string StarXLastStarsSpentKey = "last_stars_spent";
@@ -137,6 +137,8 @@ public static partial class McpMod
     private const string PetPowerIdsKey = "power_ids";
     // Discovery._mockSelectedCard（個体ごとのテスト用上書き。安定入力で実手札の親 UID ごとに有無だけを通常選択経路の判定に使う。指定された札は公開しない。）
     private const string DiscoveryObservationContextKey = "discovery_observation_context";
+    // EnchantmentModel._amount（CardModel.Enchantment.Amount の付与実体の量。対象品が提示中か本人が所持する通常店の shop.pickup_deck.rows[].enchantment.amount に出す。付与画面のプレビュー量や DisplayAmount とは別の取得元（sts2#1927））
+    private const string ShopPickupEnchantmentAmountKey = "amount";
     // EventOption.TextKey（event.options[].text_key はエンシェントを除く全通常イベントで、表示中のボタンと現在の EventModel._currentOptions を参照照合できた行に公開する。ロック行のキーは付与を扱う通常イベント9件の初期行とデッキ効果を扱う通常イベント15件の行だけに出す（sts2#1847、#1852、#1879）。）
     private const string EventOptionTextKey = "text_key";
     // ImpaledPower.Data.arrowSources（戦闘中の player.arrow_state.impalements[].slot_indices。ImpaledPower.Applier が所有者の Creature と一致する行だけ、公開された射撃・刺突から確定する矢の列を ImpaledPower.Arrows の順で所有者の枠添字に変換する。#1296（親指締め具の多段の入力）のため範囲に入れる。付与はフールのカード）

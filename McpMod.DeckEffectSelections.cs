@@ -5,6 +5,8 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -41,7 +43,14 @@ public static partial class McpMod
 
         bool shop = room is MerchantRoom && screen is NDeckCardSelectScreen;
         bool smith = room is RestSiteRoom && screen is NDeckUpgradeSelectScreen;
-        if (!shop && !smith && !eventOptions.Any(ScreenMatches))
+        var opener = decision.GetValueOrDefault("opener") as Dictionary<string, object?>;
+        // The Ancient rooms can also open other grids. Only a record for the
+        // matching relic opts those screens into the deck-position contract.
+        bool tooth = canonical is Pael && screen is NDeckCardSelectScreen
+            && IsPickupRelicOpener(opener, nameof(PaelsTooth), "PAELS_TOOTH");
+        bool cookie = canonical is Tezcatara && screen is NDeckUpgradeSelectScreen
+            && IsPickupRelicOpener(opener, nameof(YummyCookie), "YUMMY_COOKIE");
+        if (!shop && !smith && !tooth && !cookie && !eventOptions.Any(ScreenMatches))
             return null;
 
         unavailable = "The screen has no matching local, out-of-combat deck selection context.";
@@ -49,12 +58,15 @@ public static partial class McpMod
             || decision.GetValueOrDefault("known") is not true || decision.GetValueOrDefault("screen") is not "deck"
             || decision.GetValueOrDefault("in_combat") is not false
             || !Equals(decision.GetValueOrDefault("chooser_player_id"), player.NetId.ToString())
-            || decision.GetValueOrDefault("opener") is not Dictionary<string, object?> opener)
+            || opener == null)
             return null;
 
         if (shop)
         {
-            if (!IsShopRemovalSelection(decision, player.NetId.ToString()))
+            bool mirror = IsPickupRelicOpener(opener, nameof(DollysMirror), "DOLLYS_MIRROR")
+                && opener.GetValueOrDefault("method") is nameof(RelicModel.AfterObtained)
+                && decision.GetValueOrDefault("selector") is generic && !RemovalSelector();
+            if (!mirror && !IsShopRemovalSelection(decision, player.NetId.ToString()))
                 return null;
         }
         else if (smith)
@@ -71,8 +83,15 @@ public static partial class McpMod
             {
                 EventModel? localEvent = eventRoom!.LocalMutableEvent;
                 if (localEvent == null || localEvent.IsFinished || !ReferenceEquals(localEvent.CanonicalInstance, canonical)
-                    || !ReferenceEquals(localEvent.Owner, player)
-                    || opener.GetValueOrDefault("kind") is not "event"
+                    || !ReferenceEquals(localEvent.Owner, player))
+                    return null;
+                if (tooth || cookie)
+                {
+                    if (opener.GetValueOrDefault("method") is not nameof(RelicModel.AfterObtained)
+                        || (tooth ? !RemovalSelector() : decision.GetValueOrDefault("selector") is not upgrade))
+                        return null;
+                }
+                else if (opener.GetValueOrDefault("kind") is not "event"
                     || !Equals(opener.GetValueOrDefault("model_type"), canonical!.GetType().Name)
                     || !Equals(opener.GetValueOrDefault("model_id"), canonical.Id.Entry)
                     || !eventOptions.Any(option => ScreenMatches(option)
@@ -95,4 +114,9 @@ public static partial class McpMod
         unavailable = null;
         return player;
     }
+
+    private static bool IsPickupRelicOpener(Dictionary<string, object?>? opener, string type, string id)
+        => opener?.GetValueOrDefault("kind") is "relic"
+            && Equals(opener.GetValueOrDefault("model_type"), type)
+            && Equals(opener.GetValueOrDefault("model_id"), id);
 }

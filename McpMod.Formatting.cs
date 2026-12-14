@@ -817,10 +817,12 @@ public static partial class McpMod
                     _ => "Unknown item"
                 };
                 sb.AppendLine($"- [{item["index"]}] {desc} - {priceTag}{saleTag}{affordTag}");
+                FormatShopPickupDeckMarkdown(sb, item, "deck_targets", "  - Deck targets");
             }
             sb.AppendLine();
         }
 
+        FormatShopPickupDeckMarkdown(sb, shop, "pickup_deck", "**Pickup deck**");
         bool canProceed = shop.TryGetValue("can_proceed", out var cp) && cp is true;
         sb.AppendLine($"**Can proceed:** {(canProceed ? "Yes" : "No")}");
         if (shop.TryGetValue("proceed_route", out var route))

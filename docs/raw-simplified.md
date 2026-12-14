@@ -46,7 +46,7 @@ Every JSON response includes:
 - `mod_version` — mod version string, e.g. `0.4.0`
 - `mod_commit` — git commit the mod was built from, e.g. `2de67cd` (`2de67cd-dirty` for a build from an edited tree), `null` when the build could not determine one
 - `game_version`, `game_commit` — running game's version and commit from `release_info.json` (e.g. `v0.114.0`, `a7b9a9c0`), `null` if unavailable. Present on menu, singleplayer and multiplayer states; dump consumers should preserve them in `meta.json`.
-- `schema` — the contract version as semantic versioning, currently `"3.4.0"`; the full history is in [raw-full.md](raw-full.md#common-top-level-fields) (`1.0.0` is exactly the contract of `schema_version` 12; `1.1.0` adds GremlinMerc / KinPriest `combat_state`; `1.2.0` adds `internal_state` on card, power, relic, player and battle rows; `1.3.0` adds `applier_combat_id` / `target_combat_id` to every power row's `internal_state`; `1.4.0` adds `battle` to every `*_select` state shown while a fight is in progress; `1.5.0` adds the inputs of four colorless cards: `combat_history.card_plays_finished_this_combat`, `other_character_attack_generation_pool`, `transformation_options` and `choice_source`; `1.6.0` adds `combat_history.card_resolution_events`, the whole combat's draw / play / generated stream; `1.7.0` adds `battle.enemies[].hp_display_is_infinite`; `1.8.0` は `card_resolution_events` に山札からの自動プレイ〔カスケードなど〕の予約の行と play の行の `reservation` を、戦闘を終えた POST の応答に `ended_combat` を足す; `1.9.0` は `choice_source.await_chain`〔選択を待つ async の呼出しの鎖。エントロピー・計略の段・残りの listener・ドローの残り・シャッフルの元・手番の初めの続き〕を足す; `1.10.0` は `battle.combat_log`〔戦闘の出来事の通し列〕・全選択画面の `decision_context`・`player.potion_generation_pool`・手札の `energy_cost.x_value_if_played`・`ended_combat.combat_log` を足す; `1.11.0` は `battle.enemies[].can_receive_powers`〔`Creature.CanReceivePowers`〕を足す; `1.12.0` は戦闘の札の行の `internal_state.deck_version_id`〔`CardModel._deckVersion`〕と 4 パイルの行の `rarity` を足す; `1.13.0` は戦闘中の醸造の候補・通知・使用履歴と、歯のあるランの修飾子 ID を足す; `1.14.0` は戦闘の試行・choose の識別子と初手ドロー前の待機段・残りの listener を足す; `1.15.0` は多段攻撃用の戦闘履歴・星 X・矢の状態を足す; `1.16.0` は生死・個体 ID・パワー ID を含む戦闘中のワッピーの行を足す; `1.17.0` は提示中のエンシェント6候補の `deck_targets`、`1.18.0` は無色ポーションの母集団と三択ポーションの飲用前通知、`1.19.0` は複数の味方がいる戦闘での本人の戦闘個体 ID、`1.20.0` は何でも屋+ の[使用前の通知元](raw-full.md#何でも屋-の使用前の通知元schema-1200)を足す). **MAJOR**: a backward-incompatible change (an existing field's meaning, type or shape changes, a field, action, enum value or `state_type` is removed or renamed, the structure changes); a client requires only the same MAJOR. **MINOR**: a backward-compatible addition (new fields, actions, optional parameters, `state_type`s, new values of an existing enum-like field such as `resolving_reasons` or `can_use_now_reason`); detect added features by field presence and the existing `unavailable_reasons` / `warnings` conventions, not by comparing versions, and treat an unknown value as unobserved (stop on the safe side), never as a known one. Partial contracts with their own version (`generation_pool.filter_version`, `scenario_capabilities` values, the recorder's `sts2-mod-record/N`) are judged by that version; `schema` still moves by the ordinary rules. The canonical rules are in [raw-full.md](raw-full.md#common-top-level-fields). **PATCH**: a fix that does not change the contract (a value that was wrong per the documented meaning becomes right, docs / formatting fixes). The Markdown header shows `mod 0.4.0+<commit> · schema 3.4.0 (schema_version 12)`.
+- `schema` — the contract version as semantic versioning, currently `"3.5.0"`; the full history is in [raw-full.md](raw-full.md#common-top-level-fields) (`1.0.0` is exactly the contract of `schema_version` 12; `1.1.0` adds GremlinMerc / KinPriest `combat_state`; `1.2.0` adds `internal_state` on card, power, relic, player and battle rows; `1.3.0` adds `applier_combat_id` / `target_combat_id` to every power row's `internal_state`; `1.4.0` adds `battle` to every `*_select` state shown while a fight is in progress; `1.5.0` adds the inputs of four colorless cards: `combat_history.card_plays_finished_this_combat`, `other_character_attack_generation_pool`, `transformation_options` and `choice_source`; `1.6.0` adds `combat_history.card_resolution_events`, the whole combat's draw / play / generated stream; `1.7.0` adds `battle.enemies[].hp_display_is_infinite`; `1.8.0` は `card_resolution_events` に山札からの自動プレイ〔カスケードなど〕の予約の行と play の行の `reservation` を、戦闘を終えた POST の応答に `ended_combat` を足す; `1.9.0` は `choice_source.await_chain`〔選択を待つ async の呼出しの鎖。エントロピー・計略の段・残りの listener・ドローの残り・シャッフルの元・手番の初めの続き〕を足す; `1.10.0` は `battle.combat_log`〔戦闘の出来事の通し列〕・全選択画面の `decision_context`・`player.potion_generation_pool`・手札の `energy_cost.x_value_if_played`・`ended_combat.combat_log` を足す; `1.11.0` は `battle.enemies[].can_receive_powers`〔`Creature.CanReceivePowers`〕を足す; `1.12.0` は戦闘の札の行の `internal_state.deck_version_id`〔`CardModel._deckVersion`〕と 4 パイルの行の `rarity` を足す; `1.13.0` は戦闘中の醸造の候補・通知・使用履歴と、歯のあるランの修飾子 ID を足す; `1.14.0` は戦闘の試行・choose の識別子と初手ドロー前の待機段・残りの listener を足す; `1.15.0` は多段攻撃用の戦闘履歴・星 X・矢の状態を足す; `1.16.0` は生死・個体 ID・パワー ID を含む戦闘中のワッピーの行を足す; `1.17.0` は提示中のエンシェント6候補の `deck_targets`、`1.18.0` は無色ポーションの母集団と三択ポーションの飲用前通知、`1.19.0` は複数の味方がいる戦闘での本人の戦闘個体 ID、`1.20.0` は何でも屋+ の[使用前の通知元](raw-full.md#何でも屋-の使用前の通知元schema-1200)を足す). **MAJOR**: a backward-incompatible change (an existing field's meaning, type or shape changes, a field, action, enum value or `state_type` is removed or renamed, the structure changes); a client requires only the same MAJOR. **MINOR**: a backward-compatible addition (new fields, actions, optional parameters, `state_type`s, new values of an existing enum-like field such as `resolving_reasons` or `can_use_now_reason`); detect added features by field presence and the existing `unavailable_reasons` / `warnings` conventions, not by comparing versions, and treat an unknown value as unobserved (stop on the safe side), never as a known one. Partial contracts with their own version (`generation_pool.filter_version`, `scenario_capabilities` values, the recorder's `sts2-mod-record/N`) are judged by that version; `schema` still moves by the ordinary rules. The canonical rules are in [raw-full.md](raw-full.md#common-top-level-fields). **PATCH**: a fix that does not change the contract (a value that was wrong per the documented meaning becomes right, docs / formatting fixes). The Markdown header shows `mod 0.4.0+<commit> · schema 3.5.0 (schema_version 12)`.
   `2.7.0` は [自動戦闘オーバーレイの受け口](raw-full.md#自動戦闘オーバーレイ)を追加する。`2.7.1` は自動戦闘オーバーレイの表示を調整する。
   `2.8.0` は単独プレイの passive GET に [シナリオ用のパイルの品目 ID](raw-full.md#シナリオ用のパイルの品目-id) の指定を追加する。
   `2.9.0` は通常店の在庫札に [`shop.items[].card`](raw-full.md#shop--shop) を追加する。
@@ -456,8 +456,9 @@ schema 2.24.0 からは、エンシェントを除く全通常イベントの照
 滑りやすい橋の乗り越える行の `random_effect_inputs` は、失う札の `removal_deck_index`・`removal_card_id` を出す。
 [契約と出典](raw-full.md#通常イベントの選択肢キーと致死の印schema-2240)
 
-表示中の対象エンシェント6候補に `options[].deck_targets` が付く（schema 1.17.0）。各行は
-`player.deck` の同じ位置に対応する。値を読むときは `known` を確認する。
+表示中の対象エンシェントの選択肢に `options[].deck_targets` が付く。各行は `player.deck` の同じ位置に対応する。
+schema 3.5.0 からはパエルの歯を含む。歯は行の `is_removable` と対応するデッキ行の `is_upgradable` が両方真の札を数える。
+値を読むときは `known` を確認する。
 [契約と出典](raw-full.md#エンシェントのデッキ対象deck_targetsschema-1170)
 
 | Action | Parameters | When to Use |
@@ -489,6 +490,11 @@ schema 2.24.0 からは、エンシェントを除く全通常イベントの照
 Markdown では `Proceed route`、`Purchase in flight`、売却行の `Gold gain` にこれらの値を表示する。読取失敗は `Unknown`。
 購入で開いた `rewards` では、購入ロック中でも `proceed` が有効な報酬ボタンを押す。
 在庫の準備中は `shop.error` と空の `items` を返す。[通常店の契約](raw-full.md#shop--shop)
+
+schema 3.5.0 の通常店では木札・王家の印・パンチダガーの在庫行に `deck_targets` が付き、本人の全札に
+`can_enchant` を返す。3品とドリーの鏡のいずれかが在庫にあるか本人が所持していれば `shop.pickup_deck` が付き、
+デッキ位置ごとに実付与の ID・量、または付与なしの `null` を返す。空のデッキと取得失敗は `known` で区別する。
+[取得時のデッキ観測](raw-full.md#通常店の取得時のデッキ観測schema-350)
 
 ### Treasure (`treasure`)
 
@@ -537,6 +543,9 @@ with `selected_count` produces a warning. Combat-pile `screen_type` retains its 
 
 本人の通常店の除去候補と付与画面の候補に `deck_index` が付き、同じ実体の現在の `player.deck[].index` を示す。対応不能は `null` と
 行の `unavailable_reasons.deck_index`。操作には候補行の画面 `index` を使う。[カード選択の契約](raw-full.md#card_select--card-selection-overlay)
+
+schema 3.5.0 では、本人の通常店のドリーの鏡、パエルの歯、おいしいクッキーの取得時に開く候補にも `deck_index` が付く。
+[取得元と選択画面の照合条件](raw-full.md#取得時のデッキ選択の位置schema-350)
 
 付与画面（`screen_type: "enchant"`、Blitz を除く）は一覧・プレビューともに、画面が保持する
 `enchantment_id` と整数の `enchantment_amount` を出す。読み取れない項目は `null` と理由を返し、応答の `warnings` に箇所を出す。

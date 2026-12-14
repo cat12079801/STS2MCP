@@ -11,6 +11,10 @@ namespace MegaCrit.Sts2.Core.Models
         public int CompareTo(ModelId? other) => StringComparer.Ordinal.Compare(Entry, other?.Entry);
     }
     public sealed record EnchantmentModel(ModelId Id, int Amount);
+    public abstract class RelicModel
+    {
+        public virtual Task AfterObtained() => Task.CompletedTask;
+    }
     public sealed record TestText(string Text);
     public class EventModel(ModelId id, TestText title)
     {
@@ -20,6 +24,19 @@ namespace MegaCrit.Sts2.Core.Models
         public Player? Owner { get; set; }
         public bool IsFinished { get; set; }
     }
+}
+
+namespace MegaCrit.Sts2.Core.Models.Events
+{
+    public sealed class Pael() : EventModel(new("PAEL"), new("Pael"));
+    public sealed class Tezcatara() : EventModel(new("TEZCATARA"), new("Tezcatara"));
+}
+
+namespace MegaCrit.Sts2.Core.Models.Relics
+{
+    public sealed class DollysMirror : RelicModel;
+    public sealed class PaelsTooth : RelicModel;
+    public sealed class YummyCookie : RelicModel;
 }
 
 namespace MegaCrit.Sts2.Core.Runs
@@ -98,7 +115,7 @@ namespace STS2_MCP
                 cards.Add(BuildCardInfo(new(card.Id.Entry)));
         }
         private static NBackButton GetCardSelectPreviewCancel(TestSelectScreen screen) => new();
-        private static NConfirmButton GetCardSelectPreviewConfirm(TestSelectScreen screen) => new();
+        private static NConfirmButton GetCardSelectPreviewConfirm(TestSelectScreen screen) => screen.PreviewConfirm ?? new();
         private static NConfirmButton? GetCardSelectMainConfirm(NCardGridSelectionScreen screen)
             => screen.GetNodeOrNull<NConfirmButton>("Confirm");
         private static List<T> FindAll<T>(TestNode node) where T : TestNode

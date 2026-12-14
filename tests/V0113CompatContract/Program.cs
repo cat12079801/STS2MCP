@@ -10,7 +10,7 @@ namespace STS2_MCP
         private const string Version = "test-mod";
         private const string BuildCommit = "test-mod-commit";
         private const int StateSchemaVersion = 12;
-        private const string StateSchema = "3.4.0";
+        private const string StateSchema = "3.5.0";
         private static readonly List<string> ShopWarnings = [];
         private static int Checks;
         private static void Check(bool condition, string message)
@@ -19,6 +19,7 @@ namespace STS2_MCP
             if (!condition) throw new Exception(message);
         }
         private static string? SafeGetText(Func<string?> read) => read();
+        private static string Flatten(string text) => text.Replace('\n', ' ').Replace('\r', ' ');
         private static void Warn(string context, Exception ex)
         {
             if (!context.StartsWith("shop.", StringComparison.Ordinal)
@@ -204,6 +205,7 @@ namespace STS2_MCP
             CheckSemverSchema(sources);
             CheckShopCardState();
             CheckShopTransactions();
+            CheckShopPickupDeck();
             CheckTreasure();
 
             var sphere = new Dictionary<string, object?> { ["sphere_id"] = "sphere", ["input_id"] = "big" };

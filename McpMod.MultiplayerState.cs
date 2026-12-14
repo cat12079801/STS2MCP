@@ -81,6 +81,7 @@ public static partial class McpMod
         // Same overlay-first detection logic as singleplayer
         var topOverlay = NOverlayStack.Instance?.Peek();
         var currentRoom = runState.CurrentRoom;
+        List<ShopPickupRelic>? shopPickupRelics = null;
         bool mapIsOpen = IsMapScreenOpenOrVisible();
 
         if (topOverlay is NCardGridSelectionScreen cardSelectScreen)
@@ -198,7 +199,7 @@ public static partial class McpMod
                 }
 
                 result["state_type"] = "shop";
-                result["shop"] = BuildShopState(merchantRoom, runState);
+                result["shop"] = BuildShopState(merchantRoom, runState, out shopPickupRelics);
             }
         }
         else if (currentRoom is RestSiteRoom restSiteRoom)
@@ -260,6 +261,9 @@ public static partial class McpMod
         var screen = result.GetValueOrDefault("state_type") as string;
         if (screen == "event" && currentRoom is EventRoom visibleEventRoom)
             result["event"] = BuildMultiplayerEventState(visibleEventRoom, runState, localPlayer,
+                result.GetValueOrDefault("player") as Dictionary<string, object?>);
+        if (screen == "shop" && runState.GameMode != GameMode.Blitz)
+            AttachShopPickupDeck((Dictionary<string, object?>)result["shop"]!, shopPickupRelics, localPlayer,
                 result.GetValueOrDefault("player") as Dictionary<string, object?>);
 
         return result;

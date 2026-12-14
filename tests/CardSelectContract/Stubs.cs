@@ -167,6 +167,7 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.CardSelection
         public int Calls;
         public CardModel? LastCard;
         public MegaCrit.Sts2.Core.Nodes.CommonUi.NConfirmButton? Confirm;
+        public MegaCrit.Sts2.Core.Nodes.CommonUi.NConfirmButton? PreviewConfirm;
         public override TestNode? GetNodeOrNull(string path) => path == "Confirm" ? Confirm : base.GetNodeOrNull(path);
         public void SetSelection(HashSet<CardModel>? selection) => _selectedCards = selection;
         public void SetPrefs(int min, int max) => _prefs = new() { MinSelect = min, MaxSelect = max };
