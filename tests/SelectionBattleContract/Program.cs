@@ -86,23 +86,20 @@ namespace STS2_MCP
 
         private static void CheckWiring(string source, string label, string battleBuilder, string gridBranch)
         {
-            string attach = $"result[\"battle\"] = {battleBuilder}(runState, selectionCombatRoom);";
+            string attach = $"result[\"battle\"] = {battleBuilder}(runState, selectionCombatRoom, localPlayer);";
             int central = source.IndexOf(attach, StringComparison.Ordinal);
             int common = source.IndexOf("result[\"run\"] = BuildRunState(runState);", StringComparison.Ordinal);
             int grid = source.IndexOf(gridBranch, StringComparison.Ordinal);
             Check(central > 0 && common > central && grid > 0 && grid < central,
                 $"{label}: 画面の振り分けの後、run・player の前で一度だけ付ける");
-            int blockStart = source.LastIndexOf("bool inCombatRoom = currentRoom is CombatRoom;", central, StringComparison.Ordinal);
-            Check(blockStart > grid, $"{label}: 戦闘の部屋かどうかを計算して判定に渡す（真理表の inCombatRoom が実際に効く）");
+            int blockStart = source.LastIndexOf("if (!mapIsOpen && currentRoom is CombatRoom selectionCombatRoom", central, StringComparison.Ordinal);
+            Check(blockStart > grid, $"{label}: 地図が閉じていて現在室が CombatRoom のときだけ判定する");
             string block = source[blockStart..common];
             Check(block.Contains("ShouldAttachSelectionBattle(", StringComparison.Ordinal)
                 && block.Contains("result.GetValueOrDefault(\"state_type\") as string", StringComparison.Ordinal)
                 && block.Contains("result.ContainsKey(\"battle\")", StringComparison.Ordinal)
-                && block.Contains("inCombatRoom, CombatManager.Instance.IsInProgress)", StringComparison.Ordinal)
-                && !block.Contains("inCombatRoom: true", StringComparison.Ordinal),
-                $"{label}: state_type・既存の battle・戦闘の部屋か・IsInProgress で判定する");
-            Check(block.IndexOf("ShouldAttachSelectionBattle(", StringComparison.Ordinal) < block.IndexOf("currentRoom is CombatRoom selectionCombatRoom", StringComparison.Ordinal),
-                $"{label}: 部屋の取り出しは判定の後で別に行う");
+                && block.Contains("inCombatRoom: true, combatInProgress: IsCurrentBattle(runState, selectionCombatRoom, liveSelectionCombat)", StringComparison.Ordinal),
+                $"{label}: state_type・既存の battle・現在室の進行中の戦闘実体で判定する");
             Check(block.Contains("try { " + attach + " }", StringComparison.Ordinal)
                 && block.Contains("catch (Exception ex) { Warn(\"battle.selection\", ex); }", StringComparison.Ordinal),
                 $"{label}: battle を作れなければ warning にして battle を省き、残りの state は返す");
@@ -111,7 +108,7 @@ namespace STS2_MCP
             string dispatch = source[grid..central];
             Check(CountOf(dispatch, $"result[\"battle\"] = {battleBuilder}(") == 1,
                 $"{label}: 振り分けの中の battle は戦闘の画面の 1 か所だけ（hand_select・choose は共通の配線）");
-            string normal = $"result[\"battle\"] = {battleBuilder}(runState, combatRoom);";
+            string normal = $"result[\"battle\"] = {battleBuilder}(runState, combatRoom, localPlayer);";
             Check(dispatch.IndexOf("CombatManager.Instance.IsInProgress", StringComparison.Ordinal) is var inProgress
                 && inProgress >= 0 && inProgress < dispatch.IndexOf(normal, StringComparison.Ordinal),
                 $"{label}: 通常戦闘の battle は戦闘中に同じビルダーで作る");

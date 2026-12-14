@@ -419,6 +419,7 @@ public static partial class McpMod
         // overlay stack while the map opens after the player clicks proceed.
         var topOverlay = NOverlayStack.Instance?.Peek();
         var currentRoom = runState.CurrentRoom;
+        var localPlayer = ReadLocalRunPlayer(runState);
         bool mapIsOpen = IsMapScreenOpenOrVisible();
         // Set only for the battle-less combat state below (see CombatBoundaryReason).
         string? combatBoundaryReason = null;
@@ -438,10 +439,17 @@ public static partial class McpMod
             foreach (var entry in pauseState)
                 result[entry.Key] = entry.Value;
         }
+        else if (mapIsOpen && currentRoom is CombatRoom
+            && topOverlay is (NCardGridSelectionScreen or NChooseACardSelectionScreen
+                or NChooseABundleSelectionScreen or NChooseARelicSelection))
+        {
+            result["state_type"] = "map";
+            result["map"] = BuildMapState(runState);
+        }
         else if (topOverlay is NCardGridSelectionScreen cardSelectScreen)
         {
             result["state_type"] = "card_select";
-            result["card_select"] = BuildCardSelectState(cardSelectScreen, runState);
+            result["card_select"] = BuildCardSelectState(cardSelectScreen, runState, localPlayer);
         }
         else if (topOverlay is NChooseACardSelectionScreen chooseCardScreen)
         {
@@ -537,8 +545,8 @@ public static partial class McpMod
                 }
                 else
                 {
-                    result["state_type"] = combatRoom.RoomType.ToString().ToLower(); // monster, elite, boss
-                    result["battle"] = BuildBattleState(runState, combatRoom);
+                    result["state_type"] = ReadCombatScreenType(combatRoom);
+                    result["battle"] = BuildBattleState(runState, combatRoom, localPlayer);
                 }
             }
             else
@@ -554,7 +562,7 @@ public static partial class McpMod
                 {
                     // No battle to show: the fight is being set up, or it is over and the rewards
                     // (or the way out) are on their way. Either way the game moves on by itself.
-                    result["state_type"] = combatRoom.RoomType.ToString().ToLower();
+                    result["state_type"] = ReadCombatScreenType(combatRoom);
                     combatBoundaryReason = ReadCombatBoundaryReason(combatRoom);
                     result["message"] = CombatBoundaryMessage(
                         combatBoundaryReason, ReadEncounterGivesRewards(combatRoom));
@@ -660,29 +668,21 @@ public static partial class McpMod
         OpenCardSelections.DropOtherCombats(liveSelectionCombat, CaptureCombatAttempt(liveSelectionCombat, liveOnly: true));
         // Hook calls (await_chain listener lists) of a fight that is gone never complete either.
         HookListSnapshots.DropOtherCombats(liveSelectionCombat);
-        bool inCombatRoom = currentRoom is CombatRoom;
-        if (ShouldAttachSelectionBattle(
+        if (!mapIsOpen && currentRoom is CombatRoom selectionCombatRoom
+            && ShouldAttachSelectionBattle(
                 result.GetValueOrDefault("state_type") as string, result.ContainsKey("battle"),
-                inCombatRoom, CombatManager.Instance.IsInProgress)
-            && currentRoom is CombatRoom selectionCombatRoom)
+                inCombatRoom: true, combatInProgress: IsCurrentBattle(runState, selectionCombatRoom, liveSelectionCombat)))
         {
-            try { result["battle"] = BuildBattleState(runState, selectionCombatRoom); }
+            try { result["battle"] = BuildBattleState(runState, selectionCombatRoom, localPlayer); }
             catch (Exception ex) { Warn("battle.selection", ex); }
         }
 
         result["run"] = BuildRunState(runState);
 
-        // Always include full player data (relics, potions, deck, etc.) on every screen
-        var _player = LocalContext.GetMe(runState);
+        AttachLocalPlayerState(result, runState, localPlayer);
         var screen = result.GetValueOrDefault("state_type") as string;
-        if (_player != null)
-        {
-            result["player"] = BuildPlayerState(_player, screen,
-                result.GetValueOrDefault("hand_select") as Dictionary<string, object?>);
-            AttachRestOrShopDeckFields(result, runState, _player);
-        }
         if (screen == "event" && currentRoom is EventRoom visibleEventRoom)
-            result["event"] = BuildEventState(visibleEventRoom, runState, _player,
+            result["event"] = BuildEventState(visibleEventRoom, runState, localPlayer,
                 result.GetValueOrDefault("player") as Dictionary<string, object?>);
 
         AddResolvingState(result, result.GetValueOrDefault("state_type")?.ToString(), combatBoundaryReason);
@@ -1643,7 +1643,17 @@ public static partial class McpMod
         result["message"] = "Multiplayer load lobby. Confirm to ready up; once everyone is connected and ready, the run resumes.";
     }
 
-    private static Dictionary<string, object?> BuildBattleState(RunState runState, CombatRoom combatRoom)
+    private static string ReadCombatScreenType(CombatRoom room)
+    {
+        try { return room.RoomType.ToString().ToLowerInvariant(); }
+        catch (Exception ex)
+        {
+            Warn("state_type", ex);
+            return "unknown";
+        }
+    }
+
+    private static Dictionary<string, object?> BuildBattleState(RunState runState, CombatRoom combatRoom, Player? player)
     {
         var combatState = CombatManager.Instance.DebugOnlyGetState();
         var battle = new Dictionary<string, object?>();
@@ -1671,6 +1681,7 @@ public static partial class McpMod
         // What happened in this fight, in order (McpMod.CombatLog.cs).
         try { battle["combat_log"] = BuildCombatLogState(attempt); }
         catch (Exception ex) { battle["combat_log"] = null; Warn("battle.combat_log", ex); }
+        AttachBattlePotionRewardContext(battle, runState, combatRoom, combatState, player);
 
         return battle;
     }
@@ -1787,7 +1798,6 @@ public static partial class McpMod
         state["gold"] = player.Gold;
         AttachPetsState(state, player, "player");
         AttachPlayerAllowlistedState(state, player);
-        AttachPotionRewardBaseOdds(state, player, screen);
 
         // Powers (status effects)
         state["status"] = creature == null ? null : BuildPowersState(creature);
@@ -3335,7 +3345,8 @@ public static partial class McpMod
         return result;
     }
 
-    private static Dictionary<string, object?> BuildCardSelectState(NCardGridSelectionScreen screen, RunState runState)
+    private static Dictionary<string, object?> BuildCardSelectState(NCardGridSelectionScreen screen, RunState runState,
+        Player? localPlayer)
     {
         var state = new Dictionary<string, object?>();
 
@@ -3392,7 +3403,7 @@ public static partial class McpMod
 
         state["decision_context"] = decision;
 
-        Player? deckPlayer = ReadDeckEffectSelectionPlayer(screen, runState, LocalContext.GetMe(runState), decision,
+        Player? deckPlayer = ReadDeckEffectSelectionPlayer(screen, runState, localPlayer, decision,
             out string? deckIndexUnavailable);
         bool deckEffectSelection = deckPlayer != null;
         bool enchantSelection = screen is NDeckEnchantSelectScreen && runState.GameMode != GameMode.Blitz;

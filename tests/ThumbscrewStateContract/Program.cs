@@ -45,8 +45,8 @@ public static partial class McpMod
         Check(guard >= 0 && arrows > guard && arrows < end &&
             !playerBuilder[guard..arrows].Contains("if (screen", StringComparison.Ordinal),
             "arrow and pile player state are combat-scoped, including selection inputs");
-        Check(builder.Contains("result[\"player\"] = BuildPlayerState(_player,") &&
-            Source("MultiplayerState").Contains("result[\"player\"] = BuildPlayerState(localPlayer,"),
+        Check(builder.Contains("AttachLocalPlayerState(result, runState, localPlayer);") &&
+            Source("MultiplayerState").Contains("AttachLocalPlayerState(result, runState, localPlayer);"),
             "singleplayer and multiplayer use the same player builder on all screens");
         int pile = builder.IndexOf("private static List<Dictionary<string, object?>> BuildPileCardList", StringComparison.Ordinal);
         const string attach = "AttachCombatStarXValues((Dictionary<string, object?>)state[\"star_cost_state\"]!, card, ";

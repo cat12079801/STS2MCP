@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.0.0",      // Contract version (semver) — see below
+  "schema": "3.1.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.0.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.1.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.0.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.1.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -328,6 +328,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   標準ソロの統計（`CharacterStats.StandardStats`）を読む。キャラクター別に `highest_ascension_won` を足す。
   対象別のダメージプレビューはゲームのカードの試算と同じ `DamagePreviewTiming.Immediate` を渡す（値は v0.114.0 と同じ。範囲攻撃の印 `IsAoe` の変数は例外）。
   休憩所でワッピーの復活の演出（`NWuppyReviveVfx`）が出ている間は `overlay` でなく `rest_site` を返し、解決中の理由 [`rest_site_vfx`](#解決中の判定is_resolving--resolving_reasons) を付ける。
+- **3.1.0** — 進行中の戦闘とその選択画面に本人のポーション報酬基礎率と[現在室の投影条件](#戦闘中のポーション報酬の投影条件schema-310)を加える。単人の地図と戦闘をラン実体 ID で照合できる（`cat12079801/sts2#1921`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3644,6 +3645,40 @@ false も実値（まだ話していない）。行動ログ・`move_state.state
 
 Markdown は `Combat state: has spoken: no` の形（読取失敗は `null (理由)`）。
 
+#### 戦闘中のポーション報酬の投影条件（schema 3.1.0）
+
+ソロ・マルチの進行中の `monster` / `elite` / `boss` と、同じ戦闘の `battle` が付く
+`hand_select` / `card_select` / `bundle_select` / `relic_select` 等に `battle.potion_reward_context` を返す。
+`CombatManager.IsInProgress` が真で、現在室と管理中の戦闘が同じ戦闘実体を参照することを確認する。
+戦闘の準備中・終了後の境界、報酬、メニュー、戦闘外の選択では省略する。地図を重ねたときは地図の契約を使う。
+本人の [`player.potion_reward_base_odds`](#ポーション報酬基礎率schema-2180) は標準投影の適用可否と独立して読む。
+
+| キー | JSON 型 | 意味とゲーム側の出典（v0.115.0、`sts2-370a9fc5`） |
+|---|---|---|
+| `standard_projection` | bool または null | [地図の標準投影](#ポーション報酬の投影条件schema-2230)と同じ条件。マルチ、非標準、カスタム、初回 Ironclad のチュートリアル候補、本人がフック非アクティブの場合は false。本人・セッションを確定できない場合は null。 |
+| `room_type` | string または null | `CombatRoom.RoomType` の `Monster` / `Elite` / `Boss`。読み取れない値や想定外の部屋種別は null。 |
+| `encounter_gives_rewards` | bool または null | 現在室の `CombatRoom.Encounter.ShouldGiveRewards`。例として `BattlewornDummyEventV1Encounter` の部屋種別は `Monster`、報酬は false。 |
+| `is_final_act` | bool または null | `0 <= CurrentActIndex < Acts.Count` のときに `CurrentActIndex == Acts.Count - 1` を判定する。範囲外は理由 `invalid_act_index`。 |
+| `standard_roll_on_win` | bool または null | 標準ソロで、勝利時に `RewardsSet.RollForPotionAndAddTo` に入るか。下記の順に判定する。 |
+| `forced` | bool または null | 標準投影対象のとき、本人と現在室に対する `Hook.ShouldForcePotionReward` の実値。最終幕 Boss や報酬なしで `standard_roll_on_win: false` の場合でも true になりうる。 |
+| `current_position` | `{col: int, row: int}` または null | `RunState.CurrentMapCoord` の 0 始まり座標。座標がなければ null。 |
+| `run_instance_id` | string または null | 単人 map と戦闘で共通の不透明なラン実体 ID。同一 MOD プロセスの同一 `RunState` で一定。ロードで実体が替わったときや MOD 再起動後は再観測する。 |
+| `unavailable_reasons` | object（欠測時） | null になったフィールドのキー別の理由。取得できたフィールドは保持する。 |
+
+1. `standard_projection: false` なら `standard_roll_on_win` と `forced` は null、理由は `standard_projection_disabled`。標準投影が欠測なら両方 null、理由は `standard_projection_unavailable`。
+2. 標準投影対象で、遭遇が報酬を出さないか、最終幕の Boss と確定した場合は `standard_roll_on_win: false`。
+3. 標準投影対象で、報酬を出す Monster / Elite または途中幕 Boss なら `standard_roll_on_win: true`。
+4. 判定に必要な情報が欠ける場合は null。理由は `room_type_unavailable`、`encounter_rewards_unavailable`、Boss の `act_unavailable` のいずれか。Monster / Elite の判定には幕を使わない。基礎率やフックの欠測にかかわらず、確定した経路の有無を返す。
+
+`forced` は実際にフックが偽を返した場合に false。部屋を確定できない場合は `room_type_unavailable`、フックが失敗した場合は `force_hook_unreadable` とともに null を返す。
+標準経路内の強制提示では、基礎率が据え置かれる。通常抽選で提示した場合は `c -= 0.1f`、非提示なら `c += 0.1f`。
+Elite の比較値は `c + 0.125f`。提示の有無は勝利直後の未操作 `rewards.items` で確認する。基礎率が更新されるのは報酬生成時で、戦闘中の飲用・カード使用・state 再読では変わらない。観測時にゲームの報酬生成や乱数の抽選は走らない。
+
+照合には `(run_instance_id, player.player_id, run.act, col, row)` を使う。例えば第 1 幕で地図の `next_options` の
+`{col: 2, row: 3}` を選んだ場合、地図と戦闘のラン実体 ID、本人 ID、幕 `1` を照合し、戦闘の `current_position` が
+`{col: 2, row: 3}` であることを確認する。勝利後に同階の地図に戻れば `map.current_position` も同じ座標になる。
+`map.potion_reward_context.input_id` は移動で変わる描画用の ID。戦闘内の操作列は `battle.attempt_identity` で照合する。
+
 ### `hand_select` — In-Combat Card Selection
 
 Appears when a card effect prompts "Select a card to exhaust/discard/upgrade". **Not** an overlay — happens within the combat hand.
@@ -3908,16 +3943,18 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 
 #### ポーション報酬基礎率（schema 2.18.0）
 
-`state_type == "map"` のとき、ソロ・マルチとも本人の `player.potion_reward_base_odds` に
+地図（`state_type == "map"`）と、schema 3.1.0 からは現在室の進行中の戦闘とその選択画面で、
+ソロ・マルチとも本人の `player.potion_reward_base_odds` に
 `Player.PlayerOdds.PotionReward.CurrentValue` の現在値を JSON number で返す。単位は 1 = 100% で、0 も有効な値。
 `map.travel_enabled`、部屋・マスの種別、経路によらず、読み取りごとに `AbstractOdds.CurrentValue` の有限な
-`float` をそのまま出す。根拠は v0.114.0（`sts2-ae309f85`）の `PotionRewardOdds.Roll`。
+`float` をそのまま出す。負や 1 を超える有限値もそのまま返す。根拠は v0.115.0（`sts2-370a9fc5`）の `PotionRewardOdds.Roll`。
 エリート補正は抽選時の比較値にだけかかり、`WhiteBeastStatue.ShouldForcePotionReward` が強制提示を成立させると、
 `Roll` は抽選と基礎率の更新を飛ばす。像を所持する場合も欄には現在の基礎率が入る。
 
 宣言された自動実装プロパティの backing field を読み取る。参照の欠落・型の不一致・非有限値では、基礎率を `null` とし、
 `player.unavailable_reasons.potion_reward_base_odds` と応答の `warnings` に理由を返す。他の `player` の項目は保持する。
-非 map とマルチの `players[]` では、このキーと対応する欠測理由を省略する。
+本人を解決できない場合や本人行の組み立てに失敗した場合は、`player` を省略して該当パスと理由を `warnings` に返す。
+対象画面以外とマルチの `players[]` では、このキーと対応する欠測理由を省略する。
 `PlayerOdds` 集合、カードレア度の補正、乱数、将来の抽選結果は非公開。
 
 #### ポーション報酬の投影条件（schema 2.23.0）
@@ -3929,16 +3966,18 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
   "standard_projection": true,
   "is_final_act": false,
   "forced_by_room": {"Monster": false, "Elite": false, "Boss": false},
-  "input_id": "map-potion/<opaque>"
+  "input_id": "map-potion/<opaque>",
+  "run_instance_id": "potion-run/<opaque>"
 }
 ```
 
-| キー | JSON 型 | 意味とゲーム側の出典（`sts2-ae309f85`） |
+| キー | JSON 型 | 意味とゲーム側の出典（v0.115.0、`sts2-370a9fc5`） |
 |---|---|---|
 | `standard_projection` | bool または null | `RunState.GameMode` が `Standard`、非カスタム、1 人の単人セッションで、`LocalContext.GetMe` の本人が `Player.IsActiveForHooks` を満たすときが対象。さらに `RewardsSet.TryGenerateTutorialRewards` の候補となる Ironclad（`UnlockState.NumberOfRuns == 0` かつ `EpochUnlockCount() == 0`）はラン全体を対象外にする。既定報酬の置換の出典は `RewardsSet.WithRewardsFromRoom` と `BlitzRunModel.TryReplaceDefaultRoomRewards`。 |
 | `is_final_act` | bool または null | `RunState.CurrentActIndex` が有効範囲内にあり、`Acts.Count - 1` と一致するか。`RewardsSet.WithRewardsFromRoom` は最終幕の Boss を通常報酬生成の対象から外す。第 2 ボスにも同じ条件がかかる。 |
 | `forced_by_room` | object、各値は bool または null | `Monster`・`Elite`・`Boss` ごとに本人への `Hook.ShouldForcePotionReward` の判定。`RunState.IterateHookListeners` は溶解したレリックを除外し、`WhiteBeastStatue.ShouldForcePotionReward` は所有者の戦闘部屋で真を返す。表示可否は通常報酬の生成条件を先に適用するので、最終幕 Boss はフックの値によらず表示対象外。 |
 | `input_id` | string または null | MOD が同じラン実体の本人・幕・訪問列（末尾が現在地）・公開地図の座標と種別と辺・本人の基礎率・上記の判定を結び付ける。同じプロセスの同じラン実体で観測が同じ間は同じ ID を返す。ID の材料は MOD の起動時刻とラン実体ごとの番号を含むので、保存して再開した後・ゲームを再起動した後は ID が変わる。state を読み直して最新の ID を使う。未訪問の部屋の内訳、次の遭遇、シード、乱数の状態を ID に含めない。 |
+| `run_instance_id` | string または null | schema 3.1.0 から。ラン実体と MOD の起動ごとに一定の不透明な ID。本人、幕、座標、基礎率、シード、乱数は材料に含まない。戦闘との照合に使う。 |
 
 欠測項目は `null` とし、`map.potion_reward_context.unavailable_reasons` にキー別の理由を返す。部屋別判定の理由のキーは
 `forced_by_room.Elite` のような形式。投影対象外では `standard_projection: false` を返し、部屋別判定は `null` と
@@ -4622,7 +4661,7 @@ Blitz を除く `screen_type: "enchant"` に、`card_select.enchantment_id` と 
 
 #### 戦闘中の選択画面の battle（schema 1.4.0）
 
-戦闘中（現在の部屋が `CombatRoom` で `CombatManager.IsInProgress`）に出る**選択画面の state すべて**に、戦闘の画面
+進行中の戦闘（`CombatManager.IsInProgress` で、現在の `CombatRoom` と同じ戦闘実体）に出る選択画面の state に、戦闘の画面
 （`monster` / `elite` / `boss`）と同じ作り方の `battle`（単独は `BuildBattleState`、マルチは `BuildMultiplayerBattleState`）を付ける。
 選択画面は `state_type` が `_select` で終わるもの（`hand_select`、grid と choose-a-card の `card_select`、`bundle_select`、
 `relic_select`）。画面のクラスでなく `state_type` で決めるので、計略（Stratagem）のシャッフル後の選択・未来視の雫などの
@@ -4630,6 +4669,7 @@ Blitz を除く `screen_type: "enchant"` に、`card_select.enchantment_id` と 
 
 - `state_type` は変えない。戦闘中の `player` は 4 つの山・手札・エナジー・status と、条件を満たすときは
   [本人の戦闘個体 ID](#本人の戦闘個体-idschema-1190) を持つ（`battle` の有無によらない）。
+- 選択画面に地図が重なっている間は `state_type: "map"` を返す（schema 3.1.0）。
 - `battle` を作れなかったときは warning `battle.selection` を出して `battle` を省き、選択画面の残りの state はそのまま返す。
 - `battle` の中身と隠す情報は戦闘の画面と同じ（山札の順は出さない）。手番の初めのドローの途中で開いた画面では
   `is_play_phase` が false のことがある。
@@ -4969,7 +5009,7 @@ A と S は等値比較に使う。ローカル chooser・試行・入口・候�
 #### 隠れている選択画面（`screen_visible` / `hidden_by` / `reveal_on_action`、追加、schema 4）
 
 選択画面は overlay stack の一番上にあっても見えていないことがある。`state_type` は `card_select` のまま、
-grid と choose の両方に次を出す。
+grid と choose の両方に次を出す。戦闘室で地図が重なっている間は `map` を返す（schema 3.1.0）。
 
 | 項目 | 型 | 意味 |
 |---|---|---|

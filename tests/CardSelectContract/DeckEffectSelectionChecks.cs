@@ -56,7 +56,7 @@ public static partial class McpMod
         Dictionary<string, object?> Read(NCardGridSelectionScreen screen)
         {
             NOverlayStack.Instance!.Top = screen;
-            return BuildCardSelectState(screen, run);
+            return BuildCardSelectState(screen, run, LocalContext.GetMe(run));
         }
 
         static List<Dictionary<string, object?>> Rows(Dictionary<string, object?> state)

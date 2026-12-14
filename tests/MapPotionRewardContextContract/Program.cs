@@ -17,9 +17,17 @@ namespace STS2_MCP
 
         public static void RunMapPotionRewardContextContract()
         {
+#if POTION_ODDS_TYPE_MISMATCH
+            CheckBattleOddsTypeMismatch();
+#else
             CheckContextJson();
             CheckUnsupportedAndMissing();
             CheckInputIdentity();
+            CheckBattleScreensAndOwner();
+            CheckBattleRollConditions();
+            CheckBattleUnavailable();
+            CheckBattleRunIdentity();
+#endif
             Console.WriteLine($"Map potion reward context contract passed ({_checks} checks)");
         }
 
@@ -37,8 +45,9 @@ namespace STS2_MCP
             {
                 (run, player, RoomType.Monster), (run, player, RoomType.Elite), (run, player, RoomType.Boss)
             }), "queries only the three combat rooms for the local player");
-            Check(json.EnumerateObject().Count() == 4 && json.GetProperty("input_id").GetString()!.StartsWith("map-potion/"),
-                "context publishes the three decisions and the opaque ID");
+            Check(json.EnumerateObject().Count() == 5 && json.GetProperty("input_id").GetString()!.StartsWith("map-potion/")
+                && json.GetProperty("run_instance_id").ValueKind == JsonValueKind.String,
+                "context publishes the decisions and both opaque IDs");
 
             player.ForcePotion = true;
             run.CurrentActIndex = 2;
@@ -109,7 +118,7 @@ namespace STS2_MCP
             player.PlayerOdds!.PotionReward!.CurrentValue = float.NaN;
             var missingOdds = ReadMapPotionRewardContext(run);
             var playerJson = new Dictionary<string, object?>();
-            AttachPotionRewardBaseOdds(playerJson, player, "map");
+            AttachPotionRewardBaseOdds(playerJson, player, "map", hasCurrentBattle: false);
             Check(!missingOdds.CanLabel && missingOdds.InputId != ready.InputId && missingOdds.InputId != null
                 && playerJson["potion_reward_base_odds"] == null && playerJson.ContainsKey("unavailable_reasons"),
                 "the shared finite odds reader fails closed while the map can still issue an ID for clearing");
@@ -197,7 +206,7 @@ namespace STS2_MCP
         {
             var map = new Dictionary<string, object?>();
             AttachMapPotionRewardContext(map, run);
-            return JsonSerializer.SerializeToElement(map[MapPotionRewardContextKey]);
+            return JsonSerializer.SerializeToElement(map[PotionRewardContextKey]);
         }
 
         private static void Check(bool success, string message)

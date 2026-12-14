@@ -277,6 +277,19 @@
   "json_key": "extra_damage",
   "effect": "AfterDowngraded"
  },
+ "CombatRoom.CombatState": {
+  "class": "static/derived",
+  "note": "戦闘の専用 reader が CombatManager の進行中の戦闘実体と参照照合する。"
+ },
+ "CombatRoom.Encounter": {
+  "class": "static/derived",
+  "note": "現在室の CombatState が持つ遭遇。RoomType と ShouldGiveRewards の出典。"
+ },
+ "CombatRoom.RoomType": {
+  "class": "exposed",
+  "json_key": "battle.potion_reward_context.room_type",
+  "note": "現在の CombatState.Encounter.RoomType。進行中の戦闘とその選択画面で Monster、Elite、Boss を出す。"
+ },
  "CombatState.BadgeModels": {
   "class": "public",
   "note": "参加バッジ。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。",
@@ -566,6 +579,12 @@
   "note": "付いてからプレイしたカードの数。PlaysRemaining・ShouldPlay が読む",
   "json_key": "cards_played_since_applied",
   "effect": "PlaysRemaining・ShouldPlay"
+ },
+ "EncounterModel.ShouldGiveRewards": {
+  "class": "exposed",
+  "json_key": "battle.potion_reward_context.encounter_gives_rewards",
+  "effect": "NCombatUi.OnCombatWon・CombatRoom.OfferRoomEndRewards",
+  "note": "進行中の戦闘とその選択画面で、現在室の遭遇の getter を読む。"
  },
  "EventModel.Owner": {
   "class": "static/derived",
@@ -1243,7 +1262,7 @@
  },
  "Player.PlayerOdds.PotionReward.CurrentValue": {
   "class": "public",
-  "note": "state_type が map のとき、本人の player.potion_reward_base_odds に未加工の float を JSON number（1 = 100%）で出す。PotionRewardOdds.Roll が部屋補正の前に読む AbstractOdds.CurrentValue。2026-12-08 の公開例外（sts2#1835）。",
+  "note": "map と現在室の進行中の戦闘（monster・elite・boss、その battle が付く選択画面）で、単人・マルチとも本人の player.potion_reward_base_odds に有限な float の生値を JSON number（1 = 100%）で出す。PotionRewardOdds.Roll が部屋補正の前に読む AbstractOdds.CurrentValue（sts2#1835・#1921）。",
   "json_key": "potion_reward_base_odds",
   "effect": "PotionRewardOdds.Roll・WhiteBeastStatue.ShouldForcePotionReward",
   "written": "AbstractOdds..ctor・AbstractOdds.OverrideCurrentValue・PotionRewardOdds.Roll",
@@ -1493,11 +1512,20 @@
   "class": "public",
   "json_key": "potion_reward_context",
   "effect": "RewardsSet.WithRewardsFromRoom・RewardsSet.TryGenerateTutorialRewards・Hook.ShouldForcePotionReward",
-  "reader_key": "MapPotionRewardContextKey",
+  "reader_key": "PotionRewardContextKey",
   "type_full": "MegaCrit.Sts2.Core.Runs.RunState",
   "cs_type": "IReadOnlyList<ActModel>",
   "kind": "auto_property",
-  "note": "単人 map の map.potion_reward_context。Acts の件数と有効な CurrentActIndex で最終幕の判定だけを出す。標準ソロ・本人・初回 Ironclad の条件を確認し、現在の本人への Hook.ShouldForcePotionReward（現行の override は WhiteBeastStatue）の判定を戦闘部屋種別ごとに読む。報酬・遭遇・乱数は生成せず、幕の列そのものも公開しない（sts2#1837）。ボス報酬の退出判定には件数だけを使う（RunManager.EnterNextAct が幕の残りを判断する幕の列）。"
+  "note": "単人の map.potion_reward_context と、進行中の戦闘とその選択画面（単人・マルチ）の battle.potion_reward_context に、Acts の件数と有効な CurrentActIndex で最終幕の判定を出す。幕の列は非公開。ボス報酬の退出判定も件数を使う（sts2#1837・#1921）。"
+ },
+ "RunState.CurrentMapCoord": {
+  "class": "exposed",
+  "json_key": "battle.potion_reward_context.current_position",
+  "note": "訪問座標の末尾を 0 始まりの col・row で出す。進行中の戦闘・その選択画面と単人 map の既存の map.current_position の照合に使う。"
+ },
+ "RunState.CurrentRoom": {
+  "class": "static/derived",
+  "note": "部屋スタックの末尾。ポーション報酬の専用 reader の対象室を進行中の戦闘と参照照合する。"
  },
  "RunState.GameMode": {
   "class": "exposed",

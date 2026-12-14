@@ -867,9 +867,11 @@ namespace STS2_MCP
             Check(mod.Contains("public const int StateSchemaVersion = 12;"), "combat upgrade_preview changed meaning at schema 5; current schema is 12 (sts2#1020)");
             Check(System.Text.RegularExpressions.Regex.IsMatch(mod, @"public const string StateSchema = ""3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 3 (the exact version is checked in V0113CompatContract)");
             Check(mod.Contains("BuildStateMeasured(BuildGameState, perf)") && mod.Contains("BuildStateMeasured(BuildMultiplayerGameState, perf)"), "?perf=1 on both state endpoints");
-            foreach (var (file, playerName) in new[] { ("McpMod.StateBuilder.cs", "_player"), ("McpMod.MultiplayerState.cs", "localPlayer") })
-                Check(Source(file).Contains($"BuildPlayerState({playerName}, screen,\n                result.GetValueOrDefault(\"hand_select\")"),
-                    $"{file}: the built selection reaches the shared player builder");
+            foreach (string file in new[] { "McpMod.StateBuilder.cs", "McpMod.MultiplayerState.cs" })
+                Check(Source(file).Contains("AttachLocalPlayerState(result, runState, localPlayer);"),
+                    $"{file}: calls the shared player outlet");
+            Check(Source("McpMod.BattlePotionRewardContext.cs").Contains("BuildPlayerState(player, screen, result.GetValueOrDefault(\"hand_select\")"),
+                "the shared player outlet passes the built selection to the player builder");
             Check(Source("McpMod.Formatting.cs").Contains("AppendUpgradePreviewLine(sb, card, showReady: false);"), "hand markdown prints failures only");
             Check(Source("McpMod.Formatting.cs").Contains("{FormatCanReceivePowers(player)}{FormatAllowlistedState(player, \"player\")}"),
                 "combat and combat selection Markdown show the local player's power gate");

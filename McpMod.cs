@@ -139,7 +139,9 @@ public static partial class McpMod
     /// Damage previews pass DamagePreviewTiming.Immediate as the game's own card preview does.
     /// Wuppy's rest site revive animation (NWuppyReviveVfx) reports rest_site with the resolving reason rest_site_vfx
     /// instead of an unsupported overlay.
-    public const string StateSchema = "3.0.0";
+    /// 3.1.0: local potion reward base odds and reward context for live combat and its selections,
+    /// plus a shared run instance ID for solo map and battle (sts2#1921).
+    public const string StateSchema = "3.1.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

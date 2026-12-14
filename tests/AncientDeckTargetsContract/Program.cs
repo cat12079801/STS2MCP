@@ -177,7 +177,7 @@ public static partial class McpMod
             && state.Contains("AttachAncientDeckTargets(optData, isAncient && !inDialogue && !opt.WasChosen &&")
             && state.Contains("IsNodeVisible(button), relic, localPlayer, playerState);"), "event reader follows only presented UI relics");
         const string publishedPlayer = "result.GetValueOrDefault(\"player\") as Dictionary<string, object?>);";
-        Check(state.Contains("result[\"event\"] = BuildEventState(visibleEventRoom, runState, _player,") && state.Contains(publishedPlayer)
+        Check(state.Contains("result[\"event\"] = BuildEventState(visibleEventRoom, runState, localPlayer,") && state.Contains(publishedPlayer)
             && multiplayer.Contains("result[\"event\"] = BuildMultiplayerEventState(visibleEventRoom, runState, localPlayer,")
             && multiplayer.Contains(publishedPlayer) && multiplayer.Contains("var state = BuildEventState(eventRoom, runState, localPlayer, playerState);"),
             "both event builders pass the published local player with the event");

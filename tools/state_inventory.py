@@ -105,6 +105,8 @@ BASE_CLASS_FILES = [
     ("MegaCrit.Sts2.Core.Models.Events", "SlipperyBridge", "entity"),
     ("MegaCrit.Sts2.Core.Events", "EventOption", "entity"),
     ("MegaCrit.Sts2.Core.Rooms", "EventRoom", "entity"),
+    ("MegaCrit.Sts2.Core.Rooms", "CombatRoom", "entity"),
+    ("MegaCrit.Sts2.Core.Models", "EncounterModel", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Events", "NEventOptionButton", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Events", "NEventLayout", "entity"),
     ("MegaCrit.Sts2.Core.Nodes.Rooms", "NEventRoom", "entity"),
@@ -130,8 +132,10 @@ BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
 POTION_REWARD_BASE_ODDS_PATH = "Player.PlayerOdds.PotionReward.CurrentValue"
 # ラン、商人、イベント、宝箱、クリスタル球では専用 reader に関係するメンバーを対象とする。
 BASE_MEMBER_SCOPE = {
-    "RunState": {"Modifiers", "GameMode", "IsCustomGame", "Acts", "Map",
+    "RunState": {"Modifiers", "GameMode", "IsCustomGame", "Acts", "Map", "CurrentMapCoord", "CurrentRoom",
                  "_currentActIndex", "_currentRooms", "_players", "_visitedMapCoords"},
+    "CombatRoom": {"RoomType", "Encounter", "CombatState"},
+    "EncounterModel": {"ShouldGiveRewards"},
     "RunManager": {"NetService", "IsChangingRooms", "debugAfterCombatRewardsOverride"},
     "UnlockState": {"NumberOfRuns"},
     "MapPoint": {"coord", "PointType", "Children"},
@@ -161,6 +165,13 @@ BASE_MEMBER_SCOPE = {
     "NTreasureRoomRelicCollection": {"_holdersInUse", "_isEmptyChest", "_openedTicks", "_relicPickingCompleteTaskCompletionSource"},
     "NTreasureRoomRelicHolder": {"Index", "Relic"},
     "TreasureRoomRelicSynchronizer": {"_currentRelics", "_currentRound", "_rounds", "_sharedGrabBag", "_rng", "_votes", "_predictedVote"},
+}
+
+# 専用 reader が直接参照する、backing field を持たない読み取り専用のプロパティ。
+COMPUTED_PROPERTY_SCOPE = {
+    "RunState": {"CurrentMapCoord", "CurrentRoom"},
+    "CombatRoom": {"RoomType", "Encounter"},
+    "EncounterModel": {"ShouldGiveRewards"},
 }
 
 POOL_NAMESPACES = {
@@ -569,6 +580,11 @@ def collect(decompile: Path):
             continue
         for ci in parse_file(p, fam if name in BASE_CLASS_NAMES and fam != "entity" else fam, ns_dir):
             ci.family = fam
+            for line, _, prop in ci.spans:
+                if prop in COMPUTED_PROPERTY_SCOPE.get(name, ()) and prop in ci.prop_types:
+                    ci.members.append(Member(owner=name, name=prop, ctype=ci.prop_types[prop],
+                                          kind="computed_property", access="public", line=line + 1,
+                                          family=fam, declared_on=name))
             if name in BASE_MEMBER_SCOPE:
                 ci.members = [m for m in ci.members if m.name in BASE_MEMBER_SCOPE[name]]
             classes[ci.name] = ci
@@ -1896,13 +1912,16 @@ def write_md(path: Path, rows: list[dict], stale: list[str], decompile: Path, ve
 
     out.append("ポーション報酬の基礎率は、`Player.PlayerOdds` を hidden とし、"
                "`Player.PlayerOdds.PotionReward.CurrentValue` だけを専用 reader で公開する。"
-               "専用 reader は map の本人の `player.potion_reward_base_odds` に `float` の実値を出す。"
+               "map、進行中の戦闘、その戦闘の選択画面で、本人の `player.potion_reward_base_odds` に `float` の実値を出す。"
                "[ポーション報酬基礎率の契約](raw-full.md#ポーション報酬基礎率schema-2180)を参照。\n")
 
-    out.append("単人 map のポーション報酬の投影条件は、幕の件数・添字、標準ソロの条件、初回 Ironclad の条件、"
-               "本人に対する `Hook.ShouldForcePotionReward` の戦闘部屋別の判定で組み立てる。"
-               "公開済みの座標・種別・辺・訪問列・基礎率と各判定を入力 ID に結び付ける。"
-               "[公開と描画の契約](raw-full.md#ポーション報酬の投影条件schema-2230)を参照。\n")
+    out.append("単人 map と戦闘のポーション報酬の投影条件は、幕の件数と添字、標準ソロと初回 Ironclad の判定を共有する。"
+               "`Hook.ShouldForcePotionReward` は、map では戦闘部屋 3 種、戦闘では本人と現在室についてだけ読む。"
+               "戦闘では `CombatRoom.RoomType` と `EncounterModel.ShouldGiveRewards` から、勝利時の標準経路の有無を判定する。"
+               "双方のラン実体 ID、本人、幕、`RunState.CurrentMapCoord` 由来の座標を照合に使う。"
+               "map の描画用入力 ID は公開済みの座標・種別・辺・訪問列・基礎率と各判定を引き続き結び付ける。"
+               "[地図](raw-full.md#ポーション報酬の投影条件schema-2230)・"
+               "[戦闘](raw-full.md#戦闘中のポーション報酬の投影条件schema-310)の契約を参照。\n")
 
     def table(title, sel, cols, intro=""):
         rs = [r for r in rows if sel(r)]

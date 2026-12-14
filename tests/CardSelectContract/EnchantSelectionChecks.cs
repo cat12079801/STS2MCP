@@ -49,7 +49,7 @@ public static partial class McpMod
         {
             Warnings.Clear();
             NOverlayStack.Instance!.Top = screen;
-            var state = BuildCardSelectState(screen, run);
+            var state = BuildCardSelectState(screen, run, LocalContext.GetMe(run));
             var markdown = new StringBuilder();
             FormatCardSelectMarkdown(markdown, state);
             return (JsonSerializer.SerializeToElement(state, wireOptions), JsonSerializer.SerializeToElement(Warnings), markdown.ToString());

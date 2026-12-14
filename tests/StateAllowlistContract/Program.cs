@@ -512,7 +512,7 @@ public static partial class McpMod
     {
         string builder = Source("McpMod.StateBuilder.cs");
         string multiplayer = Source("McpMod.MultiplayerState.cs");
-        foreach (var (source, local) in new[] { (builder, "_player"), (multiplayer, "localPlayer") })
+        foreach (var source in new[] { builder, multiplayer })
         {
             int common = source.IndexOf("result[\"run\"] = BuildRunState(runState);", StringComparison.Ordinal);
             Check(new[] { "rewards", "card_select", "map" }.All(screen =>
@@ -521,14 +521,13 @@ public static partial class McpMod
                 return branch >= 0 && branch < common;
             }),
                 "報酬・選択・通常のラン画面は共通の run ビルダーを通る");
-            int selection = source.IndexOf("if (ShouldAttachSelectionBattle(", StringComparison.Ordinal);
-            int player = source.IndexOf($"result[\"player\"] = BuildPlayerState({local}, screen,", StringComparison.Ordinal);
+            int selection = source.IndexOf("&& ShouldAttachSelectionBattle(", StringComparison.Ordinal);
+            int player = source.IndexOf("AttachLocalPlayerState(result, runState, localPlayer);", StringComparison.Ordinal);
             Check(selection >= 0 && selection < common && common < player,
                 "通常の戦闘と戦闘中の選択は、画面分岐の後で同じローカル player ビルダーを通る");
-            Check(source.Contains($"var {local} = LocalContext.GetMe(runState);", StringComparison.Ordinal)
-                && System.Text.RegularExpressions.Regex.IsMatch(source,
-                    $@"var screen = result.GetValueOrDefault\(""state_type""\) as string;\s*if \({local} != null\)\s*\{{\s*result\[""player""\] = BuildPlayerState\({local}, screen,"),
-                "ソロ・マルチとも本人と最終 state_type を player ビルダーに渡す");
+            Check(source.Contains("var localPlayer = ReadLocalRunPlayer(runState);", StringComparison.Ordinal)
+                && source.Split("AttachBattlePotionRewardContext(battle, runState, combatRoom, combatState, player);").Length == 2,
+                "ソロ・マルチとも本人を解決し、戦闘ビルダーから共通の公開処理を呼ぶ");
         }
         foreach (string call in new[]
                  {
@@ -543,12 +542,17 @@ public static partial class McpMod
         int playerBuilderEnd = builder.IndexOf("return state;", playerBuilder, StringComparison.Ordinal);
         Check(builder[playerBuilder..playerBuilderEnd].Contains("AttachPlayerAllowlistedState(state, player);"),
             "共通のローカル player ビルダーで、渡された Player に許可リストの項目を付ける");
-        Check(System.Text.RegularExpressions.Regex.IsMatch(builder[playerBuilder..playerBuilderEnd],
-                @"(?m)^        AttachPotionRewardBaseOdds\(state, player, screen\);\r?$")
-            && builder.Split("AttachPotionRewardBaseOdds(").Length == 2
+        string potionContext = Source("McpMod.BattlePotionRewardContext.cs");
+        Check(potionContext.Contains("var screen = result.GetValueOrDefault(\"state_type\") as string;")
+            && potionContext.Contains("battle.ContainsKey(PotionRewardContextKey)")
+            && potionContext.Split("AttachPotionRewardBaseOdds(state, player, screen, hasCurrentBattle);").Length == 2
+            && !builder.Contains("AttachPotionRewardBaseOdds(", StringComparison.Ordinal)
             && !multiplayer.Contains("AttachPotionRewardBaseOdds(", StringComparison.Ordinal)
-            && multiplayer.Split("BuildPlayerState(").Length == 2,
-            "基礎率は共通の本人用 builder の戦闘分岐の外でのみ読み、仲間の要約には付けない");
+            && !multiplayer.Contains("BuildPlayerState(", StringComparison.Ordinal),
+            "共通の本人用ビルダーが最終画面と現在の戦闘の有無を使って基礎率を付ける");
+        Check(new[] { "BuildMapPotionInputId(", "TryReplaceDefaultRoomRewards(", "WithRewardsFromRoom(", ".Roll(", ".NextFloat(" }
+            .All(call => !potionContext.Contains(call, StringComparison.Ordinal)),
+            "戦闘側の共通処理は地図描画用の計算・報酬生成・乱数を呼ばない");
         Check(builder.Split("AttachAllowlistedState(entry, \"power\", power, $\"status.{entry[\"id\"]}\");").Length == 3,
             "パワーの行の 2 経路（通常・説明を読めないとき）とも");
         Check(System.Text.RegularExpressions.Regex.Matches(builder,

@@ -1274,7 +1274,7 @@ public static partial class McpMod
             Check(playerStart >= 0 && hand > playerStart && playPile > hand && status > playPile,
                 "BuildPlayerState builds the hand and pile rows before the status rows (Dampen uid lookup)");
         }
-        Check(Source("McpMod.MultiplayerState.cs").Contains("BuildPlayerState("), "multiplayer local player shares path");
+        Check(Source("McpMod.MultiplayerState.cs").Contains("AttachLocalPlayerState(result, runState, localPlayer);"), "multiplayer local player shares path");
         Check(Source("McpMod.Formatting.cs").Split("{FormatPowerInternalState(p)}").Length == 4, "player, enemy, pet markdown wired");
         Check(Source("McpMod.cs").Contains("public const int StateSchemaVersion = 12;"), "current schema is 12 (sts2#1020)");
         Check(System.Text.RegularExpressions.Regex.IsMatch(Source("McpMod.cs"), @"public const string StateSchema = ""3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"";"), "published schema MAJOR is 3 (the exact version is checked in V0113CompatContract)");

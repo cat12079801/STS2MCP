@@ -265,7 +265,7 @@ namespace STS2_MCP
             string playerState = Between(builder, "private static Dictionary<string, object?> BuildPlayerState(", "return state;");
             Check(playerState.Contains("potions.Add(BuildPotionRow(player, potion, slotIndex));") && !playerState.Contains("[\"target_type\"]"),
                 "BuildPlayerState は所持スロットごとに BuildPotionRow を通す（空き枠の行は作らない）");
-            Check(Src("McpMod.MultiplayerState.cs").Contains("result[\"player\"] = BuildPlayerState(localPlayer,"), "マルチのローカルプレイヤーも同じ builder");
+            Check(Src("McpMod.MultiplayerState.cs").Contains("AttachLocalPlayerState(result, runState, localPlayer);"), "マルチのローカルプレイヤーも同じ builder");
             string shop = Between(builder, "private static Dictionary<string, object?> BuildShopState", "state[\"sellable_potions\"] = sellable;");
             Check(shop.Contains("_passiveRead\n                        ? CanSellPotionToMerchantNow(localPlayer, held)"), "passive の sellable_potions は在庫を閉じない照会");
 

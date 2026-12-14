@@ -44,70 +44,20 @@ public static partial class McpMod
                 ["Elite"] = context.Elite,
                 ["Boss"] = context.Boss
             },
-            ["input_id"] = context.InputId
+            ["input_id"] = context.InputId,
+            ["run_instance_id"] = BuildPotionRewardRunInstanceId(run)
         };
         if (context.UnavailableReasons.Count > 0)
             state["unavailable_reasons"] = context.UnavailableReasons;
-        map[MapPotionRewardContextKey] = state;
+        map[PotionRewardContextKey] = state;
     }
 
     private static MapPotionRewardContext ReadMapPotionRewardContext(RunState run)
     {
         var missing = new Dictionary<string, string>();
-        bool? standard = null;
-        Player? player = null;
-        try
-        {
-            player = LocalContext.GetMe(run);
-        }
-        catch (Exception)
-        {
-            // LocalContext.GetMe throws when the local identity is absent from the collection.
-        }
-
-        try
-        {
-            standard = ReadStandardMapPotionProjection(run, player);
-            if (!standard.HasValue)
-                missing["standard_projection"] = "local_player_or_session_unavailable";
-        }
-        catch (Exception)
-        {
-            missing["standard_projection"] = "projection_unreadable";
-        }
-
-        bool? final = null;
-        try
-        {
-            int act = run.CurrentActIndex;
-            int actCount = run.Acts.Count;
-            if (act >= 0 && act < actCount)
-                final = act == actCount - 1;
-            else
-                missing["is_final_act"] = "invalid_act_index";
-        }
-        catch (Exception)
-        {
-            missing["is_final_act"] = "act_unreadable";
-        }
-
-        bool? ReadForce(RoomType room)
-        {
-            var key = $"forced_by_room.{room}";
-            if (standard != true || player == null)
-            {
-                missing[key] = standard == false ? "standard_projection_disabled" : "standard_projection_unavailable";
-                return null;
-            }
-
-            try { return Hook.ShouldForcePotionReward(run, player, room); }
-            catch (Exception)
-            {
-                missing[key] = "force_hook_unreadable";
-                return null;
-            }
-        }
-
+        var player = ReadLocalRunPlayer(run);
+        var standard = ReadPotionRewardProjection(run, player, missing);
+        var final = ReadPotionRewardFinalAct(run, missing);
         var context = new MapPotionRewardContext(standard, final,
             ReadForce(RoomType.Monster), ReadForce(RoomType.Elite), ReadForce(RoomType.Boss),
             null, null, missing);
@@ -123,7 +73,85 @@ public static partial class McpMod
             missing["input_id"] = "map_input_unreadable";
             return context;
         }
+
+        bool? ReadForce(RoomType room)
+            => ReadForcedPotionReward(run, player, standard, room, missing, $"forced_by_room.{room}");
     }
+
+    private static Player? ReadLocalRunPlayer(RunState run)
+    {
+        try
+        {
+            var player = LocalContext.GetMe(run);
+            return player != null && ReferenceEquals(player.RunState, run) ? player : null;
+        }
+        catch (Exception)
+        {
+            // LocalContext.GetMe throws when the local identity is absent from the collection.
+            return null;
+        }
+    }
+
+    private static bool? ReadPotionRewardProjection(RunState run, Player? player, Dictionary<string, string> missing)
+    {
+        try
+        {
+            var standard = ReadStandardMapPotionProjection(run, player);
+            if (!standard.HasValue)
+                missing["standard_projection"] = "local_player_or_session_unavailable";
+            return standard;
+        }
+        catch (Exception)
+        {
+            missing["standard_projection"] = "projection_unreadable";
+            return null;
+        }
+    }
+
+    private static bool? ReadPotionRewardFinalAct(RunState run, Dictionary<string, string> missing)
+    {
+        try
+        {
+            int act = run.CurrentActIndex;
+            int actCount = run.Acts.Count;
+            if (act >= 0 && act < actCount)
+                return act == actCount - 1;
+            missing["is_final_act"] = "invalid_act_index";
+        }
+        catch (Exception)
+        {
+            missing["is_final_act"] = "act_unreadable";
+        }
+        return null;
+    }
+
+    private static bool? ReadForcedPotionReward(RunState run, Player? player, bool? standard, RoomType? room,
+        Dictionary<string, string> missing, string key)
+    {
+        if (standard != true || player == null)
+        {
+            missing[key] = standard == false ? "standard_projection_disabled" : "standard_projection_unavailable";
+            return null;
+        }
+        if (!room.HasValue)
+        {
+            missing[key] = "room_type_unavailable";
+            return null;
+        }
+
+        try { return Hook.ShouldForcePotionReward(run, player, room.Value); }
+        catch (Exception)
+        {
+            missing[key] = "force_hook_unreadable";
+            return null;
+        }
+    }
+
+    private static long GetPotionRewardRunIdentity(RunState run)
+        => MapPotionRunIdentities.GetValue(run, _ => new(++_nextMapPotionRunIdentity)).Value;
+
+    private static string BuildPotionRewardRunInstanceId(RunState run)
+        => $"potion-run/{MapPotionIdentityEpoch:x16}/{GetPotionRewardRunIdentity(run):x16}";
 
     private static bool? ReadStandardMapPotionProjection(RunState run, Player? player)
     {
@@ -155,7 +183,7 @@ public static partial class McpMod
         using var buffer = new MemoryStream();
         using var writer = new BinaryWriter(buffer);
         writer.Write(MapPotionIdentityEpoch);
-        writer.Write(MapPotionRunIdentities.GetValue(run, _ => new(++_nextMapPotionRunIdentity)).Value);
+        writer.Write(GetPotionRewardRunIdentity(run));
         writer.Write(player != null);
         if (player != null)
             writer.Write(player.NetId);

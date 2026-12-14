@@ -7,9 +7,13 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
-    private static void AttachPotionRewardBaseOdds(Dictionary<string, object?> state, Player player, string? screen)
+    private static bool ShouldAttachPotionRewardBaseOdds(string? screen, bool hasCurrentBattle)
+        => screen == "map" || hasCurrentBattle;
+
+    private static void AttachPotionRewardBaseOdds(Dictionary<string, object?> state, Player player, string? screen,
+        bool hasCurrentBattle)
     {
-        if (screen == "map")
+        if (ShouldAttachPotionRewardBaseOdds(screen, hasCurrentBattle))
             ReadInternalStateValue(state, PotionRewardBaseOddsKey, () => ReadPotionRewardBaseOdds(player), "player");
     }
 

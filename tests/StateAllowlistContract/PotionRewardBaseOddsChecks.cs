@@ -16,19 +16,24 @@ public static partial class McpMod
         var potionReward = new PotionRewardOdds(0f);
         var local = new Player { NetId = 7, PlayerOdds = new PlayerOddsSet { PotionReward = potionReward } };
         var teammate = new Player { NetId = 9, PlayerOdds = new PlayerOddsSet { PotionReward = new PotionRewardOdds(0.8f) } };
-        BeginStateWarnings();
+        foreach (var (screen, hasCurrentBattle) in new[]
+                 {
+                     ("map", false), ("monster", true), ("elite", true), ("boss", true),
+                     ("card_select", true), ("hand_select", true), ("bundle_select", true), ("relic_select", true)
+                 })
         foreach (float expected in new[] { 0f, 0.3725f, -0.05f, 1.05f })
         {
+            BeginStateWarnings();
             potionReward.SetCurrentValue(expected);
             var state = JsonSerializer.SerializeToElement(new
             {
-                player = PotionRewardOddsRow(local, "map"),
+                player = PotionRewardOddsRow(local, screen, hasCurrentBattle),
                 players = new[] { new { player_id = teammate.NetId.ToString() } }
             });
             var player = state.GetProperty("player");
             var odds = player.GetProperty(PotionRewardBaseOddsKey);
             Check(odds.ValueKind == JsonValueKind.Number && odds.GetSingle() == expected,
-                "map の本人の現在値を JSON number で返す。ゼロ・小数・範囲外の有限値もそのまま読む");
+                $"{screen} の本人の現在値を JSON number で返す。ゼロ・小数・範囲外の有限値もそのまま読む");
             Check(player.EnumerateObject().Count() == 2 && player.GetProperty("player_id").GetString() == "7"
                 && !state.GetProperty("players")[0].TryGetProperty(PotionRewardBaseOddsKey, out _)
                 && _stateWarnings.Count == 0, "本人の行に基礎率だけを追加する");
@@ -40,21 +45,24 @@ public static partial class McpMod
         {
             BeginStateWarnings();
             Check(PotionRewardOddsRow(local, screen).Count == 1 && PotionRewardOddsRow(missingOdds, screen).Count == 1
-                && _stateWarnings.Count == 0, $"{screen}: map 以外は、odds の有無によらずキー・理由・警告がない");
+                && _stateWarnings.Count == 0, $"{screen}: map でも現在室の進行中の戦闘でもない場合は、キー・理由・警告がない");
         }
 
-        CheckUnavailable(missingOdds, "Player.<PlayerOdds>k__BackingField");
-        CheckUnavailable(missingPotionReward, "PlayerOddsSet.<PotionReward>k__BackingField");
-        foreach (float value in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+        foreach (var (screen, hasCurrentBattle) in new[] { ("map", false), ("monster", true), ("hand_select", true) })
         {
-            potionReward.SetCurrentValue(value);
-            CheckUnavailable(local, "not finite");
+            CheckUnavailable(missingOdds, "Player.<PlayerOdds>k__BackingField", screen, hasCurrentBattle);
+            CheckUnavailable(missingPotionReward, "PlayerOddsSet.<PotionReward>k__BackingField", screen, hasCurrentBattle);
+            foreach (float value in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+            {
+                potionReward.SetCurrentValue(value);
+                CheckUnavailable(local, "not finite", screen, hasCurrentBattle);
+            }
         }
 
-        static void CheckUnavailable(Player player, string details)
+        static void CheckUnavailable(Player player, string details, string screen, bool hasCurrentBattle)
         {
             BeginStateWarnings();
-            var row = JsonSerializer.SerializeToElement(PotionRewardOddsRow(player, "map"));
+            var row = JsonSerializer.SerializeToElement(PotionRewardOddsRow(player, screen, hasCurrentBattle));
             var reasons = row.GetProperty("unavailable_reasons");
             Check(row.GetProperty(PotionRewardBaseOddsKey).ValueKind == JsonValueKind.Null && row.EnumerateObject().Count() == 3
                 && row.GetProperty("player_id").GetString() == "7" && reasons.EnumerateObject().Count() == 1
@@ -64,10 +72,10 @@ public static partial class McpMod
         }
     }
 
-    private static Dictionary<string, object?> PotionRewardOddsRow(Player player, string? screen)
+    private static Dictionary<string, object?> PotionRewardOddsRow(Player player, string? screen, bool hasCurrentBattle = false)
     {
         var row = new Dictionary<string, object?> { ["player_id"] = player.NetId.ToString() };
-        AttachPotionRewardBaseOdds(row, player, screen);
+        AttachPotionRewardBaseOdds(row, player, screen, hasCurrentBattle);
         return row;
     }
 

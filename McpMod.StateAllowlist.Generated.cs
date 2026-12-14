@@ -151,7 +151,7 @@ public static partial class McpMod
     private const string CardSelectEnchantmentAmountKey = "enchantment_amount";
     // NTreasureRoomRelicCollection._isEmptyChest（InitializeRelics が立てる空箱の印。開封演出で画面に現れた後と選択完了後に treasure.empty_chest へ出す。）
     private const string TreasureEmptyChestKey = "empty_chest";
-    // Player.PlayerOdds.PotionReward.CurrentValue（state_type が map のとき、本人の player.potion_reward_base_odds に未加工の float を JSON number（1 = 100%）で出す。PotionRewardOdds.Roll が部屋補正の前に読む AbstractOdds.CurrentValue。2026-12-08 の公開例外（sts2#1835）。）
+    // Player.PlayerOdds.PotionReward.CurrentValue（map と現在室の進行中の戦闘（monster・elite・boss、その battle が付く選択画面）で、単人・マルチとも本人の player.potion_reward_base_odds に有限な float の生値を JSON number（1 = 100%）で出す。PotionRewardOdds.Roll が部屋補正の前に読む AbstractOdds.CurrentValue（sts2#1835・#1921）。）
     private const string PotionRewardBaseOddsKey = "potion_reward_base_odds";
     // Player._potionSlots（所持行は player.potions。安定した戦闘入力で三択瓶に既存の介入源があるときは同じ物理 slot を choice_potion_context に出す。PotionModel.RemoveBeforeUse で消える個体だけを通知の列から除く（sts2#1353）。）
     private const string ChoicePotionContextKey = "choice_potion_context";
@@ -161,8 +161,8 @@ public static partial class McpMod
     private const string CombatPetsKey = "pets";
     // RelicModel._dynamicVars（所持品の player.relics[].vars と同じ初期化済みの集合を読む。候補が未初期化の正規モデルなら、CanonicalVars から作る一時集合を使い、モデルには代入しない。表示中の Strawberry・Pear・Mango・NutritiousOyster・LoomingFruit に限り、AfterObtained が使う MaxHpVar.BaseValue を relic_select.relics[].vars.MaxHp・treasure.relics[].vars.MaxHp に出す。提示前の候補と他の変数は出さない（sts2#1764））
     private const string RelicCandidateMaxHpKey = "MaxHp";
-    // RunState.Acts（単人 map の map.potion_reward_context。Acts の件数と有効な CurrentActIndex で最終幕の判定だけを出す。標準ソロ・本人・初回 Ironclad の条件を確認し、現在の本人への Hook.ShouldForcePotionReward（現行の override は WhiteBeastStatue）の判定を戦闘部屋種別ごとに読む。報酬・遭遇・乱数は生成せず、幕の列そのものも公開しない（sts2#1837）。ボス報酬の退出判定には件数だけを使う（RunManager.EnterNextAct が幕の残りを判断する幕の列）。）
-    private const string MapPotionRewardContextKey = "potion_reward_context";
+    // RunState.Acts（単人の map.potion_reward_context と、進行中の戦闘とその選択画面（単人・マルチ）の battle.potion_reward_context に、Acts の件数と有効な CurrentActIndex で最終幕の判定を出す。幕の列は非公開。ボス報酬の退出判定も件数を使う（sts2#1837・#1921）。）
+    private const string PotionRewardContextKey = "potion_reward_context";
     // SlipperyBridge._randomCardToLose（SlipperyBridge.GetNewRandomCard が選び、Overcome が CardPileCmd.RemoveFromDeck で失わせるデッキの個体。乗り越える行のタイトル（DynamicVars["RandomCard"] の Title）とホバー（HoverTipFactory.FromCard の CardHoverTip.Card）で人間に表示される。本人の有効な乗り越える行の event.options[].random_effect_inputs.removal_deck_index に、公開デッキでの同一参照の位置を、表示の札・タイトル・除去可否と照合して出す）
     private const string EventRemovalDeckIndexKey = "removal_deck_index";
     // TabletOfTruth._decipherCount（TabletOfTruth.Decipher が進める解読回数。現在のページに表れ、LoseMaxHpAndUpgrade が一枚と全札を分ける。本人の有効な解読行の event.options[].random_effect_inputs.decipher_count に選択肢キーを照合して出す）
