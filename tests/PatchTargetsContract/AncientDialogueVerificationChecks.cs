@@ -5,15 +5,25 @@ using MegaCrit.Sts2.Core.Entities.Ancients;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 
 static class AncientDialogueVerificationChecks
 {
     private const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
+    private const BindingFlags DeclaredInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
     private const string HarmonyId = "com.sts2mcp.ancient_dialogue_verification";
 
     internal static void Run(Type mod, Action<bool, string> check, bool verification)
     {
+        var layout = typeof(NAncientEventLayout);
+        check(layout.GetField("_currentDialogueLine", DeclaredInstance)?.FieldType == typeof(int),
+            "NAncientEventLayout declares _currentDialogueLine as int");
+        check(layout.GetField("_dialogue", DeclaredInstance)?.FieldType == typeof(List<AncientDialogueLine>),
+            "NAncientEventLayout declares _dialogue as List<AncientDialogueLine>");
+        check(typeof(NEventOptionButton).GetProperty("Index", DeclaredInstance)?.PropertyType == typeof(int),
+            "NEventOptionButton declares Index as int");
+
         var start = mod.GetMethod("StartAncientDialogueScenario", Static);
         var capabilities = (Dictionary<string, object?>)mod.GetMethod("BuildScenarioCapabilities", Static)!.Invoke(null, null)!;
         check(Equals(capabilities.GetValueOrDefault("ancient_dialogue_setup"), verification ? (object)1 : null),

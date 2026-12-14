@@ -972,6 +972,15 @@
   "cs_type": "CardModel?",
   "kind": "field"
  },
+ "NAncientEventLayout._currentDialogueLine": {
+  "class": "exposed",
+  "json_key": "event.dialogue_line_index",
+  "note": "SetDialogue と ClearDialogue が 0 に戻す。OnDialogueHitboxClicked が SetDialogueLineAndAnimate を呼び、1 行進める。複数行会話の現在行を event.dialogue_line_index に公開する。"
+ },
+ "NAncientEventLayout._dialogue": {
+  "class": "hidden",
+  "note": "Count を現在行の有効範囲の検査にだけ使う。件数、台詞、行の中身、会話列は非公開。"
+ },
  "NCrystalSphereScreen._entity": {
   "class": "static/derived",
   "note": "ShowScreen が結び付けるミニゲーム。型確認して公開値だけ読む。"

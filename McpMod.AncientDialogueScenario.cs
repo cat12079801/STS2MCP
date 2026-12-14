@@ -95,7 +95,8 @@ public static partial class McpMod
         return new()
         {
             ["status"] = "ok", ["message"] = "Ancient dialogue verification entry started", ["event_id"] = eventId,
-            ["char_visits"] = AncientDialogueVerificationVisits, ["total_visits"] = AncientDialogueVerificationVisits
+            ["requested_char_visits"] = AncientDialogueVerificationVisits,
+            ["requested_total_visits"] = AncientDialogueVerificationVisits
         };
     }
 

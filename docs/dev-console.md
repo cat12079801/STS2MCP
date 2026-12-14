@@ -225,13 +225,18 @@ env STS2_NOWAIT=1 bin/sts2-api act skip_relic_selection
 
 対象は profile 2、`dev_console_enabled: true`、modifier なしの標準ソロのアイアンクラッド本人。
 `scenario_setup_guard.allowed: true` の安定した画面から呼ぶ。対象は NEOW（第1幕）、DARV（第2幕）、
-TANX・VAKUU（第3幕）。成功応答は入室の開始を示し、`char_visits: 4` と `total_visits: 4` を返す。
+TANX・VAKUU（第3幕）。成功応答は入室の開始を示し、要求した訪問数を `requested_char_visits: 4` と
+`requested_total_visits: 4` で返す。
 同じ入室の本人用 `NEventRoom.SetupLayout` から、該当モデルの `AncientDialogueSet.GetValidDialogues` が
 呼ばれると、一度だけこの引数を渡す。ゲームが実際の会話、選択肢とレイアウトを生成する。
 
+準備入室では地図の履歴への追加を省くため、`run.floor` は入室前の値のままになる。
+祝福を選ぶと、その選択は直前の地点の履歴に記録される。
+
 Issue #1926 の採取は日本語、A7 で行う。公開進捗で指定の訪問条件を満たす検証ランでは通常入室を使う。
-準備操作を使った場合は、対象、実際の幕・階、検証ビルドの印、応答の試験用訪問数を採取 README に記録する。
-独立した GET で行 0 の安定入力を確認し、`advance_dialogue` で 0→1、1→2 と進めた直後の次入力、
+準備操作を使った場合は、対象、state の幕・階、検証ビルドの印、応答に記載された要求訪問数を採取 README に記録する。
+指定の訪問数で複数行会話が始まったかは、独立した GET の安定入力で `event.dialogue_line_index: 0` を確認する。
+`advance_dialogue` で 0→1、1→2 と進めた直後の次入力、
 祝福を選ぶ前の拒否とその次入力を採る。準備した訪問で確認できるのは会話 UI とクリックの動作であり、
 自然ランでの訪問番号の到達は別に記録する。[状態と操作の契約](raw-full.md#エンシェントの複数行会話schema-340)
 

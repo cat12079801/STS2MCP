@@ -37,8 +37,8 @@
 | affliction | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | orb | 1 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 5 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
-| entity | 101 | 0 | 0 | 13 | 12 | 51 | 0 | 0 | 0 | 177 |
-| **計** | 337 | 0 | 39 | 15 | 97 | 123 | 0 | 0 | 0 | 611 |
+| entity | 102 | 0 | 0 | 14 | 12 | 51 | 0 | 0 | 0 | 179 |
+| **計** | 338 | 0 | 39 | 16 | 97 | 123 | 0 | 0 | 0 | 613 |
 
 ### アイアンクラッドの範囲だけ（他キャラ・廃止・モックを除く）
 
@@ -53,8 +53,8 @@
 | affliction | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | orb | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3 |
 | base | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 4 |
-| entity | 101 | 0 | 0 | 13 | 12 | 51 | 0 | 0 | 0 | 177 |
-| **計** | 322 | 0 | 0 | 15 | 88 | 118 | 0 | 0 | 0 | 543 |
+| entity | 102 | 0 | 0 | 14 | 12 | 51 | 0 | 0 | 0 | 179 |
+| **計** | 323 | 0 | 0 | 16 | 88 | 118 | 0 | 0 | 0 | 545 |
 
 範囲（pool）: `ironclad`・`colorless`・`curse`・`status`・`event-only`・`shared`・`ancient`・`monster`・`enchantment`・`affliction`・`base`（モデルの基底）・`entity`（Creature・Player など）を範囲に入れる。`other-character`・`deprecated`・`mock`・`unreferenced` は範囲外（一覧には残す）。ランの `RunState` は、Deck の追加通知に使う `Modifiers`、モード、ボス報酬の退出分岐に使う現在地・残りの幕などを対象にする。パワー・トークンのカード・プール外のレリックは、参照するクラスのプールから決める（アイアンクラッドの札・共有のレリックが付けるならその範囲）。
 
@@ -142,7 +142,7 @@
 
 （なし）
 
-## hidden（出さない）（15 件）
+## hidden（出さない）（16 件）
 
 | クラス.メンバー | 型 | 範囲 | 理由 |
 |---|---|---|---|
@@ -151,6 +151,7 @@
 | `CrystalSphereMinigame.Rng` | Rng | entity | PopulateItems の配置・報酬の抽選に関わる乱数。 |
 | `CrystalSphereMinigame._items` | List<CrystalSphereItem> | entity | PopulateItems が置く全品。まだ一部も開いていない品を含む。 |
 | `CrystalSphereMinigame.cells` | CrystalSphereCell[,] | entity | 全盤の生配列は未公開の Item を含む。公開盤は UI のセルから霧の条件付きで投影する。 |
+| `NAncientEventLayout._dialogue` | List<AncientDialogueLine> | entity | Count を現在行の有効範囲の検査にだけ使う。件数、台詞、行の中身、会話列は非公開。 |
 | `NCrystalSphereScreen._itemsContainer` | Control | entity | _Ready が全品のノードを作る。配置の読み取りには使わない。 |
 | `Player.PlayerOdds` | PlayerOddsSet | entity | odds 集合・カードレア度・乱数・将来の抽選結果は非公開。公開例外は Player.PlayerOdds.PotionReward.CurrentValue のみ（2026-12-08 ユーザー指示、sts2#1835）。 |
 | `Player.PlayerRng` | PlayerRngSet | entity | 型が乱数（Rng 系） |
@@ -251,7 +252,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 |---|---|---|---|
 | `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:393[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | 容器そのものは値ではない。中身は派生ごとの Data の欄（Power.Data.field の行、kind=data_field）として一つずつ分類し、出すものはその行の判断で出す（PowerInternalState の各 case・許可リストの DataField）。Data を持たない派生には読むものが無い |
 
-## exposed（出ている）（337 件）
+## exposed（出ている）（338 件）
 
 | クラス.メンバー | 範囲 | MOD の箇所 | 判定 |
 |---|---|---|---|
@@ -355,6 +356,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `MonsterMoveStateMachine._currentState` | entity | McpMod.EnemyMoveState.cs:71 | mod-scan |
 | `MonsterMoveStateMachine._initialState` | entity | McpMod.EnemyMoveState.cs:76 | mod-scan |
 | `MonsterMoveStateMachine._performedFirstMove` | entity | McpMod.EnemyMoveState.cs:78 | mod-scan |
+| `NAncientEventLayout._currentDialogueLine` | entity | McpMod.AncientDialogue.cs:39 | manual |
 | `NChooseACardSelectionScreen._completionSource` | entity | McpMod.PickupChoice.cs:88 | manual |
 | `NChooseACardSelectionScreen._screenComplete` | entity | McpMod.GuardedChooseAction.cs:35, McpMod.PickupChoice.cs:89 | manual |
 | `NClickableControl._isEnabled` | entity | Enable と Disable が更新する IsEnabled の元。アーキテクトでは現レイアウトと選択肢の参照、ボタンの可視性と合わせて現在の入力可否に使う。 | manual |
@@ -399,7 +401,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RunManager.IsChangingRooms` | entity | McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72, McpMod.CrystalSphere.cs:110 … | manual |
 | `RunState.Acts` | entity | McpMod.StateAllowlist.Generated.cs:165 | allowlist |
 | `RunState.CurrentMapCoord` | entity | McpMod.BattlePotionRewardContext.cs:48 | manual |
-| `RunState.GameMode` | entity | McpMod.Actions.cs:1079, McpMod.AncientDialogueScenario.cs:107, McpMod.ArchitectInput.cs:20 … | manual |
+| `RunState.GameMode` | entity | McpMod.Actions.cs:1079, McpMod.AncientDialogueScenario.cs:108, McpMod.ArchitectInput.cs:20 … | manual |
 | `RunState.Modifiers` | entity | McpMod.StateAllowlist.Generated.cs:103 | allowlist |
 | `RunState._currentActIndex` | entity | McpMod.AncientDialogueScenario.cs:76, McpMod.BossRewardExit.cs:75, McpMod.CrystalSphere.cs:146 … | manual |
 | `RunState._players` | entity | Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。 | manual |
