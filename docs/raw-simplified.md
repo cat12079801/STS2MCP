@@ -180,7 +180,7 @@ Card objects carry `is_upgraded`, `is_upgradable`, `upgrade_level` and `max_upgr
 | `relic_select` | Relic choice overlay | `select_relic`, `skip_relic_selection` |
 | `crystal_sphere` | Crystal Sphere minigame | `crystal_sphere_set_tool`, `crystal_sphere_click_cell`, `crystal_sphere_proceed` |
 | `game_over` | Run ended | `menu_select` with `main_menu` |
-| `overlay` | パンドラの箱の変化結果、未分類の overlay・capstone | `close_pandoras_box`（パンドラの箱で `can_close: true` の場合） |
+| `overlay` | パンドラの箱の変化結果、未分類の overlay | `close_pandoras_box`（パンドラの箱で `can_close: true` の場合） |
 
 `menu_screen: "character_select"` の標準ソロでは、出発に使うローカルプレイヤーの選択済み ID を
 トップレベルの `selected_character_id` に返す（例 `"IRONCLAD"`、取得不能なら `null`）。
@@ -515,7 +515,8 @@ schema 3.3.0 では `overlay.pandoras_box` に本人の `player_id`、表示順�
 |---|---|---|
 | `close_pandoras_box` | `expected_input_id`（必須の文字列） | `can_close: true` の一覧を、現在の `input_id` で閉じる。成功時は閉じた `input_id` が返る。 |
 
-一覧が覆う間は背後の操作が拒否される。閉じた後は GET で次の入力を読み直す。
+一覧がランを覆う間は、`open_pause_menu` を含め、`close_pandoras_box` 以外の単人ランの操作をすべて拒否する。
+閉じた後は GET で次の入力を読み直す。
 [状態と操作の契約](raw-full.md#パンドラの箱の変化結果schema-330)
 
 ### Card Selection Overlay (`card_select`)

@@ -188,10 +188,11 @@ public static partial class McpMod
         }
 
         var observation = ObservePandorasBoxView(view, player, playerState);
+        const string reread = "No buttons were pressed. Re-read state for the current input_id.";
         if (observation.Input is not { } input || !string.Equals(input.Id, expected.GetString(), StringComparison.Ordinal))
-            return Error("expected_input_id does not match the current Pandora's Box results screen");
+            return Error($"expected_input_id does not match the current Pandora's Box results screen. {reread}");
         if (observation.Confirm is not { } confirm)
-            return Error($"Pandora's Box close is unavailable ({observation.Reason})");
+            return Error($"Pandora's Box close is unavailable ({observation.Reason}). {reread}");
 
         // Even if the release fails to close the screen, this input must never be fired again.
         input.Submitted = true;

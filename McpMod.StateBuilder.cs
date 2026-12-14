@@ -440,11 +440,9 @@ public static partial class McpMod
             foreach (var entry in pauseState)
                 result[entry.Key] = entry.Value;
         }
-        else if (currentCapstone != null)
+        else if (currentCapstone is NSimpleCardsViewScreen)
         {
-            string screenType = currentCapstone is NSimpleCardsViewScreen
-                ? nameof(NSimpleCardsViewScreen)
-                : currentCapstone.GetType().Name;
+            const string screenType = nameof(NSimpleCardsViewScreen);
             result["state_type"] = "overlay";
             result["overlay"] = new Dictionary<string, object?>
             {

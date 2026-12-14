@@ -15,6 +15,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace STS2_MCP;
 
@@ -29,6 +30,7 @@ public static partial class McpMod
         var active = ActiveScreenContext.Instance;
 
         var player = new Player { NetId = 1925 };
+        var run = new RunState { Players = [player] };
         var original = new CardModel("ORIGINAL") { Owner = player };
         var first = new ValueEqualCard("DUPLICATE") { Owner = player };
         var second = new ValueEqualCard("DUPLICATE") { Owner = player };
@@ -62,13 +64,9 @@ public static partial class McpMod
         Dictionary<string, object?> Observe(NSimpleCardsViewScreen screen,
             Dictionary<string, object?>? published = null)
         {
-            var state = new Dictionary<string, object?>
-            {
-                ["state_type"] = "overlay",
-                ["overlay"] = new Dictionary<string, object?> { ["screen_type"] = nameof(NSimpleCardsViewScreen) },
-                ["player"] = published ?? BuildPlayerState(player, "overlay", null),
-                ["is_resolving"] = false
-            };
+            var state = BuildCapstoneOrGridState(run, player);
+            state["player"] = published ?? BuildPlayerState(player, "overlay", null);
+            state["is_resolving"] = false;
             AttachPandorasBoxView(state, screen, player);
             return state;
         }
@@ -113,19 +111,24 @@ public static partial class McpMod
         Check(markdown.ToString().Contains(id) && markdown.ToString().Contains("upgrade 2, deck index 2")
             && markdown.ToString().Split('\n').Count(line => line.StartsWith("- ")) == shown.Length, "Markdown displays all cards and actionable ID");
 
-        foreach (string action in new[] { "choose_event_option", "advance_dialogue", "choose_rest_option", "proceed" })
+        foreach (string action in new[] { "choose_event_option", "advance_dialogue", "choose_rest_option", "proceed", "open_pause_menu" })
             Check(!Ok(Dispatch(action)) && eventButton.Clicks == 0 && view.Confirm.Clicks == 0, $"covered {action} fires no buttons");
+        const string reread = "No buttons were pressed. Re-read state for the current input_id.";
+        var mismatched = Dispatch("close_pandoras_box", id + " ");
         Check(!Ok(Dispatch("close_pandoras_box")) && !Ok(Dispatch("close_pandoras_box", 1))
-            && !Ok(Dispatch("close_pandoras_box", " ")) && !Ok(Dispatch("close_pandoras_box", id + " "))
-            && view.Confirm.Clicks == 0, "missing, non-string, blank and non-matching IDs are rejected");
+            && !Ok(Dispatch("close_pandoras_box", " ")) && !Ok(mismatched)
+            && mismatched["error"] is string mismatchError && mismatchError.Contains(reread)
+            && view.Confirm.Clicks == 0, "invalid IDs are rejected and a mismatch directs the caller to re-read");
 
         active.Screen = new Control();
         var covered = Observe(view);
         Check(Box(covered)["can_close"] is false && Box(covered)["reason"] is "view_covered"
             && Equals(Box(covered)["input_id"], id) && !IsSettledState(covered)
             && StateFingerprint(ready) != StateFingerprint(covered), "inspection covers the same unsettled input");
-        Check(!Ok(Dispatch("close_pandoras_box", id)) && !Ok(Dispatch("choose_event_option"))
-            && view.Confirm.Clicks == 0 && eventButton.Clicks == 0, "detail blocks close and protects the event");
+        var unavailableClose = Dispatch("close_pandoras_box", id);
+        Check(!Ok(unavailableClose) && unavailableClose["error"] is string unavailableError && unavailableError.Contains(reread)
+            && !Ok(Dispatch("choose_event_option")) && view.Confirm.Clicks == 0 && eventButton.Clicks == 0,
+            "detail blocks close, directs the caller to re-read and protects the event");
         active.Screen = view;
         OpenPandoraTestModal = new Control();
         Check(Box(Observe(view))["can_close"] is false && !Ok(Dispatch("close_pandoras_box", id)), "modal blocks close");
@@ -232,6 +235,13 @@ public static partial class McpMod
 
         lowerScreen = grid;
         NOverlayStack.Instance.Top = grid;
+        grid.Visible = false;
+        var deckViewState = BuildCapstoneOrGridState(run, player);
+        Check(deckViewState.GetValueOrDefault("state_type") is "card_select" && !deckViewState.ContainsKey("overlay")
+            && deckViewState.GetValueOrDefault("card_select") is Dictionary<string, object?> deckViewSelection
+            && deckViewSelection["screen_visible"] is false && deckViewSelection["hidden_by"] is "capstone",
+            "deck view preserves the underlying card_select state and marks it covered by a capstone");
+        grid.Visible = true;
         view = Open();
         var newReady = Observe(view);
         var newId = (string)Box(newReady)["input_id"]!;
@@ -272,10 +282,10 @@ public static partial class McpMod
         Check(actionGuard >= 0 && actionRefusal > actionGuard
             && actionRefusal < actionSource.IndexOf("return action switch", StringComparison.Ordinal)
             && actionSource.Contains("\"close_pandoras_box\" => ExecuteClosePandorasBox(player, data)"), "POST guards before dispatching the dedicated close");
-        int capstone = stateSource.IndexOf("else if (currentCapstone != null)", StringComparison.Ordinal);
+        int capstone = stateSource.IndexOf("else if (currentCapstone is NSimpleCardsViewScreen)", StringComparison.Ordinal);
         Check(capstone > stateSource.IndexOf("else if (pauseState != null)", StringComparison.Ordinal)
             && capstone < stateSource.IndexOf("else if (topOverlay is NCardGridSelectionScreen", StringComparison.Ordinal)
-            && stateSource.Contains("AttachPandorasBoxView(result, cardsView, localPlayer)"), "state prefers upper menus and places capstone before the lower grid");
+            && stateSource.Contains("AttachPandorasBoxView(result, cardsView, localPlayer)"), "state places Pandora's Box between upper menus and the lower grid");
         Check(IsSettledState(new() { ["state_type"] = "overlay", ["overlay"] = new Dictionary<string, object?>
             { ["screen_type"] = "OtherOverlay" }, ["is_resolving"] = false }), "generic overlay wait is unchanged");
 

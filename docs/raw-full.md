@@ -5480,9 +5480,10 @@ Prevents soft-locks when an unrecognized overlay is active.
 `confirm_unavailable`、`input_unreadable`、`close_already_submitted` があり得る。
 
 同型画面を認定できない場合は `overlay.reason` に `unrecognized_view`、`view_identity_unreadable`、
-または `view_inactive` を返す。背後のイベント・札選択などへの操作は、同型画面が覆う間は拒否する。
+または `view_inactive` を返す。同型画面がランを覆う間は、`open_pause_menu` を含め、
+`close_pandoras_box` 以外の単人ランの操作をすべて拒否する。
 札詳細が上にあると `can_close: false` になる。FTUE や既存の上位メニューは従来の入力を優先する。
-未分類の別 capstone も `overlay` として返る。一覧の退出には [`close_pandoras_box`](#close_pandoras_box) を使う。
+一覧の退出には [`close_pandoras_box`](#close_pandoras_box) を使う。
 
 出典（ゲーム v0.115.0、`sts2-370a9fc5`）は
 `PandorasBox.AfterObtained`、`NSimpleCardsViewScreen.ShowScreen / _Ready / ConnectSignals`、

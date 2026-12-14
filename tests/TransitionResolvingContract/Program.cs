@@ -163,9 +163,11 @@ namespace STS2_MCP
             int mapBranch = stateSource.IndexOf("else if (mapIsOpen)", build, StringComparison.Ordinal);
             Check(cardSelect > build && mapBranch > cardSelect, "selection overlays are decided before the map");
             // 復活の演出は、未対応の overlay の catch-all より前で休憩所として拾う。
+            int pandorasBox = stateSource.IndexOf("else if (currentCapstone is NSimpleCardsViewScreen)", build, StringComparison.Ordinal);
             int revive = stateSource.IndexOf("topOverlay is NWuppyReviveVfx && currentRoom is RestSiteRoom reviveRestSiteRoom", build, StringComparison.Ordinal);
             int catchAll = stateSource.IndexOf("else if (topOverlay is IOverlayScreen", build, StringComparison.Ordinal);
-            Check(revive > build && catchAll > revive, "the revive animation is decided before the unsupported-overlay catch-all");
+            Check(pandorasBox > build && revive > pandorasBox && catchAll > revive,
+                "the Pandora's Box branch precedes the revive animation, which precedes the unsupported-overlay catch-all");
             Check(stateSource.IndexOf("result[\"rest_site\"] = BuildRestSiteState(reviveRestSiteRoom, runState);", revive, StringComparison.Ordinal) is var restBuilt
                   && restBuilt > revive && restBuilt < catchAll, "the revive animation reports the rest site");
             Check(visibilitySource.Contains("back.ForceClick();"), "A-12 reveal still presses the map's back arrow");
