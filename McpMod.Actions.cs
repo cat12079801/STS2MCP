@@ -58,7 +58,7 @@ public static partial class McpMod
         if (player == null)
             return Error("Could not find local player");
 
-        var covered = GetGameplayActionBlockingError();
+        var covered = GetGameplayActionBlockingError(action);
         if (covered != null)
             return covered;
 
@@ -83,6 +83,7 @@ public static partial class McpMod
             "select_card_reward" => ExecuteSelectCardReward(data),
             "skip_card_reward" => ExecuteSkipCardReward(),
             "select_card_reward_alternative" => ExecuteSelectCardRewardAlternative(data),
+            "close_pandoras_box" => ExecuteClosePandorasBox(player, data),
             "proceed" => ExecuteProceed(player, data),
             "select_card" => ExecuteSelectCard(data),
             "confirm_selection" => ExecuteConfirmSelection(),
@@ -102,15 +103,20 @@ public static partial class McpMod
                 => ExecuteCrystalSphereAction(runState, action, data),
             _ => Error($"Unknown action: {action}")
         };
+    }
 
-        Dictionary<string, object?>? GetGameplayActionBlockingError()
-        {
-            var tree = Godot.Engine.GetMainLoop() as SceneTree;
-            if (tree?.Root != null && IsAnyFtueVisible(tree.Root))
-                return GameplayCoverError(action,
-                    "Blocking popup active. Use menu_select with one of the advertised popup options before gameplay actions.");
-            return RunSubmenuBlockingError(tree, action);
-        }
+    private static Dictionary<string, object?>? GetGameplayActionBlockingError(string action)
+    {
+        var tree = Engine.GetMainLoop() as SceneTree;
+        if (tree?.Root != null && IsAnyFtueVisible(tree.Root))
+            return GameplayCoverError(action,
+                "Blocking popup active. Use menu_select with one of the advertised popup options before gameplay actions.");
+        var submenuError = RunSubmenuBlockingError(tree, action);
+        if (submenuError != null)
+            return submenuError;
+        if (action != "close_pandoras_box" && PandorasBoxViewCoversRun())
+            return GameplayCoverError(action, PandorasBoxCoverMessage);
+        return null;
     }
 
     /// <summary>
@@ -1682,10 +1688,11 @@ public static partial class McpMod
         if (tree?.Root == null)
             return Error("Cannot access scene tree");
 
+        bool coveredByCardResults = PandorasBoxViewCoversRun();
         // Game over screen. Prefer the active overlay stack entry so hidden or
         // preloaded game-over nodes cannot hijack normal menu navigation.
-        var gameOver = NOverlayStack.Instance?.Peek() as NGameOverScreen;
-        gameOver ??= FindAll<NGameOverScreen>(tree.Root).FirstOrDefault(IsNodeVisible);
+        var gameOver = coveredByCardResults ? null : (NOverlayStack.Instance?.Peek() as NGameOverScreen
+            ?? FindAll<NGameOverScreen>(tree.Root).FirstOrDefault(IsNodeVisible));
         if (gameOver != null)
         {
             if (string.Equals(option, "continue", System.StringComparison.OrdinalIgnoreCase))
@@ -1729,7 +1736,7 @@ public static partial class McpMod
                 var btnField = isYes ? "<YesButton>k__BackingField" : "<NoButton>k__BackingField";
                 var btn = popup.GetType().GetField(btnField, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(popup);
                 if (btn is NClickableControl clickable &&
-                    IsPopupButtonActionable(clickable))
+                    IsPopupButtonActionable(clickable) && !IsBehindPandorasBoxView(clickable))
                 {
                     clickable.ForceClick();
                     return new Dictionary<string, object?> { ["status"] = "ok", ["message"] = $"Tutorials: {(isYes ? "enabled" : "disabled")}" };
@@ -1749,7 +1756,7 @@ public static partial class McpMod
             }
 
             var ftueClickable = FindFtueAdvanceButton(ftue);
-            if (ftueClickable != null)
+            if (ftueClickable != null && !IsBehindPandorasBoxView(ftueClickable))
             {
                 ftueClickable.ForceClick();
                 return new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Dismissed tutorial popup" };
@@ -1773,7 +1780,7 @@ public static partial class McpMod
         // run. Without this the API could open settings ('settings' on the main menu, or
         // the pause menu in a run) and had no way back out.
         var settingsScreen = FindFirst<NSettingsScreen>(tree.Root);
-        if (settingsScreen != null && IsNodeVisible(settingsScreen))
+        if (settingsScreen != null && IsNodeVisible(settingsScreen) && !IsBehindPandorasBoxView(settingsScreen))
         {
             return ExecuteSubmenuBackOption(settingsScreen, option);
         }
@@ -1782,10 +1789,13 @@ public static partial class McpMod
         // compendium and the screens it opens). Checked after settings so the settings
         // screen keeps winning while it sits on top of the pause menu.
         var runSubmenu = GetOpenRunSubmenu(tree.Root);
-        if (runSubmenu is NPauseMenu pauseMenu)
+        if (runSubmenu is NPauseMenu pauseMenu && !IsBehindPandorasBoxView(pauseMenu))
             return ExecutePauseMenuOption(pauseMenu, option);
-        if (runSubmenu != null)
+        if (runSubmenu != null && !IsBehindPandorasBoxView(runSubmenu))
             return ExecuteSubmenuBackOption(runSubmenu, option);
+
+        if (coveredByCardResults)
+            return Error(PandorasBoxCoverMessage);
 
         // Timeline screen - advance through epoch reveals.
         var timelineScreen = FindFirst<NTimelineScreen>(tree.Root);
@@ -2015,6 +2025,8 @@ public static partial class McpMod
             if (!string.Equals(candidate.Name, option, System.StringComparison.OrdinalIgnoreCase))
                 continue;
 
+            if (IsBehindPandorasBoxView(candidate.Button))
+                return Error(PandorasBoxCoverMessage);
             if (!IsPopupButtonActionable(candidate.Button))
                 return Error($"Popup option '{candidate.Name}' is disabled");
 

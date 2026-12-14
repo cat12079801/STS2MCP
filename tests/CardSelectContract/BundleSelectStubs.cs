@@ -8,7 +8,8 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 
 namespace Godot
 {
-    public class Control : TestNode;
+    public class CanvasItem : TestNode;
+    public class Control : CanvasItem;
 
     public sealed class SceneTree
     {
@@ -42,7 +43,7 @@ namespace MegaCrit.Sts2.Core.Nodes.GodotExtensions
 
 namespace MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext
 {
-    public sealed class ActiveScreenContext
+    public sealed partial class ActiveScreenContext
     {
         public static ActiveScreenContext Instance { get; } = new();
         public object? Screen { get; set; }

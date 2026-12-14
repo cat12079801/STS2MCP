@@ -240,7 +240,7 @@ public static partial class McpMod
         Console.WriteLine($"BundleSelectContract: {Checks - initialChecks} checks passed (included in CardSelectContract)");
 
         bool RunDeckIsUnchanged() => ReferenceEquals(run.Players.Single().Deck, deck)
-            && deck.Cards.Select(card => card.Id).SequenceEqual(new[] { "STRIKE", "DEFEND" });
+            && deck.Cards.Select(card => card.Id.Entry).SequenceEqual(new[] { "STRIKE", "DEFEND" });
     }
 
     private sealed class CardDetails;

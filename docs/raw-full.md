@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.2.0",      // Contract version (semver) — see below
+  "schema": "3.3.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.2.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.3.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.2.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.3.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -330,6 +330,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   休憩所でワッピーの復活の演出（`NWuppyReviveVfx`）が出ている間は `overlay` でなく `rest_site` を返し、解決中の理由 [`rest_site_vfx`](#解決中の判定is_resolving--resolving_reasons) を付ける。
 - **3.1.0** — 進行中の戦闘とその選択画面に本人のポーション報酬基礎率と[現在室の投影条件](#戦闘中のポーション報酬の投影条件schema-310)を加える。単人の地図と戦闘をラン実体 ID で照合できる（`cat12079801/sts2#1921`）。
 - **3.2.0** — 束選択に前面性、選択可能な index、選択中の束の index、標準ソロの判定を加える。確定・取消の可否も束操作と同じ観測から判定する（`cat12079801/sts2#1924`）。
+- **3.3.0** — パンドラの箱の変化結果に `overlay.pandoras_box` と画面個体に束縛した `close_pandoras_box` を加える（`cat12079801/sts2#1925`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -5442,7 +5443,7 @@ Run has ended.
 
 Use `menu_select` with `main_menu` to return to the main menu. `continue` is not advertised because it is not an actionable game-over option.
 
-### `overlay` — Unhandled Overlay (catch-all)
+### `overlay` — Overlays and Capstones
 
 Prevents soft-locks when an unrecognized overlay is active.
 
@@ -5457,6 +5458,36 @@ Prevents soft-locks when an unrecognized overlay is active.
   "player": { ... }
 }
 ```
+
+#### パンドラの箱の変化結果（schema 3.3.0）
+
+`state_type: "overlay"`、`overlay.screen_type: "NSimpleCardsViewScreen"` のうち、
+現在の capstone のローカライズキーが `relics / PANDORAS_BOX.infoText` に一致すると
+`overlay.pandoras_box` を返す。`run`、`player`、`is_resolving` も同じ観測に含まれる。
+適格な元札が0枚の場合、ゲームは一覧を開かない。
+
+| フィールド | 内容 |
+|---|---|
+| `player_id` | 本人の `player.player_id` と同じ文字列。本人を読めない場合は `null`。 |
+| `cards` | 表示順の全件。各行は `BuildCardInfo(card, PileType.Deck)` の表示項目と、同じ観測の `player.deck[].index` を指す整数 `deck_index`。同名・同強化でも別個体を別の行として返す。強化プレビューを表示中でも実際の `upgrade_level` を返す。結果列・グリッド・本人のデッキを全件照合できない場合は `null`。 |
+| `input_id` | MOD セッション内の一覧個体に束縛した不透明な文字列。同じ個体を読み直すと同値で、一覧を開き直すと新しい値になる。発行できない場合は `null`。 |
+| `can_close` | 結果を照合でき、一覧が最前面で、画面と配下の ConfirmButton が生存・準備済み・可視で、ボタンが有効な間だけ `true`。その状態は `wait` の入力待ちとして扱う。 |
+| `reason` | `can_close: true` では `null`。利用不能時は結果の欠測・矛盾・読取失敗、画面の覆い、ボタンの無効などを表す。 |
+
+`cards` の照合に失敗した場合の `reason` は `results_missing_or_empty`、`result_grid_mismatch`、
+`player_deck_unavailable`、`player_deck_mismatch`、`result_deck_mismatch`、`results_unreadable`。
+照合済みでも、画面・ボタンの状態や送信済みの入力に対して `view_inactive`、`view_covered`、
+`confirm_unavailable`、`input_unreadable`、`close_already_submitted` があり得る。
+
+同型画面を認定できない場合は `overlay.reason` に `unrecognized_view`、`view_identity_unreadable`、
+または `view_inactive` を返す。背後のイベント・札選択などへの操作は、同型画面が覆う間は拒否する。
+札詳細が上にあると `can_close: false` になる。FTUE や既存の上位メニューは従来の入力を優先する。
+未分類の別 capstone も `overlay` として返る。一覧の退出には [`close_pandoras_box`](#close_pandoras_box) を使う。
+
+出典（ゲーム v0.115.0、`sts2-370a9fc5`）は
+`PandorasBox.AfterObtained`、`NSimpleCardsViewScreen.ShowScreen / _Ready / ConnectSignals`、
+`NCardsViewScreen._infoText / OnReturnButtonPressed`、`NCardGrid.SortedCards`、
+`NCapstoneContainer.CurrentCapstoneScreen / Close`、`ActiveScreenContext.IsCurrent`。
 
 ---
 
@@ -5945,6 +5976,21 @@ SACRIFICE や他の alternative の代用にはしない。
 ```json
 { "action": "skip_card_reward" }
 ```
+
+### `close_pandoras_box`
+
+パンドラの箱の変化結果一覧の確定ボタンを1回押す。`expected_input_id` は
+最新の `overlay.pandoras_box.input_id` と完全一致する空でない文字列が必須。
+
+```json
+{ "action": "close_pandoras_box", "expected_input_id": "<input_id>" }
+```
+
+送信時にメインスレッドで画面個体・結果全件・最前面・ボタンを再検査する。
+別個体、覆われた一覧、無効な ID、再送は `status: "error"` で押下しない。
+対象個体が container から外れたことを確認すると `{"status":"ok","input_id":"<input_id>"}` を返す。
+押下後に退出を確認できなかった場合は `status: "error"` となり、同じ ID で再度押下できない。
+退出後に有効になった下層入力は、独立した GET で確認する。
 
 ### `proceed`
 

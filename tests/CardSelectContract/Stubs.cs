@@ -10,16 +10,16 @@ namespace MegaCrit.Sts2.Core.Models
 {
     public class CardModel(string id)
     {
-        public string Id = id;
+        public ModelId Id = new(id);
         public int Rarity;
         public string? TitleOverride;
-        public string Title => TitleOverride ?? Id;
+        public string Title => TitleOverride ?? Id.Entry;
         public int DisplayRank;
         public bool ThrowCompare;
         public int CompareTo(CardModel other)
         {
             if (ThrowCompare || other.ThrowCompare) throw new InvalidOperationException("comparison unavailable");
-            int idOrder = StringComparer.Ordinal.Compare(Id, other.Id);
+            int idOrder = Id.CompareTo(other.Id);
             return idOrder != 0 ? idOrder : DisplayRank.CompareTo(other.DisplayRank);
         }
         public bool ExhaustOnNextPlay;
@@ -103,9 +103,13 @@ namespace MegaCrit.Sts2.Core.Nodes.Cards
         public bool Live = true;
         public bool Visible = true;
         public bool InTree = true;
+        public bool Ready = true;
+        public bool Processing = true;
         public TestNode? Parent;
         public List<TestNode> Children { get; } = [];
         public bool IsInsideTree() => InTree;
+        public bool IsNodeReady() => Ready;
+        public bool CanProcess() => Processing;
         public bool IsVisibleInTree() => Live && Visible && InTree && (Parent?.IsVisibleInTree() ?? true);
         public virtual TestNode? GetNodeOrNull(string path) => null;
         public T? GetNodeOrNull<T>(string path) where T : class => GetNodeOrNull(path) as T;
@@ -121,6 +125,8 @@ namespace MegaCrit.Sts2.Core.Nodes.Cards
     {
         // object allows future-version type mismatch to be tested too.
         private object? _cards = cards;
+        public IReadOnlyList<CardModel> SortedCards => (IReadOnlyList<CardModel>)_cards!;
+        public bool IsShowingUpgrades { get; set; }
         public void SetCards(object? cards) => _cards = cards;
         public List<(CardModel Card, bool Visible)> Holders = [];
     }
@@ -160,6 +166,8 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.CardSelection
         public bool ThrowOnReadAfterClose;
         public int Calls;
         public CardModel? LastCard;
+        public MegaCrit.Sts2.Core.Nodes.CommonUi.NConfirmButton? Confirm;
+        public override TestNode? GetNodeOrNull(string path) => path == "Confirm" ? Confirm : base.GetNodeOrNull(path);
         public void SetSelection(HashSet<CardModel>? selection) => _selectedCards = selection;
         public void SetPrefs(int min, int max) => _prefs = new() { MinSelect = min, MaxSelect = max };
         protected override void OnCardClicked(CardModel card)
@@ -241,7 +249,9 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.Capstones
     public class NCapstoneContainer
     {
         public static NCapstoneContainer? Instance;
-        public bool InUse;
+        public object? CurrentCapstoneScreen;
+        private bool _inUse;
+        public bool InUse { get => _inUse || CurrentCapstoneScreen != null; set => _inUse = value; }
     }
 }
 
@@ -274,10 +284,10 @@ namespace STS2_MCP
         private static void Warn(string field, Exception ex) => Warn(field, ex.Message);
         private static bool IsLiveNode(TestNode? node) => node?.Live == true;
         private static bool IsNodeVisible(TestNode? node) => node?.IsVisibleInTree() == true;
-        private static object? FindVisibleCardSelectPreview(NCardGridSelectionScreen screen)
+        private static TestSelectScreen? FindVisibleCardSelectPreview(NCardGridSelectionScreen screen)
         {
             AssertReadable(screen);
-            return screen is TestSelectScreen { Preview: true } ? screen : null;
+            return screen is TestSelectScreen { Preview: true } preview ? preview : null;
         }
         private static object? GetInstanceFieldValue(object instance, string name)
         {
@@ -314,8 +324,8 @@ namespace STS2_MCP
         }
         private static Dictionary<string, object?> BuildCardInfo(CardModel card) => new()
         {
-            ["id"] = card.Id, ["name"] = card.Title, ["cost"] = "1", ["type"] = "Attack",
-            ["rarity"] = "Common", ["description"] = "Test card"
+            ["id"] = card.Id.Entry, ["name"] = card.Title, ["cost"] = "1", ["type"] = "Attack",
+            ["rarity"] = "Common", ["description"] = "Test card", ["upgrade_level"] = card.CurrentUpgradeLevel
         };
         private static Dictionary<string, object?> BuildCardEnergyCostState(CardModel card) => new()
         {

@@ -164,7 +164,7 @@ namespace STS2_MCP
             Check(cardSelect > build && mapBranch > cardSelect, "selection overlays are decided before the map");
             // 復活の演出は、未対応の overlay の catch-all より前で休憩所として拾う。
             int revive = stateSource.IndexOf("topOverlay is NWuppyReviveVfx && currentRoom is RestSiteRoom reviveRestSiteRoom", build, StringComparison.Ordinal);
-            int catchAll = stateSource.IndexOf("result[\"state_type\"] = \"overlay\";", build, StringComparison.Ordinal);
+            int catchAll = stateSource.IndexOf("else if (topOverlay is IOverlayScreen", build, StringComparison.Ordinal);
             Check(revive > build && catchAll > revive, "the revive animation is decided before the unsupported-overlay catch-all");
             Check(stateSource.IndexOf("result[\"rest_site\"] = BuildRestSiteState(reviveRestSiteRoom, runState);", revive, StringComparison.Ordinal) is var restBuilt
                   && restBuilt > revive && restBuilt < catchAll, "the revive animation reports the rest site");

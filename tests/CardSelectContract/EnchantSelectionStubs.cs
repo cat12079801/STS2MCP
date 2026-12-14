@@ -6,7 +6,10 @@ using MegaCrit.Sts2.Core.Runs;
 
 namespace MegaCrit.Sts2.Core.Models
 {
-    public sealed record ModelId(string Entry);
+    public sealed record ModelId(string Entry) : IComparable<ModelId>
+    {
+        public int CompareTo(ModelId? other) => StringComparer.Ordinal.Compare(Entry, other?.Entry);
+    }
     public sealed record EnchantmentModel(ModelId Id, int Amount);
     public sealed record TestText(string Text);
     public class EventModel(ModelId id, TestText title)
@@ -92,11 +95,12 @@ namespace STS2_MCP
         private static void AddPreviewCardsFromContainer(TestSelectScreen screen, List<Dictionary<string, object?>> cards)
         {
             if (screen.LastCard is { } card)
-                cards.Add(BuildCardInfo(new(card.Id)));
+                cards.Add(BuildCardInfo(new(card.Id.Entry)));
         }
         private static NBackButton GetCardSelectPreviewCancel(TestSelectScreen screen) => new();
         private static NConfirmButton GetCardSelectPreviewConfirm(TestSelectScreen screen) => new();
-        private static NConfirmButton? GetCardSelectMainConfirm(NCardGridSelectionScreen screen) => null;
+        private static NConfirmButton? GetCardSelectMainConfirm(NCardGridSelectionScreen screen)
+            => screen.GetNodeOrNull<NConfirmButton>("Confirm");
         private static List<T> FindAll<T>(TestNode node) where T : TestNode
         {
             var result = new List<T>();

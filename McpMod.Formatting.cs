@@ -266,9 +266,7 @@ public static partial class McpMod
 
         if (state.TryGetValue("overlay", out var overlayObj) && overlayObj is Dictionary<string, object?> overlayData)
         {
-            sb.AppendLine($"## Overlay: {overlayData.GetValueOrDefault("screen_type")}");
-            sb.AppendLine(overlayData.GetValueOrDefault("message")?.ToString());
-            sb.AppendLine();
+            FormatOverlayMarkdown(sb, overlayData);
         }
 
         // Keyword glossary - collect all unique keyword definitions
@@ -1257,6 +1255,26 @@ public static partial class McpMod
         {
             sb.AppendLine("Use `crystal_sphere_click_cell(x, y)` with the active tool, or select an enabled tool with `crystal_sphere_set_tool(tool)`.");
         }
+        sb.AppendLine();
+    }
+
+    private static void FormatOverlayMarkdown(StringBuilder sb, Dictionary<string, object?> overlay)
+    {
+        sb.AppendLine($"## Overlay: {overlay.GetValueOrDefault("screen_type")}");
+        sb.AppendLine(overlay.GetValueOrDefault("message")?.ToString());
+        if (overlay.GetValueOrDefault("pandoras_box") is Dictionary<string, object?> box)
+        {
+            sb.AppendLine($"Player: {box.GetValueOrDefault("player_id") ?? "unavailable"}");
+            if (box.GetValueOrDefault("cards") is List<Dictionary<string, object?>> cards)
+                foreach (var card in cards)
+                    sb.AppendLine($"- {card["name"] ?? card["id"]} ({card["id"]}, upgrade {card["upgrade_level"]}, deck index {card["deck_index"]})");
+            if (box.GetValueOrDefault("can_close") is true)
+                sb.AppendLine($"Close with `close_pandoras_box` and `expected_input_id: {box["input_id"]}`.");
+            else
+                sb.AppendLine($"Close unavailable: {box.GetValueOrDefault("reason")}.");
+        }
+        else if (overlay.GetValueOrDefault("reason") is string reason)
+            sb.AppendLine($"Overlay input unavailable: {reason}.");
         sb.AppendLine();
     }
 

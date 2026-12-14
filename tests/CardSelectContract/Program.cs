@@ -441,6 +441,7 @@ namespace STS2_MCP
             CheckEnchantSelection();
             CheckDeckEffectSelections();
             RunBundleSelectChecks();
+            RunPandorasBoxViewChecks();
 
             // Lightweight integration assertions for entry points not linked into this
             // small boundary project (the entire state/action builders depend on Godot).
@@ -544,8 +545,8 @@ namespace STS2_MCP
 
         private sealed class ValueEqualCard(string id) : CardModel(id)
         {
-            public override bool Equals(object? obj) => obj is ValueEqualCard card && StringComparer.Ordinal.Equals(Id, card.Id);
-            public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Id);
+            public override bool Equals(object? obj) => obj is ValueEqualCard card && Equals(Id, card.Id);
+            public override int GetHashCode() => Id.GetHashCode();
         }
     }
 }

@@ -429,6 +429,7 @@ public static partial class McpMod
         // The pause menu shares that stack, and settings can be pushed on top of the
         // pause menu, so settings has to keep winning when both are up.
         var pauseState = settingsState == null ? TryBuildPauseMenuState(tree?.Root) : null;
+        var currentCapstone = GetRunCapstoneContainer()?.CurrentCapstoneScreen;
         if (settingsState != null)
         {
             foreach (var entry in settingsState)
@@ -438,6 +439,18 @@ public static partial class McpMod
         {
             foreach (var entry in pauseState)
                 result[entry.Key] = entry.Value;
+        }
+        else if (currentCapstone != null)
+        {
+            string screenType = currentCapstone is NSimpleCardsViewScreen
+                ? nameof(NSimpleCardsViewScreen)
+                : currentCapstone.GetType().Name;
+            result["state_type"] = "overlay";
+            result["overlay"] = new Dictionary<string, object?>
+            {
+                ["screen_type"] = screenType,
+                ["message"] = $"An overlay ({screenType}) is active. It may require manual interaction in-game."
+            };
         }
         else if (topOverlay is NCardGridSelectionScreen cardSelectScreen)
         {
@@ -674,6 +687,8 @@ public static partial class McpMod
 
         AttachLocalPlayerState(result, runState, localPlayer);
         var screen = result.GetValueOrDefault("state_type") as string;
+        if (screen == "overlay" && currentCapstone is NSimpleCardsViewScreen cardsView)
+            AttachPandorasBoxView(result, cardsView, localPlayer);
         if (screen == "event" && currentRoom is EventRoom visibleEventRoom)
             result["event"] = BuildEventState(visibleEventRoom, runState, localPlayer,
                 result.GetValueOrDefault("player") as Dictionary<string, object?>);
@@ -784,7 +799,10 @@ public static partial class McpMod
         // A screen that is waiting for the player is not "resolving", whatever the
         // queue says: the action sitting in the queue is the one paused on this very
         // screen, and it cannot progress until the caller answers it.
-        if (stateType != null && _playerInputStates.Contains(stateType))
+        if ((stateType != null && _playerInputStates.Contains(stateType))
+            || (stateType == "overlay" && result.GetValueOrDefault("overlay") is Dictionary<string, object?> overlay
+                && overlay.GetValueOrDefault("pandoras_box") is Dictionary<string, object?> box
+                && box.GetValueOrDefault("can_close") is true))
             reasons.Clear();
 
         // A map that is traveling or closing is not waiting for the player, although "map" is an input

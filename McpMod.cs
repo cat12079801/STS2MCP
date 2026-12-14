@@ -142,7 +142,8 @@ public static partial class McpMod
     /// 3.1.0: local potion reward base odds and reward context for live combat and its selections,
     /// plus a shared run instance ID for solo map and battle (sts2#1921).
     /// 3.2.0: bundle visibility, selectable indices, selected bundle identity and standard solo (sts2#1924).
-    public const string StateSchema = "3.2.0";
+    /// 3.3.0: Pandora's Box transformation results and guarded close (sts2#1925).
+    public const string StateSchema = "3.3.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -1001,6 +1002,11 @@ public static partial class McpMod
             return false;
 
         string? stateType = state.GetValueOrDefault("state_type") as string;
+        if (stateType == "overlay" && state.GetValueOrDefault("overlay") is Dictionary<string, object?> overlay
+            && overlay.GetValueOrDefault("screen_type") is "NSimpleCardsViewScreen")
+            return overlay.GetValueOrDefault("pandoras_box") is Dictionary<string, object?> box
+                && box.GetValueOrDefault("can_close") is true;
+
         if (stateType == "treasure")
             return state.GetValueOrDefault("treasure") is Dictionary<string, object?> treasure
                 && treasure.GetValueOrDefault("phase") is "closed" or "offered" or "finished";
@@ -1074,6 +1080,11 @@ public static partial class McpMod
         if (state.GetValueOrDefault("crystal_sphere") is Dictionary<string, object?> sphere)
             sb.Append('|').Append(sphere.GetValueOrDefault("sphere_id"))
                 .Append('|').Append(sphere.GetValueOrDefault("input_id"));
+
+        if (state.GetValueOrDefault("overlay") is Dictionary<string, object?> overlay
+            && overlay.GetValueOrDefault("pandoras_box") is Dictionary<string, object?> box)
+            sb.Append('|').Append(box.GetValueOrDefault("input_id"))
+                .Append('|').Append(box.GetValueOrDefault("can_close"));
 
         return sb.ToString();
     }
