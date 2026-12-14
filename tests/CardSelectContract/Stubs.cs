@@ -103,10 +103,17 @@ namespace MegaCrit.Sts2.Core.Nodes.Cards
         public bool Live = true;
         public bool Visible = true;
         public bool InTree = true;
+        public TestNode? Parent;
+        public List<TestNode> Children { get; } = [];
         public bool IsInsideTree() => InTree;
-        public bool IsVisibleInTree() => Visible && InTree;
-        public TestNode? GetNodeOrNull(string path) => null;
-        public T? GetNodeOrNull<T>(string path) where T : class => null;
+        public bool IsVisibleInTree() => Live && Visible && InTree && (Parent?.IsVisibleInTree() ?? true);
+        public virtual TestNode? GetNodeOrNull(string path) => null;
+        public T? GetNodeOrNull<T>(string path) where T : class => GetNodeOrNull(path) as T;
+        public void AddChild(TestNode child)
+        {
+            Children.Add(child);
+            child.Parent = this;
+        }
         public Godot.Variant Get(string name) => default;
     }
 
@@ -207,17 +214,8 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.CardSelection
 // NPeekButton.SetPeeking(false) restoring its hidden targets).
 namespace MegaCrit.Sts2.Core.Nodes.CommonUi
 {
-    public class NBackButton
-    {
-        public bool IsEnabled = true;
-        public int Clicks;
-        public Action? OnReleased;
-        public void ForceClick()
-        {
-            Clicks++;
-            OnReleased?.Invoke();
-        }
-    }
+    public class NBackButton : MegaCrit.Sts2.Core.Nodes.GodotExtensions.NClickableControl;
+    public class NConfirmButton : MegaCrit.Sts2.Core.Nodes.GodotExtensions.NClickableControl;
 }
 
 namespace MegaCrit.Sts2.Core.Nodes.Screens.Map
@@ -249,7 +247,7 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.Capstones
 
 namespace MegaCrit.Sts2.Core.Nodes.Combat
 {
-    public class NPeekButton
+    public class NPeekButton : TestNode
     {
         public bool IsPeeking { get; private set; }
         public int SetCalls;
@@ -275,7 +273,7 @@ namespace STS2_MCP
         private static void Warn(string field, string message) => Warnings.Add($"{field}: {message}");
         private static void Warn(string field, Exception ex) => Warn(field, ex.Message);
         private static bool IsLiveNode(TestNode? node) => node?.Live == true;
-        private static bool IsNodeVisible(TestNode? node) => node is { Live: true, Visible: true, InTree: true };
+        private static bool IsNodeVisible(TestNode? node) => node?.IsVisibleInTree() == true;
         private static object? FindVisibleCardSelectPreview(NCardGridSelectionScreen screen)
         {
             AssertReadable(screen);
@@ -297,7 +295,7 @@ namespace STS2_MCP
                 throw new Exception("read closed screen");
             }
         }
-        private static Dictionary<string, object?> Error(string message) => new() { ["status"] = "error", ["message"] = message };
+        private static Dictionary<string, object?> Error(string message) => new() { ["status"] = "error", ["error"] = message };
         private static string? SafeGetText(Func<string?> read) => read();
         private static bool? SafeGetBool(Func<bool> read) => read();
         private static void RefreshCardUidRegistry(object state) => RefreshCalls++;

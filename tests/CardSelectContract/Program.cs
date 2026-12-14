@@ -78,7 +78,7 @@ namespace STS2_MCP
             Check(Ok(ExecuteSelectGridCard(current, 30)) && GetCardSelectSelection(current)!.Count == 0, "toggle off readback");
             var calls = current.Calls;
             Check(!Ok(ExecuteSelectGridCard(current, -1)) && !Ok(ExecuteSelectGridCard(current, 35)) && current.Calls == calls, "invalid indices do not call game");
-            Check(ExecuteSelectGridCard(current, 35)["message"]!.ToString()!.Contains("35 cards available"), "error full count");
+            Check(ExecuteSelectGridCard(current, 35)["error"]!.ToString()!.Contains("35 cards available"), "error full count");
 
             current.SetPrefs(1, 1);
             Check(Ok(ExecuteSelectGridCard(current, 30)), "select at limit");
@@ -120,7 +120,7 @@ namespace STS2_MCP
             Open(throwing);
             var failed = ExecuteSelectGridCard(throwing, 30);
             Check(!Ok(failed) && throwing.Calls == 1, "click exception never retries");
-            Check(failed["message"]!.ToString()!.Contains("InvalidOperationException: click failure"), "unwrap invocation cause");
+            Check(failed["error"]!.ToString()!.Contains("InvalidOperationException: click failure"), "unwrap invocation cause");
             Check(FindCardSelectClickMethod(typeof(NCardGridSelectionScreen)) == null, "abstract method is not invocable");
             Check(FindCardSelectClickMethod(typeof(string)) == null, "missing method resolves to null");
             Check(FindCardSelectClickMethod(typeof(WrongSignatureScreen)) == null, "object overload must not match CardModel");
@@ -180,7 +180,7 @@ namespace STS2_MCP
             int outsideCalls = current.Calls;
             Open(current);
             var outsideUid = ExecuteSelectGridCard(current, 30, "c0");
-            Check(!Ok(outsideUid) && current.Calls == outsideCalls && outsideUid["message"]!.ToString()!.Contains("cannot be checked"),
+            Check(!Ok(outsideUid) && current.Calls == outsideCalls && outsideUid["error"]!.ToString()!.Contains("cannot be checked"),
                 "out of combat grid rows have no uid: expected_uid is refused, nothing pressed (sts2#1037)");
             CombatManager.Instance = null;
             Warnings.Clear();
@@ -228,7 +228,7 @@ namespace STS2_MCP
             Open(drawScreen);
             int uidCalls = drawScreen.Calls;
             var uidMismatch = ExecuteSelectGridCard(drawScreen, 0, "STRIKE#2");
-            Check(!Ok(uidMismatch) && drawScreen.Calls == uidCalls && uidMismatch["message"]!.ToString()!.Contains("STRIKE#0"),
+            Check(!Ok(uidMismatch) && drawScreen.Calls == uidCalls && uidMismatch["error"]!.ToString()!.Contains("STRIKE#0"),
                 "same-name card with another uid at the index is refused without a press");
             Check(Ok(ExecuteSelectGridCard(drawScreen, 0, "STRIKE#0")) && ReferenceEquals(drawScreen.LastCard, tieCards[1]),
                 "matching expected_uid presses that exact instance");
@@ -240,7 +240,7 @@ namespace STS2_MCP
             uidCalls = drawScreen.Calls;
             CombatManager.Instance.State = null;
             var noState = ExecuteSelectGridCard(drawScreen, 0, "STRIKE#0");
-            Check(!Ok(noState) && drawScreen.Calls == uidCalls && noState["message"]!.ToString()!.Contains("cannot be checked"),
+            Check(!Ok(noState) && drawScreen.Calls == uidCalls && noState["error"]!.ToString()!.Contains("cannot be checked"),
                 "no live combat state: expected_uid cannot be checked, nothing pressed");
             CombatManager.Instance.State = new();
             Check(!Ok(ExecuteSelectGridCard(drawScreen, 9, "STRIKE#0")) && drawScreen.Calls == uidCalls, "out-of-range index with expected_uid");
@@ -374,7 +374,7 @@ namespace STS2_MCP
                 previewHidden.Visible = false;
                 Open(previewHidden);
                 var previewBlocked = ExecuteSelectGridCard(previewHidden, 0);
-                Check(!Ok(previewBlocked) && previewBlocked["message"]!.ToString()!.Contains("preview is open") && previewHidden.Calls == 0
+                Check(!Ok(previewBlocked) && previewBlocked["error"]!.ToString()!.Contains("preview is open") && previewHidden.Calls == 0
                     && previewBlocked["revealed"] is string[] r2 && r2.SequenceEqual(new[] { "map" }), "revealed preview still blocks the click and reports the reveal");
 
                 // A back button that does not uncover the screen is pressed once, then reported.
@@ -385,7 +385,7 @@ namespace STS2_MCP
                 Open(stuck);
                 int before = map.Back.Clicks;
                 var stuckResult = ExecuteSelectGridCard(stuck, 0);
-                Check(!Ok(stuckResult) && map.Back.Clicks == before + 1 && stuck.Calls == 0 && stuckResult["message"]!.ToString()!.Contains("stayed hidden"), "no repeated presses when the reveal fails");
+                Check(!Ok(stuckResult) && map.Back.Clicks == before + 1 && stuck.Calls == 0 && stuckResult["error"]!.ToString()!.Contains("stayed hidden"), "no repeated presses when the reveal fails");
                 map.IsOpen = false;
                 map.Closed = null;
 
@@ -440,6 +440,7 @@ namespace STS2_MCP
             CheckShopRemovalRows();
             CheckEnchantSelection();
             CheckDeckEffectSelections();
+            RunBundleSelectChecks();
 
             // Lightweight integration assertions for entry points not linked into this
             // small boundary project (the entire state/action builders depend on Godot).

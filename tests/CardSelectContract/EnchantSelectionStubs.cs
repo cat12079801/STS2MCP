@@ -30,7 +30,8 @@ namespace MegaCrit.Sts2.Core.Runs
     public sealed class RunState
     {
         public GameMode GameMode { get; set; }
-        public Player[] Players { get; set; } = [];
+        public bool IsCustomGame { get; set; }
+        public IReadOnlyList<Player> Players { get; set; } = [];
         public object? CurrentRoom { get; set; }
     }
 }
@@ -59,11 +60,6 @@ namespace MegaCrit.Sts2.Core.Entities.RestSite
     {
         public void OnSelect() { }
     }
-}
-
-namespace MegaCrit.Sts2.Core.Nodes.CommonUi
-{
-    public sealed class NConfirmButton : TestNode { public bool IsEnabled => true; }
 }
 
 namespace Godot
@@ -101,7 +97,17 @@ namespace STS2_MCP
         private static NBackButton GetCardSelectPreviewCancel(TestSelectScreen screen) => new();
         private static NConfirmButton GetCardSelectPreviewConfirm(TestSelectScreen screen) => new();
         private static NConfirmButton? GetCardSelectMainConfirm(NCardGridSelectionScreen screen) => null;
-        private static IEnumerable<T> FindAll<T>(TestNode node) => [];
+        private static List<T> FindAll<T>(TestNode node) where T : TestNode
+        {
+            var result = new List<T>();
+            if (!node.Live)
+                return result;
+            if (node is T match)
+                result.Add(match);
+            foreach (var child in node.Children)
+                result.AddRange(FindAll<T>(child));
+            return result;
+        }
         private static object? GetLiveCombatStateForSelection() => null;
         private static Dictionary<string, object?> BuildChoiceSource(string screen, object? cards, RunState run)
             => throw new InvalidOperationException("The run is outside combat");

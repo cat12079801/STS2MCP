@@ -1173,13 +1173,10 @@ public static partial class McpMod
             sb.AppendLine();
         }
 
-        bool preview = bundleSelect.TryGetValue("preview_showing", out var pv) && pv is true;
-        bool canConfirm = bundleSelect.TryGetValue("can_confirm", out var cc) && cc is true;
-        bool canCancel = bundleSelect.TryGetValue("can_cancel", out var cn) && cn is true;
-
-        if (preview)
+        if (bundleSelect.GetValueOrDefault("preview_showing") is true)
         {
-            sb.AppendLine("**Preview is showing** - use `confirm_bundle_selection()` to confirm or `cancel_bundle_selection()` to go back.");
+            if (bundleSelect.GetValueOrDefault("selected_bundle_index") is int index)
+                sb.AppendLine($"**Selected bundle:** [{index}]");
             if (bundleSelect.TryGetValue("preview_cards", out var previewCardsObj) && previewCardsObj is List<Dictionary<string, object?>> previewCards && previewCards.Count > 0)
             {
                 sb.AppendLine("### Preview Cards");
@@ -1191,11 +1188,23 @@ public static partial class McpMod
                 sb.AppendLine();
             }
         }
+
+        if (bundleSelect.GetValueOrDefault("screen_visible") is not true)
+            sb.AppendLine($"Bundle selection is hidden (hidden_by: {bundleSelect.GetValueOrDefault("hidden_by") ?? "unknown"}). Re-read state when it is visible.");
+        else if (bundleSelect.GetValueOrDefault("selectable_indices") is int[] { Length: > 0 } selectable)
+            sb.AppendLine($"Use `select_bundle(index)` with an index from [{string.Join(", ", selectable)}].");
         else
         {
-            sb.AppendLine($"Use `select_bundle(index)` to open a bundle preview. Can confirm: {(canConfirm ? "Yes" : "No")} | Can cancel: {(canCancel ? "Yes" : "No")}");
-            sb.AppendLine();
+            bool canConfirm = bundleSelect.GetValueOrDefault("can_confirm") is true;
+            bool canCancel = bundleSelect.GetValueOrDefault("can_cancel") is true;
+            if (canConfirm)
+                sb.AppendLine("Use `confirm_bundle_selection()` to confirm the previewed bundle.");
+            if (canCancel)
+                sb.AppendLine("Use `cancel_bundle_selection()` to return to the bundle list.");
+            if (!canConfirm && !canCancel)
+                sb.AppendLine("No bundle actions are available. Re-read state before acting.");
         }
+        sb.AppendLine();
     }
 
     private static void FormatCrystalSphereMarkdown(StringBuilder sb, Dictionary<string, object?> crystalSphere)

@@ -107,7 +107,8 @@ public static partial class McpMod
         {
             var tree = Godot.Engine.GetMainLoop() as SceneTree;
             if (tree?.Root != null && IsAnyFtueVisible(tree.Root))
-                return Error("Blocking popup active. Use menu_select with one of the advertised popup options before gameplay actions.");
+                return GameplayCoverError(action,
+                    "Blocking popup active. Use menu_select with one of the advertised popup options before gameplay actions.");
             return RunSubmenuBlockingError(tree, action);
         }
     }
@@ -1374,20 +1375,16 @@ public static partial class McpMod
     {
         var overlay = NOverlayStack.Instance?.Peek();
         if (overlay is not NChooseABundleSelectionScreen screen)
-            return Error("No bundle selection screen is open");
+            return BundleActionUnavailable("No bundle selection screen is open");
 
         if (!TryGetIntParam(data, out int index, "index", "bundle_index"))
-            return MissingIntParam("bundle index", "index", "bundle_index");
+            return BundleActionUnavailable("Missing or invalid bundle index");
 
-        var previewContainer = screen.GetNodeOrNull<Godot.Control>("%BundlePreviewContainer");
-        if (previewContainer?.Visible == true)
-            return Error("A bundle preview is already open - confirm or cancel it first");
+        var observation = ObserveBundleSelect(screen);
+        if (!observation.SelectableHitboxes.TryGetValue(index, out var hitbox))
+            return BundleActionUnavailable($"Bundle index {index} is not selectable");
 
-        var bundles = FindAll<NCardBundle>(screen);
-        if (index < 0 || index >= bundles.Count)
-            return Error($"Bundle index {index} out of range ({bundles.Count} bundles available)");
-
-        bundles[index].Hitbox.ForceClick();
+        hitbox.ForceClick();
         return new Dictionary<string, object?>
         {
             ["status"] = "ok",
@@ -1399,11 +1396,11 @@ public static partial class McpMod
     {
         var overlay = NOverlayStack.Instance?.Peek();
         if (overlay is not NChooseABundleSelectionScreen screen)
-            return Error("No bundle selection screen is open");
+            return BundleActionUnavailable("No bundle selection screen is open");
 
-        var confirmButton = screen.GetNodeOrNull<NConfirmButton>("%Confirm");
-        if (confirmButton is not { IsEnabled: true })
-            return Error("Bundle confirm button is not enabled");
+        var confirmButton = ObserveBundleSelect(screen).ConfirmButton;
+        if (confirmButton == null)
+            return BundleActionUnavailable("Bundle confirmation is not available");
 
         confirmButton.ForceClick();
         return new Dictionary<string, object?>
@@ -1417,11 +1414,11 @@ public static partial class McpMod
     {
         var overlay = NOverlayStack.Instance?.Peek();
         if (overlay is not NChooseABundleSelectionScreen screen)
-            return Error("No bundle selection screen is open");
+            return BundleActionUnavailable("No bundle selection screen is open");
 
-        var cancelButton = screen.GetNodeOrNull<NBackButton>("%Cancel");
-        if (cancelButton is not { IsEnabled: true })
-            return Error("Bundle cancel button is not enabled");
+        var cancelButton = ObserveBundleSelect(screen).CancelButton;
+        if (cancelButton == null)
+            return BundleActionUnavailable("Bundle cancellation is not available");
 
         cancelButton.ForceClick();
         return new Dictionary<string, object?>
@@ -1430,6 +1427,9 @@ public static partial class McpMod
             ["message"] = "Cancelling bundle selection"
         };
     }
+
+    private static Dictionary<string, object?> BundleActionUnavailable(string reason) =>
+        Error($"{reason.TrimEnd('.')}. No buttons were pressed. Please re-read state before acting.");
 
     private static Dictionary<string, object?> ExecuteCombatSelectCard(Dictionary<string, JsonElement> data)
     {
@@ -2265,10 +2265,15 @@ public static partial class McpMod
             return null;
 
         var screen = submenu is NPauseMenu ? "pause menu" : $"{SubmenuScreenName(submenu)} screen";
-        return Error(
+        return GameplayCoverError(action,
             $"The {screen} is open over the run. Close it with menu_select "
             + "(option 'resume' on the pause menu, 'back' elsewhere) before sending gameplay actions.");
     }
+
+    private static Dictionary<string, object?> GameplayCoverError(string action, string message) =>
+        action is "select_bundle" or "confirm_bundle_selection" or "cancel_bundle_selection"
+            ? BundleActionUnavailable(message)
+            : Error(message);
 
     private static Dictionary<string, object?> ExecuteJoinScreenMenuOption(
         NJoinFriendScreen joinScreen,

@@ -29,7 +29,8 @@ public static partial class McpMod
 
         var tree = Engine.GetMainLoop() as SceneTree;
         if (tree?.Root != null && IsAnyFtueVisible(tree.Root))
-            return Error("Blocking popup active. Use menu_select with one of the advertised popup options before gameplay actions.");
+            return GameplayCoverError(action,
+                "Blocking popup active. Use menu_select with one of the advertised popup options before gameplay actions.");
 
         var covered = RunSubmenuBlockingError(tree, action);
         if (covered != null)

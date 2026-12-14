@@ -1,10 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using Godot;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 namespace STS2_MCP;
 
@@ -37,6 +44,109 @@ public static partial class McpMod
         bool visible = IsNodeVisible(screen) && peek is not { IsPeeking: true };
         return ClassifyCardSelectVisibility(visible, peek);
     }
+
+    private sealed record BundleSelectObservation(
+        List<NCardBundle> Bundles,
+        CardSelectVisibility Visibility,
+        bool PreviewShowing,
+        Control? PreviewCards,
+        int? SelectedBundleIndex,
+        Dictionary<int, NClickableControl> SelectableHitboxes,
+        NConfirmButton? ConfirmButton,
+        NBackButton? CancelButton);
+
+    // GET and the three bundle actions use this observation on the game thread.
+    private static BundleSelectObservation ObserveBundleSelect(NChooseABundleSelectionScreen screen)
+    {
+        var selectable = new Dictionary<int, NClickableControl>();
+        if (!IsLiveNode(screen))
+            return new([], ClassifyCardSelectVisibility(false, null), false, null, null, selectable, null, null);
+
+        // Preserve the published order even when the list or individual hitboxes are hidden.
+        var bundles = FindAll<NCardBundle>(screen);
+        var row = screen.GetNodeOrNull<Control>("%BundleRow");
+        var preview = screen.GetNodeOrNull<Control>("%BundlePreviewContainer");
+        var previewCards = screen.GetNodeOrNull<Control>("%Cards");
+        bool previewShowing = IsLiveNode(preview) && preview!.Visible;
+        var peek = GetCardSelectPeekButton(screen);
+        bool phaseVisible = previewShowing ? IsNodeVisible(preview) && IsNodeVisible(previewCards) : IsNodeVisible(row);
+        bool visible = IsNodeVisible(screen) && IsLiveNode(row) && IsLiveNode(preview)
+            && phaseVisible && IsLiveNode(peek) && !peek!.IsPeeking
+            && NMapScreen.Instance?.IsOpen != true && NCapstoneContainer.Instance?.InUse != true
+            && ReferenceEquals(NOverlayStack.Instance?.Peek(), screen)
+            && ReferenceEquals(ActiveScreenContext.Instance.GetCurrentScreen(), screen)
+            && (Engine.GetMainLoop() is not SceneTree tree ||
+                (GetOpenRunSubmenu(tree.Root) == null && !IsAnyFtueVisible(tree.Root)));
+        var visibility = ClassifyCardSelectVisibility(visible, IsLiveNode(peek) ? peek : null);
+
+        bool selectionRead = TryReadSelectedBundle(screen, out var selected);
+        int? selectedIndex = null;
+        if (selected != null)
+        {
+            int index = bundles.FindIndex(bundle => ReferenceEquals(bundle, selected));
+            if (index >= 0)
+                selectedIndex = index;
+        }
+
+        NConfirmButton? confirm = null;
+        NBackButton? cancel = null;
+        if (visible && selectionRead && BundleSelectionIsPending(screen))
+        {
+            if (previewShowing && selectedIndex.HasValue)
+            {
+                confirm = screen.GetNodeOrNull<NConfirmButton>("%Confirm");
+                if (!IsEnabledBundleControl(confirm))
+                    confirm = null;
+                cancel = screen.GetNodeOrNull<NBackButton>("%Cancel");
+                if (!IsEnabledBundleControl(cancel))
+                    cancel = null;
+            }
+            else if (!previewShowing && selected == null)
+            {
+                for (int index = 0; index < bundles.Count; index++)
+                {
+                    var bundle = bundles[index];
+                    if (bundle.Hitbox is { } hitbox && IsDescendantOf(bundle, row!) && IsEnabledBundleControl(hitbox))
+                        selectable.Add(index, hitbox);
+                }
+            }
+        }
+
+        return new(bundles, visibility, previewShowing, previewCards, selectedIndex, selectable, confirm, cancel);
+    }
+
+    private static bool TryReadSelectedBundle(NChooseABundleSelectionScreen screen, out NCardBundle? selected)
+    {
+        try
+        {
+            selected = ReadDeclaredStateField<NCardBundle?>(screen, typeof(NChooseABundleSelectionScreen),
+                "_selectedBundle", whenNull: () => null);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Warn("bundle_select.selected_bundle_index", ex);
+            selected = null;
+            return false;
+        }
+    }
+
+    private static bool BundleSelectionIsPending(NChooseABundleSelectionScreen screen)
+    {
+        try
+        {
+            return GetInstanceFieldValue(screen, "_completionSource")
+                is TaskCompletionSource<IEnumerable<IReadOnlyList<CardModel>>> { Task.IsCompleted: false };
+        }
+        catch (Exception ex)
+        {
+            Warn("bundle_select", ex);
+            return false;
+        }
+    }
+
+    private static bool IsEnabledBundleControl(NClickableControl? control) =>
+        IsNodeVisible(control) && control!.IsEnabled;
 
     private static NPeekButton? GetCardSelectPeekButton(object screen)
     {

@@ -141,7 +141,8 @@ public static partial class McpMod
     /// instead of an unsupported overlay.
     /// 3.1.0: local potion reward base odds and reward context for live combat and its selections,
     /// plus a shared run instance ID for solo map and battle (sts2#1921).
-    public const string StateSchema = "3.1.0";
+    /// 3.2.0: bundle visibility, selectable indices, selected bundle identity and standard solo (sts2#1924).
+    public const string StateSchema = "3.2.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

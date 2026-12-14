@@ -3536,14 +3536,22 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> BuildBundleSelectState(NChooseABundleSelectionScreen screen, RunState runState)
     {
+        var observation = ObserveBundleSelect(screen);
         var state = new Dictionary<string, object?>();
         state["screen_type"] = "bundle";
 
         state["prompt"] = "Choose a bundle.";
+        state["screen_visible"] = observation.Visibility.Visible;
+        state["hidden_by"] = observation.Visibility.HiddenBy;
+        state["reveal_on_action"] = false;
+        state["selectable_indices"] = observation.SelectableHitboxes.Keys.ToArray();
+        state["selected_bundle_index"] = observation.SelectedBundleIndex;
+        state["standard_solo"] = runState.GameMode == GameMode.Standard && !runState.IsCustomGame
+            && runState.Players.Count == 1;
 
         var bundles = new List<Dictionary<string, object?>>();
         int index = 0;
-        foreach (var bundle in FindAll<NCardBundle>(screen))
+        foreach (var bundle in observation.Bundles)
         {
             var cards = new List<Dictionary<string, object?>>();
             int cardIndex = 0;
@@ -3565,13 +3573,10 @@ public static partial class McpMod
         }
         state["bundles"] = bundles;
 
-        var previewContainer = screen.GetNodeOrNull<Godot.Control>("%BundlePreviewContainer");
-        bool previewShowing = previewContainer?.Visible == true;
-        state["preview_showing"] = previewShowing;
+        state["preview_showing"] = observation.PreviewShowing;
 
         var previewCards = new List<Dictionary<string, object?>>();
-        var previewCardsContainer = screen.GetNodeOrNull<Godot.Control>("%Cards");
-        if (previewCardsContainer != null)
+        if (observation.PreviewCards is { } previewCardsContainer)
         {
             int previewIndex = 0;
             foreach (var holder in FindAll<NPreviewCardHolder>(previewCardsContainer))
@@ -3587,10 +3592,8 @@ public static partial class McpMod
         }
         state["preview_cards"] = previewCards;
 
-        var cancelButton = screen.GetNodeOrNull<NBackButton>("%Cancel");
-        var confirmButton = screen.GetNodeOrNull<NConfirmButton>("%Confirm");
-        state["can_cancel"] = cancelButton?.IsEnabled == true;
-        state["can_confirm"] = confirmButton?.IsEnabled == true;
+        state["can_cancel"] = observation.CancelButton != null;
+        state["can_confirm"] = observation.ConfirmButton != null;
         state["decision_context"] = BuildDecisionContext("bundle", null, runState, null);
 
         return state;

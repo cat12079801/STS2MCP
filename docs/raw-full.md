@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.1.0",      // Contract version (semver) — see below
+  "schema": "3.2.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -186,7 +186,7 @@ on it, not on the schema number: an older build ignores unknown request paramete
 sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.1.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.2.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -207,7 +207,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.1.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.2.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -329,6 +329,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   対象別のダメージプレビューはゲームのカードの試算と同じ `DamagePreviewTiming.Immediate` を渡す（値は v0.114.0 と同じ。範囲攻撃の印 `IsAoe` の変数は例外）。
   休憩所でワッピーの復活の演出（`NWuppyReviveVfx`）が出ている間は `overlay` でなく `rest_site` を返し、解決中の理由 [`rest_site_vfx`](#解決中の判定is_resolving--resolving_reasons) を付ける。
 - **3.1.0** — 進行中の戦闘とその選択画面に本人のポーション報酬基礎率と[現在室の投影条件](#戦闘中のポーション報酬の投影条件schema-310)を加える。単人の地図と戦闘をラン実体 ID で照合できる（`cat12079801/sts2#1921`）。
+- **3.2.0** — 束選択に前面性、選択可能な index、選択中の束の index、標準ソロの判定を加える。確定・取消の可否も束操作と同じ観測から判定する（`cat12079801/sts2#1924`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -5220,6 +5221,12 @@ Choose between bundles of cards (e.g. from Scroll Boxes relic).
   "bundle_select": {
     "screen_type": "bundle",
     "prompt": "Choose a bundle.",
+    "screen_visible": true,
+    "hidden_by": null,
+    "reveal_on_action": false,
+    "selectable_indices": [0],
+    "selected_bundle_index": null,
+    "standard_solo": true,
     "bundles": [
       {
         "index": 0,
@@ -5249,6 +5256,21 @@ Choose between bundles of cards (e.g. from Scroll Boxes relic).
   "player": { ... }
 }
 ```
+
+Schema 3.2.0 の束選択では、以下の状態を公開する。
+
+| 欄 | 型 | 判定 |
+|---|---|---|
+| `screen_visible` | bool | 生きた `NChooseABundleSelectionScreen` が `NOverlayStack.Peek()` と `ActiveScreenContext.GetCurrentScreen()` の両方に一致し、一覧では `%BundleRow`、プレビューでは `%BundlePreviewContainer` とその `%Cards` がツリー上で見える。地図・capstone・モーダル・カード詳細・ランのサブメニュー等が入力を覆う場合や、覗き見中、表示判定に必要なノードの読取失敗では false。 |
+| `hidden_by` | string または null | `map`、`capstone`、`peek`、`unknown` のいずれか。前面では null。 |
+| `reveal_on_action` | bool | 常に false。束操作は覆いを閉じずに拒否する。 |
+| `selectable_indices` | int[] | 前面の未選択一覧にある、ツリー上で見えて有効な `NCardBundle.Hitbox` の公開 index。覆い、プレビュー、選択状態の読取失敗、完了済みでは空配列。個々の hitbox の可否は `bundles` の内容・並び・index に影響しない。 |
+| `selected_bundle_index` | int または null | `_selectedBundle` と候補ノードの参照が一致した位置。未選択・読取不能・参照が候補に無い場合は null。 |
+| `preview_showing` | bool | `%BundlePreviewContainer.Visible` の局所フラグ。前面性は `screen_visible` で確認する。 |
+| `can_confirm` / `can_cancel` | bool | 前面のプレビューで選択中の束が同定でき、`_completionSource.Task` が未完了で、該当の `%Confirm` / `%Cancel` がツリー上で見えて有効。 |
+| `standard_solo` | bool | `RunState.GameMode == GameMode.Standard`、`IsCustomGame == false`、`Players.Count == 1` のすべてを満たす。 |
+
+`decision_context` は開いた入口、元の効果、選んでいる本人を照合するために使う。巻物箱（`SCROLL_BOXES`）は `ScrollBoxes.AfterObtained` から `CardSelectCmd.FromChooseABundleScreen` を呼ぶ。選択はプレビューを開き、取消は選択を取り消して一覧に戻る。確定後は `ScrollBoxes.AfterObtained` が選んだ束の札をデッキに順次追加するので、全札の追加と戻り先は独立した次の GET で確かめる。
 
 ### `relic_select` — Relic Choice Overlay
 
@@ -6273,11 +6295,13 @@ Open a bundle preview in the bundle selection screen.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `index` | int | Yes | 0-based bundle index |
+| `index` | int | Yes | 0-based bundle index from `bundle_select.selectable_indices` |
+
+3つの束操作は、ゲームスレッドで最新の前面性と操作可否を再確認してから対象を1回押す。操作できなければ `status: error` を返し、覆いと束には入力しない。再取得した state から次にできる操作を判断する。
 
 ### `confirm_bundle_selection`
 
-Confirm the currently previewed bundle.
+Confirm the currently previewed bundle when `bundle_select.can_confirm` is true.
 
 ```json
 { "action": "confirm_bundle_selection" }
@@ -6285,7 +6309,7 @@ Confirm the currently previewed bundle.
 
 ### `cancel_bundle_selection`
 
-Cancel the bundle preview.
+Cancel the bundle preview when `bundle_select.can_cancel` is true.
 
 ```json
 { "action": "cancel_bundle_selection" }
