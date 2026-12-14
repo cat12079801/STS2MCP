@@ -55,7 +55,7 @@ namespace MegaCrit.Sts2.Core.Models
     {
         public virtual ModelId Id => new(GetType().Name);
         public bool IsMelted { get; set; }
-        public MegaCrit.Sts2.Core.Localization.LocString Title => new("relics", Id.Entry + ".title");
+        public virtual MegaCrit.Sts2.Core.Localization.LocString Title => new("relics", Id.Entry + ".title");
         public string DynamicDescription => "";
         public bool IsTradable { get; set; } = true;
         public Player? Owner { get; set; }
@@ -75,7 +75,7 @@ namespace MegaCrit.Sts2.Core.Models
         public bool IsCanonical => !IsMutable;
         public RelicModel CanonicalInstance => Template ?? this;
         public virtual string Rarity => "Event";
-        public IEnumerable<object> HoverTipsExcludingRelic => [];
+        public IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> HoverTipsExcludingRelic => [];
         protected virtual IEnumerable<MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVar> CanonicalVars => [];
     }
     public sealed class CardModel(string id, CardType type) : AbstractModel
@@ -129,7 +129,8 @@ namespace MegaCrit.Sts2.Core.Models
             _level -= count;
             _finalized = true;
         }
-        public IEnumerable<object> HoverTips => [];
+        public IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> HoverTips { get; init; } = [];
+        public string Description => "Card description";
         public string ReadCost() => FailUpgradedCost ? throw new InvalidOperationException("cannot read cost") : "1";
         public string GetDescriptionForPile(PileType pile) => FailUpgradedDescription && !_finalized
             ? throw new FormatException("Cannot format upgraded description")

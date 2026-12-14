@@ -136,6 +136,7 @@ public static partial class McpMod
         Console.WriteLine("Event random effect inputs contract checks passed.");
         CheckEventOptionKeys();
         CheckEventRelicOffers();
+        CheckHoverTipFormatting();
         Console.WriteLine("Event option keys and lethal verdict contract checks passed (solo and multiplayer).");
         Console.WriteLine("Event enchantment targets contract checks passed (solo and multiplayer).");
         Console.WriteLine($"AncientDeckTargetsContract: {_checks} checks passed");

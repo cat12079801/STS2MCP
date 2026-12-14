@@ -143,7 +143,7 @@ namespace MegaCrit.Sts2.Core.HoverTips
 {
     public sealed record CardHoverTip(CardModel Card) : IHoverTip
     {
-        public string Id => Card.Id.Entry;
+        public string Id => "CARD." + Card.Id.Entry + (Card.IsUpgraded ? "+" : "");
         public AbstractModel CanonicalModel => Card;
     }
 }
@@ -277,7 +277,6 @@ namespace STS2_MCP
         private static bool IsNodeVisible(NEventOptionButton button) => button.Visible;
         private static bool IsNodeVisible(Godot.Control node) => node.Visible && node.AncestorsVisible;
         private static Dictionary<string, object?> Error(string message) => new() { ["status"] = "error", ["error"] = message };
-        private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<object> tips, bool strict = false) => [];
         private static List<Dictionary<string, object?>> BuildAllPlayersState(RunState runState) => [];
         private static Dictionary<string, object?> BuildCardInfo(CardModel card, PileType pile)
             => new()

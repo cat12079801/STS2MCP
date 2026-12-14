@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 
@@ -7,9 +8,22 @@ namespace MegaCrit.Sts2.Core.HoverTips
     {
         string Id { get; }
         AbstractModel? CanonicalModel { get; }
+
+        // Ordinary tips only. The game handles smart/instanced powers and combined melodies.
+        static IEnumerable<IHoverTip> RemoveDupes(IEnumerable<IHoverTip> tips)
+        {
+            var result = new List<IHoverTip>();
+            foreach (var tip in tips)
+            {
+                if (!string.IsNullOrEmpty(tip.Id))
+                    result.RemoveAll(previous => previous.Id == tip.Id);
+                result.Add(tip);
+            }
+            return result;
+        }
     }
 
-    public sealed record HoverTip(string Id, string Title, string Description, AbstractModel? CanonicalModel = null) : IHoverTip;
+    public readonly record struct HoverTip(string Id, string? Title, string Description, AbstractModel? CanonicalModel = null) : IHoverTip;
 }
 
 namespace MegaCrit.Sts2.Core.Models.Events
@@ -52,11 +66,19 @@ namespace MegaCrit.Sts2.Core.Models.Events
     }
 }
 
+namespace MegaCrit.Sts2.Core.Models
+{
+    public sealed class PowerModel : AbstractModel;
+}
+
 namespace MegaCrit.Sts2.Core.Models.Relics
 {
     public abstract class TestRelic(string id) : RelicModel { public override ModelId Id => new(id); }
     public sealed class SwordOfStone() : TestRelic("SWORD_OF_STONE");
-    public sealed class PollinousCore() : TestRelic("POLLINOUS_CORE");
+    public sealed class PollinousCore() : TestRelic("POLLINOUS_CORE")
+    {
+        public override LocString Title => new("花粉の核") { LocTable = "relics", LocEntryKey = "POLLINOUS_CORE.title" };
+    }
     public sealed class ForgottenSoul() : TestRelic("FORGOTTEN_SOUL");
     public sealed class ChosenCheese() : TestRelic("CHOSEN_CHEESE");
     public sealed class FresnelLens() : TestRelic("FRESNEL_LENS");

@@ -146,7 +146,8 @@ public static partial class McpMod
     /// 3.4.0: Ancient dialogue line index and blessing input readiness (sts2#1926).
     /// 3.5.0: Relic pickup deck targets, shop enchantment snapshots, and selection deck indices (sts2#1927).
     /// 3.6.0: Presented relic gains and exchanges on ordinary event options (sts2#1858).
-    public const string StateSchema = "3.6.0";
+    /// 3.7.0: Relic model IDs on relic hover tips (sts2#1889).
+    public const string StateSchema = "3.7.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

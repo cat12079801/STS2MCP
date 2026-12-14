@@ -475,6 +475,8 @@ public static partial class McpMod
                     string? tipId = SafeGetText(() => tip.Id);
                     if (!string.IsNullOrWhiteSpace(tipId))
                         entry["id"] = tipId;
+                    if (tip is HoverTip { CanonicalModel: RelicModel relic })
+                        entry["relic_id"] = relic.Id.Entry;
                     if (string.IsNullOrWhiteSpace(description))
                         entry["description_missing"] = true;
 

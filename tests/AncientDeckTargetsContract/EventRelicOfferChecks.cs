@@ -136,9 +136,43 @@ public static partial class McpMod
         statueLocal.IsFinished = false;
         run.IsCustomGame = false;
 
+        const string deepest = "COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.";
+        const string coreTipId = "LocString with Title=relics.POLLINOUS_CORE.title and Description=relics.POLLINOUS_CORE.description";
+        const string coreDescription = "4ターンごとに、追加でカードを2枚引く。";
+        var colossalFlower = new ColossalFlower();
+        var colossalFlowerLocal = new ColossalFlower { CanonicalInstance = colossalFlower };
+        var core = ModelDb.Relic<PollinousCore>();
+        var coreOption = Option(deepest + "POLLINOUS_CORE", null,
+            new HoverTip(coreTipId, core.Title.GetFormattedText(), coreDescription, core.CanonicalInstance)) with
+        {
+            Title = new LocString("中心へ") { LocEntryKey = deepest + "POLLINOUS_CORE.title" },
+            WillKillPlayer = _ => false
+        };
+        var deepestRoom = Open(colossalFlower, colossalFlowerLocal, "REACH_DEEPER_2",
+            Option(deepest + "EXTRACT_INSTEAD"), coreOption);
+        var deepestState = Snapshot(deepestRoom);
+        var coreRow = Row(deepestState, 1);
+        var coreTips = coreRow.GetProperty("keywords");
+        Check(coreTips.GetArrayLength() == 1 && JsonElement.DeepEquals(coreTips[0],
+            JsonSerializer.SerializeToElement(new { id = coreTipId, relic_id = "POLLINOUS_CORE", name = "花粉の核", description = coreDescription })),
+            "flower's second row keeps the original tip ID and display and adds the canonical relic ID");
+        var coreOffer = Offer(deepestState, 1);
+        Check(coreOffer.GetProperty("known").GetBoolean() &&
+            JsonElement.DeepEquals(coreOffer.GetProperty("gain").GetProperty("id"), coreTips[0].GetProperty("relic_id")),
+            "the flower row's tip and existing relic offer agree on the gained relic");
+        Check(coreRow.GetProperty("index").GetInt32() == 1 && !coreRow.GetProperty("will_kill_player").GetBoolean() &&
+            !coreRow.TryGetProperty("relic_name", out _) && !coreRow.TryGetProperty("relic_description", out _),
+            "the flower row keeps its index, lethal flag and hover-only relic display");
+        var nectarRow = Row(deepestState, 0);
+        Check(nectarRow.GetProperty("text_key").GetString() == deepest + "EXTRACT_INSTEAD" &&
+            nectarRow.GetProperty("keywords").GetArrayLength() == 0 && !nectarRow.TryGetProperty("relic_offer", out _),
+            "the nectar row keeps its existing state");
+        Check(ExecuteChooseEventOption(new() { ["index"] = nectarRow.GetProperty("index") })["status"] is "ok" &&
+            NEventRoom.Instance!.Buttons.Select(button => button.Clicks).SequenceEqual(new[] { 1, 0 }),
+            "reading a relic tip leaves the nectar action mapped to the same button");
+
         foreach (var (canonical, local, page, key, relic, hasTip) in new (EventModel, EventModel, string, string, RelicModel, bool)[]
         {
-            (new ColossalFlower(), new ColossalFlower(), "REACH_DEEPER_2", "POLLINOUS_CORE", ModelDb.Relic<PollinousCore>(), true),
             (new GraveOfTheForgotten(), new GraveOfTheForgotten(), "INITIAL", "ACCEPT", ModelDb.Relic<ForgottenSoul>(), true),
             (new RoomFullOfCheese(), new RoomFullOfCheese(), "INITIAL", "SEARCH", ModelDb.Relic<ChosenCheese>(), true),
             (new DrowningBeacon(), new DrowningBeacon(), "INITIAL", "CLIMB", ModelDb.Relic<FresnelLens>(), true),
