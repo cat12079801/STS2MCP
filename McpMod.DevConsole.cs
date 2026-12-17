@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
@@ -7,14 +8,18 @@ using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.DevConsole;
 using MegaCrit.Sts2.Core.DevConsole.ConsoleCommands;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Debug;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Timeline;
 
 namespace STS2_MCP;
 
 public static partial class McpMod
 {
     private static bool _devConsoleEnabled;
+    private const string UnlockEpochsCommand = "unlock epochs";
 
     // Exact CmdName values, not class names. RemoveCardConsoleCmd uses remove_card.
     private static readonly HashSet<string> DevConsoleAllowedCommands = new(StringComparer.Ordinal)
@@ -54,8 +59,11 @@ public static partial class McpMod
         if (string.IsNullOrWhiteSpace(command))
             return DevConsoleResult(command, false, "dev_console requires a non-empty string 'command'.");
 
-        // Match DevConsole.ProcessCommand exactly. Do not rewrite the dispatched string.
-        name = command.Trim().Split(' ')[0].ToLowerInvariant();
+        // Match the game's command-name parsing. The unlock exception requires exactly one ASCII space.
+        string trimmed = command.Trim();
+        name = trimmed.Split(' ')[0].ToLowerInvariant();
+        if (name == "unlock" && trimmed.Equals(UnlockEpochsCommand, StringComparison.OrdinalIgnoreCase))
+            return null;
         return DevConsoleAllowedCommands.Contains(name) ? null
             : DevConsoleResult(command, false, $"Console command '{name}' is not allowed by dev_console.");
     }
@@ -72,8 +80,13 @@ public static partial class McpMod
         try
         {
             var run = RunManager.Instance;
-            if (run.IsInProgress && !run.IsSingleplayerOrFakeMultiplayer)
-                return DevConsoleResult(command, false, "dev_console is only supported by the singleplayer endpoint outside multiplayer runs.");
+            if (run.IsInProgress)
+            {
+                if (name == "unlock")
+                    return DevConsoleResult(command, false, "unlock epochs requires that no run is in progress.");
+                if (!run.IsSingleplayerOrFakeMultiplayer)
+                    return DevConsoleResult(command, false, "dev_console is only supported by the singleplayer endpoint outside multiplayer runs.");
+            }
         }
         catch (Exception)
         {
@@ -104,10 +117,15 @@ public static partial class McpMod
             if (implementation == null || implementation.GetType().Assembly != typeof(DevConsole).Assembly)
                 return DevConsoleResult(command, false,
                     $"Console command '{name}' is not implemented by the game's assembly (possibly overridden by another mod); execution refused.");
+            if (name == "unlock" && implementation.GetType() != typeof(UnlockConsoleCmd))
+                return DevConsoleResult(command, false, "The registry does not contain the game's UnlockConsoleCmd; execution refused.");
 
             // Last check before the command runs, in the same main-thread frame (sts2#1037).
             if (guard != null && CheckScenarioSetupGuardForConsole(command, guard) is { } refused)
                 return refused;
+
+            if (name == "unlock")
+                return ExecuteUnlockEpochs(console, command);
 
             CmdResult cmdResult = console.ProcessCommand(command);
             task = cmdResult.task;
@@ -116,6 +134,76 @@ public static partial class McpMod
         catch (Exception ex)
         {
             return DevConsoleResult(command, false, $"Console command failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    // Read values by character ID. Missing stats in a new profile need no entry or write.
+    private static (Dictionary<ModelId, int> Characters, int Multiplayer, int Blitz) ReadAscensionLimits(ProgressState progress)
+        => (progress.CharacterStats.ToDictionary(entry => entry.Key, entry => entry.Value.MaxAscension),
+            progress.MaxMultiplayerAscension, progress.MaxBlitzAscension);
+
+    private static Dictionary<string, object?> ExecuteUnlockEpochs(DevConsole console, string command)
+    {
+        SaveManager save;
+        IReadOnlyList<string> epochIds;
+        (Dictionary<ModelId, int> Characters, int Multiplayer, int Blitz) before;
+        int revealedBefore;
+        try
+        {
+            save = SaveManager.Instance;
+            if (!save.IsProfileInitialized)
+                return DevConsoleResult(command, false, "Cannot verify the active profile; unlock epochs execution refused.");
+            if (save.HasRunSave || save.HasMultiplayerRunSave)
+                return DevConsoleResult(command, false, "unlock epochs requires that no saved run can be resumed.");
+
+            epochIds = EpochModel.AllEpochIds;
+            var progress = save.Progress;
+            before = ReadAscensionLimits(progress);
+            revealedBefore = epochIds.Count(progress.IsEpochRevealed);
+        }
+        catch (Exception ex)
+        {
+            return DevConsoleResult(command, false,
+                $"Cannot verify saved runs or profile progress; unlock epochs execution refused: {ex.Message}");
+        }
+
+        Dictionary<string, object?> result;
+        try
+        {
+            // The game lowercases the verb only. Always dispatch the exact, lowercase command.
+            CmdResult cmdResult = console.ProcessCommand(UnlockEpochsCommand);
+            if (cmdResult.task != null)
+                return DevConsoleResult(command, false, "unlock epochs returned an unexpected task after dispatch; progress could not be verified.");
+            result = DevConsoleResult(command, cmdResult.success, cmdResult.msg);
+        }
+        catch (Exception ex)
+        {
+            result = DevConsoleResult(command, false, $"Console command failed: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        try
+        {
+            var progress = save.Progress;
+            var after = ReadAscensionLimits(progress);
+            bool ascensionUnchanged = before.Multiplayer == after.Multiplayer && before.Blitz == after.Blitz
+                && before.Characters.Count == after.Characters.Count
+                && before.Characters.All(entry => after.Characters.TryGetValue(entry.Key, out int limit) && limit == entry.Value);
+            int revealedAfter = epochIds.Count(progress.IsEpochRevealed);
+            if (!ascensionUnchanged)
+                result = DevConsoleResult(command, false, "Ascension limits changed during unlock epochs.");
+            else if (result["success"] is true && revealedAfter != epochIds.Count)
+                result = DevConsoleResult(command, false, "unlock epochs finished with epochs still unrevealed.");
+
+            result["ascension_unchanged"] = ascensionUnchanged;
+            result["epochs_revealed_before"] = revealedBefore;
+            result["epochs_revealed_after"] = revealedAfter;
+            result["epochs_total"] = epochIds.Count;
+            return result;
+        }
+        catch (Exception ex)
+        {
+            return DevConsoleResult(command, false,
+                $"Cannot verify profile progress after dispatching unlock epochs: {ex.Message}");
         }
     }
 

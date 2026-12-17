@@ -1,7 +1,7 @@
-# 開発コンソール API（検証用）
+# 開発コンソール API
 
-`POST /api/v1/singleplayer` に `dev_console` アクションを追加する。MCP ツールの追加はない。
-検証用のランでだけ有効にする。コマンドはランや保存内容に影響しうる。
+`POST /api/v1/singleplayer` の `dev_console` アクションは、検証用の局面作成とプロファイルの年代記解放に使える。
+コマンドはランや保存内容に影響しうる。
 マルチプレイのエンドポイントでは提供しない。既存のランモード違いの HTTP 409 も適用される。
 
 ## 有効にする方法
@@ -95,6 +95,26 @@ Task の例外時は、ゲームの `TaskHelper.LogTaskExceptions` がログを�
 `SentryService.CaptureException` を呼ぶ（手動コンソールと同じ挙動。キャンセル例外は除く）。
 期限切れ後の Task もゲーム側の `TaskHelper.RunSafely` が観測し、MOD 側で追加の観測はしない。
 
+## 攻略用プロファイルの年代記を全解放する
+
+対象のプロファイルを選び、`dev_console_enabled` を有効にした状態で送る。
+アクティブなランや再開可能な保存ランがあるとき、ランの有無やプロファイルの進捗を確認できないときは拒否する。
+解放済みのカード・レリック・ポーションの候補は、新しく始めるランに反映される。
+
+```json
+{"action":"dev_console","command":"unlock epochs"}
+```
+
+前後の空白と大小文字を除き、`unlock epochs` と完全に一致する入力を受け付ける。
+単語の間は半角スペース1個。ゲームは `Trim()` の後に半角スペースで分割し、空白だけの引数を取り除き、
+コマンド名だけを小文字化する。API はこのコマンドに限り小文字の `unlock epochs` をゲームに渡し、応答の `command` に元の入力を返す。
+
+登録されたゲーム本体の `UnlockConsoleCmd` が全エポックを `Revealed` にし、`SaveProgressFile` を呼ぶ。
+同じメインスレッドの呼び出しで、実行前後のキャラクター別 `MaxAscension`、`MaxMultiplayerAscension`、`MaxBlitzAscension` を照合する。
+応答の `ascension_unchanged: true` は全項目の一致を示す。差分があれば `ascension_unchanged: false` と `success: false` を返す。
+`epochs_revealed_before`、`epochs_revealed_after`、`epochs_total` はゲームが定義する年代記のうち、実行前後に解放済みの数と総数を示す。
+実行後に未解放の年代記が残る場合や、進捗を確認できない場合も `success: false` を返す。件数はメモリ上の進捗を示す。
+
 ## 戦闘外の準備に限る条件（`scenario_setup_guard`、検証用）
 
 検証用の採取（`cat12079801/sts2#1016`・`#1037`）では、body に次を付けて「戦闘外の準備の画面でだけ実行する」条件にできる。
@@ -152,7 +172,7 @@ env STS2_NOWAIT=1 bin/sts2-api act skip_relic_selection
 
 ## 許可リストと実名
 
-局面作成と、設計で指定された `dump` / `log` の診断用途に限定する。
+局面作成、`dump` / `log` による診断、年代記の全解放に使える。
 以下は参照ゲームソースの `MegaCrit.Sts2.Core.DevConsole.ConsoleCommands` 配下で照合した実名。
 
 | 許可する名前 | 出典クラス・プロパティ |
@@ -183,6 +203,7 @@ env STS2_NOWAIT=1 bin/sts2-api act skip_relic_selection
 | `die` | `DieConsoleCmd.CmdName` |
 | `dump` | `DumpConsoleCmd.CmdName` |
 | `log` | `LogConsoleCmd.CmdName` |
+| `unlock epochs` | `UnlockConsoleCmd.CmdName` の `epochs`（ID なし、ラン外のみ） |
 
 設計上の `remove` は存在せず、`RemoveCardConsoleCmd.CmdName` は **`remove_card`**。
 `remove` の別名は作らず拒否する。`ApplyPowerConsoleCmd` は `power`、
@@ -193,7 +214,7 @@ env STS2_NOWAIT=1 bin/sts2-api act skip_relic_selection
 
 | 拒否する名前 | 理由 |
 |---|---|
-| `unlock` | プロフィール進捗を変更し `SaveProgressFile` で保存するため |
+| `unlock`、`unlock all`、`unlock ascensions`、`unlock cards`、`unlock epochs ID` など | プロファイルの進捗変更は上記の `unlock epochs` だけを許可する。`unlock all` と `unlock ascensions` は最大アセンションを書き換える |
 | `cloud` / `leaderboard` / `achievement` / `sentry` / `getlogs` | 外部サービスとの連携・データ送信を行うため |
 | `multiplayer` | マルチプレイの操作は本 API の局面作成の範囲外のため |
 | `instant` / `trailer` / `art` / `bestiary` / `open` | 画面・設定・表示モード等を操作するため |
@@ -209,10 +230,10 @@ env STS2_NOWAIT=1 bin/sts2-api act skip_relic_selection
 インスタンスとともにゲーム終了まで残るため、別のランでの送信が無効化として働く場合もある。
 無効化では Strength / Buffer / Regen の Power を除去し、本来持っていた筋力も消えうる。
 
-名前の判定は `DevConsole.ProcessCommand(string)` と同じ `Trim().Split(' ')[0].ToLowerInvariant()`。
+名前の判定は `DevConsole.ProcessCommand(string)` と同じ `Trim().Split(' ')[0].ToLowerInvariant()`。`unlock epochs` は上記の全文一致も確認する。
 コマンド名の大小文字は区別しない。ASCII スペースだけで分割し、内部のタブや改行を別コマンドの
-区切りと解釈しない。引数の引用符・エスケープ・連続空白を MOD で再解釈したり書き換えたりせず、
-元の文字列をゲームへ渡す。複数コマンドの実行やシェルとしての解釈は行わない。
+区切りと解釈しない。局面作成と診断のコマンドは元の文字列をゲームへ渡す。
+複数コマンドの実行やシェルとしての解釈は行わない。
 
 ## エンシェントの複数行会話の採取準備
 

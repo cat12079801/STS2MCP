@@ -74,7 +74,7 @@
   `potion_availability: 1`。0 は未実装）。古い build は未知の引数を無視するので、クライアントはこれで機能を確かめてから条件付きの要求を送る（schema 10、`cat12079801/sts2#1037`。
   `potion_availability` は schema 11、`cat12079801/sts2#1012`）
 - **ブラウザからの要求を拒否する**: `Origin` や `Sec-Fetch-*`・`Referer` がある要求は処理前に 403。`Host` は `127.0.0.1:<port>` / `localhost:<port>` だけ。POST は JSON の `Content-Type` が必須（#69）
-- **開発コンソール API（検証用・既定は無効）**: `STS2_MCP.conf` の `dev_console_enabled: true` で、許可リスト内のコマンドを `dev_console` アクションで送れる。詳細は [`dev-console.md`](dev-console.md)（#68）。
+- **開発コンソール API（既定は無効）**。`STS2_MCP.conf` の `dev_console_enabled: true` で、許可リスト内のコマンドを `dev_console` アクションで送れる。`unlock epochs` は進行中または再開可能なランがないプロファイルですべての年代記を解放し、実行前後の最大アセンションの一致と解放数を返す。[開発コンソール API の仕様](dev-console.md)
   body に `scenario_setup_guard: {version: 1, expected_screen}` を付けると、実行の直前にメインスレッドで上の判定をやり直し、許されないか画面が動いていれば実行しない。
   未知の版・画面・キーは拒否する（schema 10、`cat12079801/sts2#1037`）
 

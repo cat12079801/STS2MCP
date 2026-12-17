@@ -11,6 +11,7 @@ namespace Godot
 namespace MegaCrit.Sts2.Core.DevConsole.ConsoleCommands
 {
     public class AbstractConsoleCmd { }
+    public class UnlockConsoleCmd : AbstractConsoleCmd { }
 }
 namespace MegaCrit.Sts2.Core.DevConsole
 {
@@ -58,10 +59,54 @@ namespace MegaCrit.Sts2.Core.Runs
     public class RunManager
     {
         public static bool Unreadable;
+        public static Action OnRead = () => { };
         private static readonly RunManager Current = new();
-        public static RunManager Instance => Unreadable ? throw new InvalidOperationException() : Current;
+        public static RunManager Instance
+        {
+            get
+            {
+                OnRead();
+                return Unreadable ? throw new InvalidOperationException() : Current;
+            }
+        }
         public bool IsInProgress { get; set; } = true;
         public bool IsSingleplayerOrFakeMultiplayer { get; set; } = true;
+    }
+}
+namespace MegaCrit.Sts2.Core.Models
+{
+    public sealed record ModelId(string Category, string Entry);
+}
+namespace MegaCrit.Sts2.Core.Saves
+{
+    public class CharacterStats
+    {
+        public int MaxAscension { get; set; }
+    }
+    public class ProgressState
+    {
+        public Dictionary<Models.ModelId, CharacterStats> CharacterStats { get; } = new();
+        public int MaxMultiplayerAscension { get; set; }
+        public int MaxBlitzAscension { get; set; }
+        public HashSet<string> RevealedEpochs { get; } = new();
+        public bool IsEpochRevealed(string id) => RevealedEpochs.Contains(id);
+    }
+    public class SaveManager
+    {
+        public static SaveManager Instance { get; } = new();
+        public bool IsProfileInitialized { get; set; } = true;
+        public Func<bool> ReadHasRunSave { get; set; } = () => false;
+        public bool HasRunSave => ReadHasRunSave();
+        public bool HasMultiplayerRunSave { get; set; }
+        public Func<ProgressState> ReadProgress { get; set; } = () => throw new InvalidOperationException("progress not configured");
+        public ProgressState Progress => ReadProgress();
+    }
+}
+namespace MegaCrit.Sts2.Core.Timeline
+{
+    public class EpochModel
+    {
+        public static IReadOnlyList<string> AllEpochIds { get; } = ["NEOW", "RELIC1", "POTION1"];
     }
 }
 namespace STS2_MCP

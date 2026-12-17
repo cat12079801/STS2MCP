@@ -5,7 +5,10 @@ using System.Reflection.Emit;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.DevConsole.ConsoleCommands;
 using MegaCrit.Sts2.Core.DevConsole;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Debug;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Timeline;
 
 STS2_MCP.McpMod.RunContractChecks();
 
@@ -57,9 +60,13 @@ namespace STS2_MCP
             {
                 Configure(config);
                 Rejected("energy 10");
+                Rejected("unlock epochs");
             }
             Configure("{\"dev_console_enabled\":true}");
             foreach (var command in new string?[] { null, "", " \t\n ", "unlock", "UNLOCK all",
+                "unlock ascensions", "unlock cards", "unlock epochs NEOW", "unlock  epochs",
+                "unlock\tepochs", "unlock \tepochs", "unlock\nepochs", "unlock\u00a0epochs",
+                "unlock epochs\nall", "unlock epochs;unlock all", "unlock \"epochs\"",
                 "cloud", "achievement", "leaderboard", "multiplayer", "sentry", "getlogs", "open",
                 "art", "trailer", "bestiary", "ancient", "instant", "help", "clear", "exit", "remove",
                 "unknown", "energy\t10", "energy\n10", "energy;unlock", "energy\u00a010" })
@@ -86,6 +93,119 @@ namespace STS2_MCP
             Rejected("energy 10");
             Check((Start("energy 10")["error"] as string)!.Contains("Cannot verify"), "run mode fails closed");
             RunManager.Unreadable = false;
+
+            CheckUnlockEpochs();
+
+            void CheckUnlockEpochs()
+            {
+                const string command = "unlock epochs";
+                var run = RunManager.Instance;
+                var save = SaveManager.Instance;
+                var progress = new ProgressState { MaxMultiplayerAscension = 4, MaxBlitzAscension = 5 };
+                var ironclad = new ModelId("CHARACTER", "IRONCLAD");
+                var silent = new ModelId("CHARACTER", "SILENT");
+                progress.CharacterStats.Add(ironclad, new() { MaxAscension = 3 });
+                progress.CharacterStats.Add(silent, new() { MaxAscension = 7 });
+                progress.RevealedEpochs.UnionWith(["NEOW", "UNKNOWN_EPOCH"]);
+
+                var order = new List<string>();
+                RunManager.OnRead = () => order.Add(InDispatch ? "run" : "run outside dispatch");
+                save.ReadHasRunSave = () => InDispatch ? false : throw new InvalidOperationException("save read outside dispatch");
+                save.ReadProgress = () =>
+                {
+                    order.Add(InDispatch ? "progress" : "progress outside dispatch");
+                    return progress;
+                };
+                CmdResult RevealEpochs(string input)
+                {
+                    order.Add(InDispatch ? "execute" : "execute outside dispatch");
+                    if (input != command) throw new InvalidOperationException("the game's epochs argument is case-sensitive");
+                    progress.RevealedEpochs.UnionWith(EpochModel.AllEpochIds);
+                    return new(true, "game unlocked epochs");
+                }
+                Dictionary<string, object?> Execute(string input)
+                    => ExecuteDevConsole(null!, Args(false), input, 0);
+                console.Execute = RevealEpochs;
+                console.Override("unlock", new UnlockConsoleCmd());
+                Rejected(command);
+                Check(order.SequenceEqual(["run"]), "active run rejected inside dispatch before progress reads");
+                run.IsInProgress = false;
+                RunManager.Unreadable = true;
+                Rejected(command);
+                RunManager.Unreadable = false;
+                save.ReadHasRunSave = () => true;
+                Rejected(command);
+                save.ReadHasRunSave = () => throw new InvalidOperationException("run save unreadable");
+                Rejected(command);
+                save.ReadHasRunSave = () => false;
+                save.HasMultiplayerRunSave = true;
+                Rejected(command);
+                save.HasMultiplayerRunSave = false;
+                save.IsProfileInitialized = false;
+                Rejected(command);
+                save.IsProfileInitialized = true;
+                console.Register("unlock");
+                Rejected(command);
+                console.Override("unlock", new UnlockConsoleCmd());
+
+                order.Clear();
+                foreach (var (input, expectedBefore) in new[] { (command, 1), (" \tUnLoCk EpOcHs\r\n", 3), ("UNLOCK EPOCHS", 3) })
+                {
+                    var observed = Execute(input);
+                    Check(observed["success"] is true && observed["message"] as string == "game unlocked epochs"
+                        && observed["ascension_unchanged"] is true && Equals(observed["command"], input)
+                        && console.LastCommand == command, $"epochs accepted and dispatched canonically: {input}");
+                    Check(Equals(observed["epochs_revealed_before"], expectedBefore)
+                        && Equals(observed["epochs_revealed_after"], 3) && Equals(observed["epochs_total"], 3), "count only known revealed epochs");
+                    Check(order.SequenceEqual(["run", "progress", "execute", "progress"]), "check and execute within one main-thread dispatch");
+                    order.Clear();
+                }
+                Check(progress.CharacterStats.Count == 2, "missing character stats stay absent");
+
+                foreach (var (label, mutate, reset) in new (string, Action, Action)[]
+                {
+                    ("character values with equal sum", () =>
+                    {
+                        progress.CharacterStats[ironclad].MaxAscension++;
+                        progress.CharacterStats[silent].MaxAscension--;
+                    }, () =>
+                    {
+                        progress.CharacterStats[ironclad].MaxAscension--;
+                        progress.CharacterStats[silent].MaxAscension++;
+                    }),
+                    ("multiplayer", () => progress.MaxMultiplayerAscension++, () => progress.MaxMultiplayerAscension--),
+                    ("blitz", () => progress.MaxBlitzAscension--, () => progress.MaxBlitzAscension++),
+                })
+                {
+                    console.Execute = input => { mutate(); return RevealEpochs(input); };
+                    var observed = Execute(command);
+                    Check(observed["success"] is false && observed["status"] as string == "error"
+                        && observed["ascension_unchanged"] is false && Equals(observed["epochs_revealed_after"], 3),
+                        $"report a changed ascension limit: {label}");
+                    reset();
+                }
+
+                save.ReadProgress = () => throw new InvalidOperationException("progress unreadable");
+                Rejected(command);
+                save.ReadProgress = () => progress;
+                console.Execute = input =>
+                {
+                    save.ReadProgress = () => throw new InvalidOperationException("progress unreadable after dispatch");
+                    return RevealEpochs(input);
+                };
+                var unavailable = Execute(command);
+                Check(unavailable["success"] is false && !unavailable.ContainsKey("ascension_unchanged")
+                    && ((string)unavailable["message"]!).Contains("after dispatching"), "post-dispatch read failure is reported");
+                save.ReadProgress = () => progress;
+                progress.RevealedEpochs.Remove("RELIC1");
+                console.Execute = _ => new(true, "incomplete unlock");
+                var incomplete = Execute(command);
+                Check(incomplete["success"] is false && incomplete["ascension_unchanged"] is true
+                    && Equals(incomplete["epochs_revealed_after"], 2), "incomplete reveal is reported");
+
+                run.IsInProgress = true;
+                RunManager.OnRead = () => { };
+            }
 
             var foreignAssembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("OtherMod"), AssemblyBuilderAccess.Run);
             var foreignType = foreignAssembly.DefineDynamicModule("Commands")
@@ -223,13 +343,20 @@ namespace STS2_MCP
                 args["scenario_setup_guard"] = JsonDocument.Parse(guardJson).RootElement.Clone();
                 return args;
             }
-            Dictionary<string, object?> GuardState(bool allowed, string screen, string? reason = null) => new()
-            {
-                ["version"] = 1, ["screen"] = screen, ["room"] = "MapRoom", ["combat_starting"] = false,
-                ["combat_in_progress"] = false, ["run_over"] = false, ["allowed"] = allowed, ["reason"] = reason
-            };
+            Dictionary<string, object?> GuardState(string screen, string? blocker = null)
+                => DecideScenarioSetupGuard(new ScenarioSetupGuardReads
+                {
+                    RunInProgress = true,
+                    Screen = screen,
+                    Room = ScenarioSetupScreenRooms[screen],
+                    EventIsNeow = screen == "event",
+                    IsResolving = blocker == "resolving",
+                    CombatStarting = blocker == "combat_starting",
+                    CombatInProgress = blocker == "combat_in_progress",
+                    RunOver = blocker == "run_over"
+                });
             const string MapGuard = "{\"version\":1,\"expected_screen\":\"map\"}";
-            GuardNow = () => GuardState(true, "map");
+            GuardNow = () => GuardState("map");
             int callsBeforeGuard = console.Calls;
             result = ExecuteDevConsole(null!, Guarded(MapGuard), "energy 10", 0);
             Check(result["success"] is true && console.Calls == callsBeforeGuard + 1, "allowed guard on the expected screen runs the command");
@@ -237,7 +364,7 @@ namespace STS2_MCP
             Check(result.GetValueOrDefault("scenario_setup_guard") == null, "a run command carries no guard refusal");
 
             // Moved between the client's GET and this POST: the guard read now shows another screen.
-            GuardNow = () => GuardState(true, "event");
+            GuardNow = () => GuardState("event");
             callsBeforeGuard = console.Calls;
             result = ExecuteDevConsole(null!, Guarded(MapGuard, wait: true), "energy 10", 0);
             Check(result["success"] is false && result["status"] as string == "error" && console.Calls == callsBeforeGuard,
@@ -245,10 +372,9 @@ namespace STS2_MCP
             Check((result["message"] as string)!.Contains("screen moved") && (result["message"] as string)!.Contains("not executed")
                 && result["guard_refused"] is true && result["scenario_setup_guard"] is Dictionary<string, object?> moved
                 && Equals(moved["screen"], "event"), "refusal names the move and returns the guard it read");
-            foreach (var (blocked, reason) in new[] { (GuardState(false, "map", "combat_starting"), "combat_starting"),
-                (GuardState(false, "map", "run_over"), "run_over"), (GuardState(false, "map", "resolving"), "resolving") })
+            foreach (var reason in new[] { "combat_starting", "run_over", "resolving" })
             {
-                GuardNow = () => blocked;
+                GuardNow = () => GuardState("map", reason);
                 callsBeforeGuard = console.Calls;
                 result = ExecuteDevConsole(null!, Guarded(MapGuard), "card STRIKE_IRONCLAD Deck", 0);
                 Check(result["success"] is false && console.Calls == callsBeforeGuard
@@ -261,7 +387,7 @@ namespace STS2_MCP
                 "an unreadable guard refuses");
 
             // Malformed or unknown guards are refused on the HTTP worker: no dispatch, no state read.
-            GuardNow = () => GuardState(true, "map");
+            GuardNow = () => GuardState("map");
             foreach (var bad in new[] { "null", "[]", "{}", "{\"version\":2,\"expected_screen\":\"map\"}",
                 "{\"version\":\"1\",\"expected_screen\":\"map\"}", "{\"version\":1}", "{\"version\":1,\"expected_screen\":\"shop\"}",
                 "{\"version\":1,\"expected_screen\":\"map\",\"extra\":true}", "{\"version\":1,\"expected_screen\":1}" })
@@ -279,7 +405,7 @@ namespace STS2_MCP
             result = ExecuteDevConsole(null!, Guarded(MapGuard), "", 0);
             Check(result["message"] as string == EmptyRejection && result["success"] is false && GuardReads == readsBefore + 1
                 && GuardReadsOutsideDispatch == 0, "guarded empty probe passes the guard and returns the unchanged rejection");
-            GuardNow = () => GuardState(false, "map", "combat_in_progress");
+            GuardNow = () => GuardState("map", "combat_in_progress");
             result = ExecuteDevConsole(null!, Guarded(MapGuard), "", 0);
             Check(result["success"] is false && (result["message"] as string)!.Contains("combat_in_progress") && result["guard_refused"] is true,
                 "guarded empty probe in a fight gets the guard refusal, not the empty rejection");
@@ -293,7 +419,7 @@ namespace STS2_MCP
             result = ExecuteDevConsole(null!, Guarded("{}"), "energy 10", 0);
             Check((result["message"] as string)!.Contains("disabled") && GuardReads == readsBefore, "disabled console wins over the guard");
             Configure("{\"dev_console_enabled\":true}");
-            GuardNow = () => GuardState(true, "map");
+            GuardNow = () => GuardState("map");
 
             // The optional deadline path must leave existing ordinary actions intact.
             result = ExecuteWithOptionalWait(null!, Args(true), () => new() { ["status"] = "ok" });
