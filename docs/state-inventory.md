@@ -252,7 +252,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 
 | クラス.メンバー | 範囲 | MOD の箇所（only は読む派生） | ほかの派生が要らない理由 |
 |---|---|---|---|
-| `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:393[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | 容器そのものは値ではない。中身は派生ごとの Data の欄（Power.Data.field の行、kind=data_field）として一つずつ分類し、出すものはその行の判断で出す（PowerInternalState の各 case・許可リストの DataField）。Data を持たない派生には読むものが無い |
+| `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:402[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | 容器そのものは値ではない。中身は派生ごとの Data の欄（Power.Data.field の行、kind=data_field）として一つずつ分類し、出すものはその行の判断で出す（PowerInternalState の各 case・許可リストの DataField）。Data を持たない派生には読むものが無い |
 
 ## exposed（出ている）（359 件）
 
@@ -271,7 +271,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CardModel._currentTarget` | base | McpMod.StateAllowlist.Generated.cs:19 | allowlist |
 | `CardModel._currentUpgradeLevel` | base | McpMod.CombatUpgradePreview.cs:137, McpMod.CombatUpgradePreview.cs:188, McpMod.CombatUpgradePreview.cs:292 … | mod-scan |
 | `CardModel._deckVersion` | base | McpMod.StateAllowlist.Generated.cs:22 | allowlist |
-| `CardModel._dynamicVars` | base | McpMod.CardDetails.cs:72, McpMod.StateBuilder.cs:2068, McpMod.StateBuilder.cs:2109 … | mod-scan |
+| `CardModel._dynamicVars` | base | McpMod.CardDetails.cs:72, McpMod.StateBuilder.cs:2034, McpMod.StateBuilder.cs:2075 … | mod-scan |
 | `CardModel._energyCost` | base | McpMod.AbundanceObservationContext.cs:43, McpMod.AbundanceObservationContext.cs:52, McpMod.CardEnergyCost.cs:36 … | mod-scan |
 | `CardModel._exhaustOnNextPlay` | base | McpMod.CardSelection.cs:218, McpMod.ChooseCardSelection.cs:43, McpMod.SelectionCandidate.cs:92 … | mod-scan |
 | `CardModel._extraReplayThisTurn` | base | McpMod.CardDetails.cs:111 | mod-scan |
@@ -313,16 +313,16 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `EnchantmentModel._amount` | base | McpMod.StateAllowlist.Generated.cs:141 | allowlist |
 | `EnchantmentModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `EnchantmentModel._dynamicVars` | base | McpMod.CardDetails.cs:130 | mod-scan |
-| `EnchantmentModel._status` | base | McpMod.ArrowState.cs:28, McpMod.CardDetails.cs:140 | mod-scan |
+| `EnchantmentModel._status` | base | McpMod.ArrowState.cs:28, McpMod.CardDetails.cs:140, McpMod.PermanentDeck.cs:46 | mod-scan |
 | `Momentum._extraDamage` | enchantment | McpMod.CardDetails.cs:162 | mod-scan |
 | `CardEnergyCost.Canonical` | entity | McpMod.CardEnergyCost.cs:47 | mod-scan |
-| `CardEnergyCost.CostsX` | entity | McpMod.AbundanceObservationContext.cs:43, McpMod.CardEnergyCost.cs:45, McpMod.StateBuilder.cs:1919 | mod-scan |
+| `CardEnergyCost.CostsX` | entity | McpMod.AbundanceObservationContext.cs:43, McpMod.CardEnergyCost.cs:45, McpMod.StateBuilder.cs:1885 | mod-scan |
 | `CardEnergyCost._base` | entity | energy_cost.base_raw（GetWithModifiers(None)。McpMod.CardEnergyCost.cs:46） | manual |
 | `CardEnergyCost._capturedXValue` | entity | McpMod.CardEnergyCost.cs:49 | mod-scan |
 | `CardEnergyCost._localModifiers` | entity | energy_cost の local_modifiers（McpMod.CardEnergyCost.cs:52。ReadLocalEnergyCostModifiers〔同 :103〕が cost.GetType() で読むので型の文脈が無く、mod-scan では数えない） | manual |
 | `CombatRoom.RoomType` | entity | McpMod.BattlePotionRewardContext.cs:30, McpMod.BossRewardExit.cs:23, McpMod.DecisionContext.cs:127 … | manual |
 | `CombatState.BadgeModels` | entity | McpMod.StateAllowlist.Generated.cs:131 | allowlist |
-| `CombatState.CurrentSide` | entity | McpMod.CombatLog.cs:99, McpMod.Helpers.cs:46, McpMod.MultiplayerState.cs:287 … | mod-scan |
+| `CombatState.CurrentSide` | entity | McpMod.CombatLog.cs:99, McpMod.Helpers.cs:46, McpMod.MultiplayerState.cs:288 … | mod-scan |
 | `CombatState.Dominion` | entity | 適用中の支配。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。 | manual |
 | `CombatState.Modifiers` | entity | 適用中の修飾子。両通知元の列に含まれる型・ID・数を、安定入力で豊穣+・何でも屋+・発見が手札にあるとき、それぞれの observation_context に出す。 | manual |
 | `CombatState.RoundNumber` | entity | McpMod.CombatLog.cs:98, McpMod.EntropicBrew.cs:125, McpMod.MultiplayerActions.cs:127 … | mod-scan |
@@ -336,8 +336,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Creature.IsAttacking` | entity | McpMod.StateAllowlist.Generated.cs:135 | allowlist |
 | `Creature.Side` | entity | McpMod.CombatLogPatches.cs:849, McpMod.PotionUsabilityLive.cs:170, McpMod.PotionUsabilityLive.cs:289 | mod-scan |
 | `Creature.SlotName` | entity | McpMod.EnemyMoveContext.cs:106, McpMod.EnemyMoveContext.cs:94 | mod-scan |
-| `Creature._block` | entity | McpMod.CombatLogPatches.cs:898, McpMod.MultiplayerState.cs:413, McpMod.PetsState.cs:106 … | mod-scan |
-| `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:853, McpMod.CombatLogPatches.cs:896, McpMod.MultiplayerState.cs:406 … | mod-scan |
+| `Creature._block` | entity | McpMod.CombatLogPatches.cs:898, McpMod.MultiplayerState.cs:416, McpMod.PetsState.cs:106 … | mod-scan |
+| `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:853, McpMod.CombatLogPatches.cs:896, McpMod.MultiplayerState.cs:409 … | mod-scan |
 | `Creature._maxHp` | entity | McpMod.CombatLogPatches.cs:854, McpMod.CombatLogPatches.cs:897, McpMod.EventRandomInputs.cs:58 … | mod-scan |
 | `Creature._powers` | entity | McpMod.StateAllowlist.Generated.cs:137 | allowlist |
 | `CrystalSphereCell.X` | entity | McpMod.CrystalSphere.cs:134, McpMod.CrystalSphere.cs:146, McpMod.CrystalSphere.cs:206 … | manual |
@@ -347,7 +347,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:196 | manual |
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:194 | manual |
 | `EncounterModel.ShouldGiveRewards` | entity | McpMod.BattlePotionRewardContext.cs:42, McpMod.StateBuilder.cs:879 | manual |
-| `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.StateBuilder.cs:2326, McpMod.StateBuilder.cs:2327 … | manual |
+| `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.StateBuilder.cs:2292, McpMod.StateBuilder.cs:2293 … | manual |
 | `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
 | `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:239, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:231 … | manual |
 | `EventOption.IsLocked` | entity | McpMod.Actions.cs:2549, McpMod.Actions.cs:602, McpMod.CrystalSphereEvent.cs:28 … | manual |
@@ -357,8 +357,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `EventOption.Title` | entity | McpMod.Actions.cs:1197, McpMod.Actions.cs:1482, McpMod.Actions.cs:2547 … | manual |
 | `EventOption.WasChosen` | entity | McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:177 … | manual |
 | `ExtraPlayerFields.CardShopRemovalsUsed` | entity | McpMod.StateAllowlist.Generated.cs:46 | allowlist |
-| `MapPoint.Children` | entity | McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224, McpMod.StateBuilder.cs:2909 … | manual |
-| `MapPoint.PointType` | entity | McpMod.MapPotionNote.cs:137, McpMod.MapPotionRewardContext.cs:222, McpMod.StateBuilder.cs:2869 … | manual |
+| `MapPoint.Children` | entity | McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224, McpMod.StateBuilder.cs:2875 … | manual |
+| `MapPoint.PointType` | entity | McpMod.MapPotionNote.cs:137, McpMod.MapPotionRewardContext.cs:222, McpMod.StateBuilder.cs:2835 … | manual |
 | `MapPoint.coord` | entity | 幕地図上の座標。ボス報酬では第1ボスから退出する場合の第2ボス座標を公開する。分岐の現在地照合には点の参照を使う。 | manual |
 | `MerchantInventory._purchaseInFlight` | entity | McpMod.StateAllowlist.Generated.cs:147 | allowlist |
 | `MerchantRelicEntry.Model` | entity | McpMod.AsyncChain.cs:382, McpMod.PotionUsabilityLive.cs:118, McpMod.PotionUsabilityLive.cs:151 … | manual |
@@ -382,36 +382,36 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NTreasureRoomRelicCollection._holdersInUse` | entity | InitializeRelics が提示に使う holder を集め、AnimateRelicAwards が次回の列に更新する。表示中で全件が CurrentRelics と一致する列だけを出す。 | manual |
 | `NTreasureRoomRelicCollection._isEmptyChest` | entity | McpMod.StateAllowlist.Generated.cs:155 | allowlist |
 | `NTreasureRoomRelicCollection._relicPickingCompleteTaskCompletionSource` | entity | RelicPickingFinished の Task の正常完了を通常退出できる条件に使う。 | manual |
-| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3754, McpMod.Treasure.cs:184 … | manual |
+| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3721, McpMod.Treasure.cs:184 … | manual |
 | `NTreasureRoomRelicHolder.Relic` | entity | McpMod.EventRelicOffers.cs:131, McpMod.EventRelicOffers.cs:154, McpMod.EventRelicOffers.cs:321 … | manual |
 | `Player.Character` | entity | McpMod.Actions.cs:2545, McpMod.Actions.cs:2546, McpMod.Actions.cs:2547 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
-| `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:104, McpMod.CardSelection.cs:151 … | mod-scan |
+| `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:116, McpMod.CardSelection.cs:151 … | mod-scan |
 | `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:83, McpMod.Profile.cs:329, McpMod.Wiki.cs:74 | mod-scan |
 | `Player.DiscoveredPotions` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:331 | mod-scan |
 | `Player.DiscoveredRelics` | entity | McpMod.Compendium.cs:84, McpMod.Profile.cs:330, McpMod.Wiki.cs:78 | mod-scan |
 | `Player.MaxEnergy` | entity | McpMod.StateBuilder.cs:1223 | mod-scan |
-| `Player.NetId` | entity | McpMod.CardIdentity.cs:110, McpMod.ChoiceAwaitChain.cs:235, McpMod.ChoiceAwaitChain.cs:252 … | mod-scan |
+| `Player.NetId` | entity | McpMod.BurningPactContinuation.cs:113, McpMod.CardIdentity.cs:122, McpMod.ChoiceAwaitChain.cs:235 … | mod-scan |
 | `Player.UnlockState` | entity | McpMod.EventCardRewards.cs:169, McpMod.EventRandomInputs.cs:91, McpMod.GenerationPool.cs:41 … | mod-scan |
 | `Player._canUseOrRemovePotions` | entity | McpMod.PotionUsabilityLive.cs:159 | mod-scan |
-| `Player._gold` | entity | McpMod.MultiplayerState.cs:408, McpMod.PowerInternalState.cs:47, McpMod.ShopState.cs:109 … | mod-scan |
+| `Player._gold` | entity | McpMod.MultiplayerState.cs:411, McpMod.PowerInternalState.cs:47, McpMod.ShopState.cs:109 … | mod-scan |
 | `Player._potionSlots` | entity | McpMod.StateAllowlist.Generated.cs:159 | allowlist |
 | `Player._relics` | entity | player.relics（McpMod.StateBuilder.cs:1743） | manual |
 | `Player._runPiles` | entity | player.deck（McpMod.StateBuilder.cs:1794） | manual |
 | `Player.PlayerOdds.PotionReward.CurrentValue` | entity | McpMod.StateAllowlist.Generated.cs:157 | allowlist |
-| `PlayerCombatState.DiscardPile` | entity | McpMod.StateBuilder.cs:1767, McpMod.StateBuilder.cs:1773 | mod-scan |
-| `PlayerCombatState.DrawPile` | entity | McpMod.ChoiceAwaitChain.cs:134, McpMod.ChoiceAwaitChain.cs:394, McpMod.StateBuilder.cs:1766 … | mod-scan |
-| `PlayerCombatState.ExhaustPile` | entity | McpMod.StateBuilder.cs:1768, McpMod.StateBuilder.cs:1774 | mod-scan |
+| `PlayerCombatState.DiscardPile` | entity | McpMod.StateBuilder.cs:1768, McpMod.StateBuilder.cs:1774 | mod-scan |
+| `PlayerCombatState.DrawPile` | entity | McpMod.ChoiceAwaitChain.cs:134, McpMod.ChoiceAwaitChain.cs:394, McpMod.StateBuilder.cs:1767 … | mod-scan |
+| `PlayerCombatState.ExhaustPile` | entity | McpMod.StateBuilder.cs:1769, McpMod.StateBuilder.cs:1775 | mod-scan |
 | `PlayerCombatState.Hand` | entity | McpMod.Actions.cs:207, McpMod.Actions.cs:279, McpMod.CardStarXValue.cs:22 … | mod-scan |
-| `PlayerCombatState.OrbQueue` | entity | McpMod.StateBuilder.cs:1785 | mod-scan |
-| `PlayerCombatState.PlayPile` | entity | McpMod.StateBuilder.cs:1769, McpMod.StateBuilder.cs:1775 | mod-scan |
+| `PlayerCombatState.OrbQueue` | entity | McpMod.StateBuilder.cs:1786 | mod-scan |
+| `PlayerCombatState.PlayPile` | entity | McpMod.StateBuilder.cs:1770, McpMod.StateBuilder.cs:1776 | mod-scan |
 | `PlayerCombatState.TurnNumber` | entity | McpMod.Actions.cs:289, McpMod.CombatHistory.cs:36, McpMod.EntropicBrew.cs:126 … | mod-scan |
 | `PlayerCombatState._arrows` | entity | McpMod.StateAllowlist.Generated.cs:161 | allowlist |
 | `PlayerCombatState._energy` | entity | McpMod.CardStarXValue.cs:46, McpMod.CombatLogPatches.cs:306, McpMod.CombatLogPatches.cs:905 … | mod-scan |
 | `PlayerCombatState._pets` | entity | McpMod.StateAllowlist.Generated.cs:163 | allowlist |
 | `PlayerCombatState._phase` | entity | McpMod.Helpers.cs:26, McpMod.Helpers.cs:36, McpMod.StateBuilder.cs:784 | mod-scan |
 | `PlayerCombatState._piles` | entity | McpMod.TransformationOptions.cs:29, McpMod.TransformationOptions.cs:44 | manual |
-| `PlayerCombatState._stars` | entity | McpMod.StateBuilder.cs:1748, McpMod.StateBuilder.cs:1750 | mod-scan |
+| `PlayerCombatState._stars` | entity | McpMod.StateBuilder.cs:1749, McpMod.StateBuilder.cs:1751 | mod-scan |
 | `RelicTrader._newRelics` | entity | McpMod.EventRelicOffers.cs:249 | manual |
 | `RelicTrader._ownedRelics` | entity | McpMod.EventRelicOffers.cs:247 | manual |
 | `RunManager.IsChangingRooms` | entity | McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72, McpMod.CrystalSphere.cs:124 … | manual |
@@ -423,10 +423,10 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RunState._players` | entity | Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。水晶玉の初期二択と球の standard_solo では参加者1人と本人の参照の一致を確かめる。 | manual |
 | `RunState._visitedMapCoords` | entity | CurrentMapCoord の元。CurrentMapPoint が現在の地図上の点を取得する。 | manual |
 | `SlipperyBridge._randomCardToLose` | entity | McpMod.StateAllowlist.Generated.cs:169 | allowlist |
-| `TabletOfTruth._decipherCount` | entity | McpMod.StateAllowlist.Generated.cs:171 | allowlist |
+| `TabletOfTruth._decipherCount` | entity | McpMod.StateAllowlist.Generated.cs:173 | allowlist |
 | `ThermaeNonupeipe._drinkRelic` | entity | CalculateVars が保持する提示個体。DRINK_WATERS 行の DrinkRelicName とホバーを照合する。 | manual |
 | `TreasureRoom._runState` | entity | McpMod.Treasure.cs:110 | manual |
-| `TreasureRoomRelicSynchronizer._currentRound` | entity | McpMod.StateAllowlist.Generated.cs:173 | allowlist |
+| `TreasureRoomRelicSynchronizer._currentRound` | entity | McpMod.StateAllowlist.Generated.cs:175 | allowlist |
 | `TreasureRoomRelicSynchronizer._predictedVote` | entity | PickRelicLocally が記録する本人の送信済み投票。GetPlayerVote を通して表示と再送防止に使う。 | manual |
 | `TreasureRoomRelicSynchronizer._votes` | entity | GetPlayerVote が返す投票状態。マルチの提示中に確定済み投票を表示する。 | manual |
 | `WelcomeToWongos._featuredItem` | entity | 初期化済みの目玉商品。購入可能な FEATURED_ITEM 行の説明の RandomRelic とホバーを照合する。 | manual |
@@ -441,7 +441,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `KnowledgeDemon.DynamicVars.DisintegrationPower` | monster | ChooseCurse が生成したカード Disintegration の DynamicVars を書き換える（モンスター自身の変数ではない）。カードの dynamic_vars に出る（McpMod.CardDetails.cs:72） | manual |
 | `KnowledgeDemon._curseOfKnowledgeCounter` | monster | McpMod.EnemyCombatState.cs:82 | mod-scan |
 | `LivingFog._bloatAmount` | monster | McpMod.EnemyCombatState.cs:86 | mod-scan |
-| `MonsterModel.NextMove` | base | McpMod.EnemyMoveState.cs:30, McpMod.EnemyStunHandler.cs:48, McpMod.StateBuilder.cs:2302 … | mod-scan |
+| `MonsterModel.NextMove` | base | McpMod.EnemyMoveState.cs:30, McpMod.EnemyStunHandler.cs:48, McpMod.StateBuilder.cs:2268 … | mod-scan |
 | `MonsterModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `MonsterModel._isPerformingMove` | base | McpMod.StateAllowlist.Generated.cs:149 | allowlist |
 | `MonsterModel._moveStateMachine` | base | McpMod.EnemyMoveState.cs:32 | mod-scan |
@@ -464,61 +464,61 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `AdaptablePower.Data.isReviving` | monster | McpMod.PowerInternalState.cs:159 | mod-scan |
 | `AutomationPower.Data.cardsLeft` | colorless | McpMod.PowerInternalState.cs:137 | mod-scan |
 | `BeaconOfHopePower._hasAlreadyBeenGivenBlock` | colorless | McpMod.PowerInternalState.cs:192 | mod-scan |
-| `CacophonyPower.DynamicVars.Cards` | other-character | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `CacophonyPower.DynamicVars.Cards` | other-character | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `CalamityPower.Data.amountsForPlayedCards` | colorless | McpMod.PowerInternalState.cs:123 | mod-scan |
-| `ChainsOfBindingPower.Data.boundCardPlayed` | affliction | McpMod.PowerInternalState.cs:233 | mod-scan |
-| `CrimsonMantlePower.DynamicVars.SelfDamage` | ironclad | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
-| `CurlUpPower.Data.playedCard` | monster | McpMod.PowerInternalState.cs:240 | mod-scan |
+| `ChainsOfBindingPower.Data.boundCardPlayed` | affliction | McpMod.PowerInternalState.cs:242 | mod-scan |
+| `CrimsonMantlePower.DynamicVars.SelfDamage` | ironclad | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
+| `CurlUpPower.Data.playedCard` | monster | McpMod.PowerInternalState.cs:249 | mod-scan |
 | `DampenPower.Data.casters` | monster | status の caster_combat_ids（McpMod.PowerInternalState.cs:430） | manual |
 | `DampenPower.Data.downgradedCardsToOldUpgradeLevels` | monster | status の downgraded_cards（McpMod.PowerInternalState.cs:446） | manual |
 | `DarkEmbracePower.Data.etherealCount` | ironclad | McpMod.PowerInternalState.cs:142 | mod-scan |
-| `EncorePower.DynamicVars.PlaysRemaining` | other-character | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
-| `EnnuiPower.DynamicVars.Cards` | other-character | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `EncorePower.DynamicVars.PlaysRemaining` | other-character | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
+| `EnnuiPower.DynamicVars.Cards` | other-character | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `GigantificationPower.Data.commandToModify` | shared | status の has_command_to_modify（McpMod.PowerInternalState.cs:154） | manual |
 | `HardenedShellPower.Data.damageReceivedThisTurn` | monster | McpMod.PowerInternalState.cs:153 | mod-scan |
 | `HellraiserPower.Data.autoPlayingCards` | ironclad | McpMod.PowerInternalState.cs:132 | mod-scan |
 | `HellraiserPower.Data.infiniteAutoPlaysThisTurn` | ironclad | McpMod.PowerInternalState.cs:131 | mod-scan |
 | `IllusionPower._followUpStateId` | monster | McpMod.PowerInternalState.cs:169 | mod-scan |
 | `IllusionPower.Data.isReviving` | monster | McpMod.PowerInternalState.cs:159 | mod-scan |
-| `ImpaledPower.DynamicVars.HitCounter` | monster | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `ImpaledPower.DynamicVars.HitCounter` | monster | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `ImpaledPower.Data.arrowSources` | shared | McpMod.StateAllowlist.Generated.cs:145 | allowlist |
-| `InfernoPower.DynamicVars.SelfDamage` | ironclad | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
-| `InsatiableDominionPower.DynamicVars.Damage` | unreferenced | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `InfernoPower.DynamicVars.SelfDamage` | ironclad | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
+| `InsatiableDominionPower.DynamicVars.Damage` | unreferenced | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `InterceptPower.Data.coveredCreatures` | colorless | McpMod.StateAllowlist.Generated.cs:58 | allowlist |
-| `JugglingPower.Data.attacksPlayedThisTurn` | ironclad | McpMod.PowerInternalState.cs:236 | mod-scan |
-| `JugglingPower.Data.cardToClone` | ironclad | McpMod.PowerInternalState.cs:237 | mod-scan |
-| `MonologuePower.DynamicVars.StrengthApplied` | other-character | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `JugglingPower.Data.attacksPlayedThisTurn` | ironclad | McpMod.PowerInternalState.cs:245 | mod-scan |
+| `JugglingPower.Data.cardToClone` | ironclad | McpMod.PowerInternalState.cs:246 | mod-scan |
+| `MonologuePower.DynamicVars.StrengthApplied` | other-character | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `NemesisPower._shouldApplyIntangible` | monster | McpMod.PowerInternalState.cs:178 | mod-scan |
-| `PanachePower.DynamicVars.CardsLeft` | colorless | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `PanachePower.DynamicVars.CardsLeft` | colorless | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `PanachePower.Data.alreadyApplied` | colorless | McpMod.PowerInternalState.cs:93 | mod-scan |
-| `PlatingPower.DynamicVars.Decrement` | ironclad | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
-| `PossessSpeedPower.Data.stolenDexterity` | monster | McpMod.PowerInternalState.cs:227 | mod-scan |
-| `PossessStrengthPower.Data.stolenStrength` | monster | McpMod.PowerInternalState.cs:224 | mod-scan |
+| `PlatingPower.DynamicVars.Decrement` | ironclad | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
+| `PossessSpeedPower.Data.stolenDexterity` | monster | McpMod.PowerInternalState.cs:236 | mod-scan |
+| `PossessStrengthPower.Data.stolenStrength` | monster | McpMod.PowerInternalState.cs:233 | mod-scan |
 | `PowerModel._amount` | base | McpMod.CardEnergyCost.cs:114, McpMod.CardPreview.cs:100, McpMod.CardPreview.cs:89 … | mod-scan |
 | `PowerModel._amountOnTurnStart` | base | McpMod.StateAllowlist.Generated.cs:79 | allowlist |
 | `PowerModel._applier` | base | McpMod.StateAllowlist.Generated.cs:82 | allowlist |
 | `PowerModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
-| `PowerModel._dynamicVars` | base | McpMod.PowerInternalState.cs:290 | mod-scan |
-| `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:393[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | partial-resolved |
-| `PowerModel._skipNextDurationTick` | base | McpMod.CombatLogPatches.cs:997, McpMod.PowerInternalState.cs:214 | mod-scan |
+| `PowerModel._dynamicVars` | base | McpMod.PowerInternalState.cs:299 | mod-scan |
+| `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:402[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | partial-resolved |
+| `PowerModel._skipNextDurationTick` | base | McpMod.CombatLogPatches.cs:997, McpMod.PowerInternalState.cs:223 | mod-scan |
 | `PowerModel._target` | base | McpMod.StateAllowlist.Generated.cs:85 | allowlist |
 | `ReattachPower.Data.isReviving` | monster | McpMod.PowerInternalState.cs:159 | mod-scan |
 | `RitualPower._wasJustAppliedByEnemy` | shared | McpMod.PowerInternalState.cs:67 | mod-scan |
 | `RupturePower.Data.playedCards` | ironclad | McpMod.PowerInternalState.cs:115 | mod-scan |
-| `SkittishPower.Data.hasGainedBlockThisTurn` | monster | McpMod.PowerInternalState.cs:230 | mod-scan |
+| `SkittishPower.Data.hasGainedBlockThisTurn` | monster | McpMod.PowerInternalState.cs:239 | mod-scan |
 | `SlothPower._cardsPlayedThisTurn` | monster | McpMod.PowerInternalState.cs:183 | mod-scan |
-| `SlowPower.DynamicVars.DisplayAmount` | monster | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
-| `SlowPower.DynamicVars.SlowAmount` | monster | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `SlowPower.DynamicVars.DisplayAmount` | monster | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
+| `SlowPower.DynamicVars.SlowAmount` | monster | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `StranglePower.Data.amountsForPlayedCards` | event-only | McpMod.PowerInternalState.cs:123 | mod-scan |
-| `SurroundedPower._facing` | monster | McpMod.PowerInternalState.cs:221 | mod-scan |
-| `SwipePower._stolenCard` | monster | McpMod.PowerInternalState.cs:200, McpMod.PowerInternalState.cs:202 | mod-scan |
+| `SurroundedPower._facing` | monster | McpMod.PowerInternalState.cs:230 | mod-scan |
+| `SwipePower._stolenCard` | monster | McpMod.StateAllowlist.Generated.cs:171 | allowlist |
 | `TenderPower._cardsPlayedThisTurn` | monster | McpMod.PowerInternalState.cs:188 | mod-scan |
-| `TheBombPower.DynamicVars.Damage` | colorless | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
-| `ThieveryPower.DynamicVars.Gold` | monster | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
-| `ToricToughnessPower.DynamicVars.Block` | event-only | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `TheBombPower.DynamicVars.Damage` | colorless | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
+| `ThieveryPower.DynamicVars.Gold` | monster | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
+| `ToricToughnessPower.DynamicVars.Block` | event-only | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `VigorPower.Data.amountWhenAttackStarted` | colorless | status の vigor_attack.amount_when_started（McpMod.PowerInternalState.cs:353） | manual |
 | `VigorPower.Data.commandToModify` | colorless | status の vigor_attack.has_command・attacker_is_owner（McpMod.PowerInternalState.cs:378） | manual |
-| `WitheringPresencePower.DynamicVars.CardsLeft` | monster | McpMod.PowerInternalState.cs:290（DynamicVars を丸ごと出す） | mod-scan |
+| `WitheringPresencePower.DynamicVars.CardsLeft` | monster | McpMod.PowerInternalState.cs:299（DynamicVars を丸ごと出す） | mod-scan |
 | `ArtOfWar._anyAttacksPlayedLastTurn` | shared | McpMod.RelicCombatState.cs:36 | mod-scan |
 | `ArtOfWar._anyAttacksPlayedThisTurn` | shared | McpMod.RelicCombatState.cs:35 | mod-scan |
 | `BathRobes._wasUsed` | event-only | IsUsedUp => _wasUsed。レリックの used_up に出ている（McpMod.StateBuilder.cs:1722） | manual |
@@ -588,7 +588,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RelicModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:237 | mod-scan |
 | `RelicModel._dynamicVars` | base | McpMod.StateAllowlist.Generated.cs:165 | allowlist |
 | `RelicModel._floorAddedToDeck` | base | McpMod.StateAllowlist.Generated.cs:94 | allowlist |
-| `RelicModel._isMelted` | base | McpMod.EventCardRewards.cs:125, McpMod.PetsState.cs:66, McpMod.StateBuilder.cs:1835 | mod-scan |
+| `RelicModel._isMelted` | base | McpMod.EventCardRewards.cs:125, McpMod.PetsState.cs:66, McpMod.StateBuilder.cs:1836 | mod-scan |
 | `RelicModel._isWax` | base | McpMod.StateAllowlist.Generated.cs:97 | allowlist |
 | `RelicModel._status` | base | McpMod.StateAllowlist.Generated.cs:100 | allowlist |
 | `RuinedHelmet._usedThisCombat` | ironclad | McpMod.RelicCombatState.cs:85 | mod-scan |

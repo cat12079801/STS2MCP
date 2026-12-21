@@ -326,5 +326,6 @@ namespace STS2_MCP
         private static string GetCostDisplay(CardModel card) => card.ReadCost();
         private static string? GetStarCostDisplay(CardModel card) => card.StarCost;
         private static void AttachAllowlistedState(Dictionary<string, object?> row, string section, CardModel card, string context) { }
+        private static string[] GetDeckCombatUids(CardModel card) => throw new InvalidOperationException("event deck outside combat");
     }
 }

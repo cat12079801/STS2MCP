@@ -1693,6 +1693,7 @@ public static partial class McpMod
         battle["is_play_phase"] = IsPlayPhase(combatState);
 
         battle["enemies"] = BuildEnemyList(combatState);
+        AttachDepartedCreatures(battle, attempt);
         AttachCreatureActivity(battle, combatState);
         battle["enemy_move_context"] = BuildEnemyMoveContext(combatState);
         // 生成した許可リストの CombatState の項目（味方・逃げた敵の combat_id。McpMod.StateAllowlist.cs）。
@@ -1878,41 +1879,6 @@ public static partial class McpMod
         }
 
         return state;
-    }
-
-    /// <summary>
-    /// The master deck, which every out-of-combat decision is made against: a card reward,
-    /// a smith, a shop removal and a transform event all asked the caller to choose without
-    /// ever showing what it already owns.
-    ///
-    /// Combat clones the deck into the draw pile (Player.PopulateCombatState), so Player.Deck
-    /// stays intact and its count is meaningful on every screen. The card list is only sent
-    /// outside combat: in a fight the hand plus the three piles already enumerate every card,
-    /// and a second full copy would roughly double the payload of the largest state there is.
-    /// </summary>
-    private static void AddDeckState(Dictionary<string, object?> state, Player player, bool inCombat)
-    {
-        // Player.Deck is created with the Player, but a run in character select has not been
-        // through PopulateStartingDeck yet, so an empty deck is a normal state, not an error.
-        var deckCards = player.Deck?.Cards;
-        if (deckCards == null)
-            return;
-
-        state["deck_count"] = deckCards.Count;
-        if (inCombat)
-            return;
-
-        var deck = new List<Dictionary<string, object?>>();
-        int deckIndex = 0;
-        foreach (var card in deckCards)
-        {
-            var cardInfo = BuildCardInfo(card, PileType.Deck);
-            cardInfo["index"] = deckIndex;
-            AttachAllowlistedState(cardInfo, "card", card, "deck");
-            deck.Add(cardInfo);
-            deckIndex++;
-        }
-        state["deck"] = deck;
     }
 
     private static string GetCostDisplay(CardModel card)
@@ -3737,7 +3703,8 @@ public static partial class McpMod
         state["can_confirm"] = IsHandSelectConfirmPressable(hand);
 
         // Who opened the hand selection (EntropyPower.AfterPlayerTurnStart, a card's OnPlay, ...) and what follows.
-        if (combatState != null) state["choice_source"] = BuildChoiceSource("hand", null, runState);
+        if (combatState != null)
+            state["choice_source"] = BuildChoiceSource("hand", null, runState, handSelection: state);
         state["decision_context"] = BuildDecisionContext("hand", null, runState,
             state.GetValueOrDefault("choice_source") as Dictionary<string, object?>);
 

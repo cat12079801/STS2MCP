@@ -141,6 +141,7 @@ namespace MegaCrit.Sts2.Core.Models
         public bool CostsX { get; init; }
         public bool LocalExhaust { get; init; }
         public bool ExternalExhaust { get; init; }
+        public int? FloorAddedToDeck { get; set; }
         public EnchantmentModel? Attached { get; set; }
         public bool FailEnchantmentRead { get; set; }
         public bool FailTagsRead { get; set; }
@@ -172,6 +173,8 @@ namespace MegaCrit.Sts2.Core.Models
     {
         public ModelId Id { get; } = new(id);
         public int Calls { get; private set; }
+        public int Amount { get; set; }
+        public string Status { get; set; } = "Active";
 
         // This double only represents the game predicate on cards in a deck.
         public bool CanEnchant(CardModel card)

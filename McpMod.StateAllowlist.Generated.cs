@@ -20,10 +20,10 @@ public static partial class McpMod
             "カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。今プレイ中のカードの対象"),
         // CardModel._deckVersion（CardModel?）
         new("card", "MegaCrit.Sts2.Core.Models.CardModel", "MegaCrit.Sts2.Core.Models.CardModel", "_deckVersion", StateMemberKind.Field, "deck_version_id", StateValueConverter.CardModelId, StateMarkdown.Never,
-            "デッキ側の同じカードへの参照（戦闘のコピーの元）。入れるのは戦闘の開始時の Player.PopulateCombatState（デッキの各札の戦闘のコピーに元の札を入れる）だけで、CardModel.AfterCloned（複製・生成）は null にし、DeprecatedCard.OnPlay も null に戻す。戦闘中に作られた札（生成・複製・変化）は参照なし。参照の有無は札が作られた時点で人間に見えており、その後も同じ区別を MOD の uid（デッキ由来の <id>#<n> と生成の #g<乱数>）がすでに出している。値は参照先のモデルの id（デッキに見えている札）で、山の順は表さない。ThievingHopper.ThieveryMove が盗む候補（DeckVersion != null）に、SwipePower.Steal・BeforeDeath がデッキからの除去と返す報酬に使う"),
+            "デッキ側の同じカードへの参照（戦闘のコピーの元）。入れるのは戦闘の開始時の Player.PopulateCombatState（デッキの各札の戦闘のコピーに元の札を入れる）だけで、CardModel.AfterCloned（複製・生成）は null にし、DeprecatedCard.OnPlay も null に戻す。戦闘中に作られた札（生成・複製・変化）は参照なし。参照の有無は札が作られた時点で人間に見えており、その後も同じ区別を MOD の uid（デッキ由来の <id>#<n> と生成の #g<乱数>）がすでに出している。internal_state は参照先のモデル ID を返す。schema 3.11.0 では player.deck[].combat_uids に同じ参照を持つ登録済み戦闘個体の UID を返す。パイルから取り除かれた札も照合でき、列は UID 順で山札順を表さない。ThievingHopper.ThieveryMove が盗む候補（DeckVersion != null）に、SwipePower.Steal・BeforeDeath がデッキからの除去と返す報酬に使う"),
         // CardModel._floorAddedToDeck（int?）
         new("card", "MegaCrit.Sts2.Core.Models.CardModel", "MegaCrit.Sts2.Core.Models.CardModel", "_floorAddedToDeck", StateMemberKind.Field, "floor_added_to_deck", StateValueConverter.NullableInt, StateMarkdown.Never,
-            "デッキに入った階。人間は取得した階を覚えている。今の版で効果に読む箇所は見当たらず、保存と履歴に使う。優先度は低い"),
+            "デッキに入った階。人間は取得した階を覚えている。保存と履歴に使う。schema 3.11.0 では player.deck[] と status[].stolen_card.deck_card にも公開 getter の値を出す"),
         // CardModel._isDupe（bool）
         new("card", "MegaCrit.Sts2.Core.Models.CardModel", "MegaCrit.Sts2.Core.Models.CardModel", "_isDupe", StateMemberKind.Field, "is_dupe", StateValueConverter.Bool, StateMarkdown.NonDefault,
             "複製（Dupe）の印。結果の山（GetResultLocationForCardPlay・MoveToResultPileWithoutPlaying）が変わり、ChainsOfBindingPower・FeralPower が見分ける。作った経緯は見えている"),
@@ -41,7 +41,7 @@ public static partial class McpMod
             "味方側のクリーチャー（プレイヤーとペット）。プレイヤー・pets として個別に出ているが、一覧としては出ていない。マルチプレイの味方を含む"),
         // CombatState._escapedCreatures（List<Creature>）
         new("battle", "MegaCrit.Sts2.Core.Combat.CombatState", "MegaCrit.Sts2.Core.Combat.CombatState", "_escapedCreatures", StateMemberKind.Field, "escaped_creature_ids", StateValueConverter.CreatureCombatIds, StateMarkdown.NonDefault,
-            "逃げた敵（CreatureEscaped。ThievingHopper など）。画面から消えるのが見える。GremlinMercNormal が読む"),
+            "逃げた敵（CreatureEscaped。ThievingHopper など）。画面から消えるのが見える。GremlinMercNormal が読む。schema 3.11.0 の battle.departed_creatures は CombatState.RemoveCreature の完了を観測し、EscapedCreatures に登録済みの個体を escaped とする"),
         // ExtraPlayerFields.CardShopRemovalsUsed（int）
         new("player", "MegaCrit.Sts2.Core.Entities.Players.ExtraPlayerFields", "MegaCrit.Sts2.Core.Entities.Players.ExtraPlayerFields", "CardShopRemovalsUsed", StateMemberKind.AutoProperty, "card_shop_removals_used", StateValueConverter.Int, StateMarkdown.NonDefault,
             "ショップでカードを除去した回数。除去の値段（MerchantCardRemovalEntry）が上がる。人間は自分の除去の回数を知っている。戦闘外の判断（runplan）に効く"),
@@ -167,6 +167,8 @@ public static partial class McpMod
     private const string PotionRewardContextKey = "potion_reward_context";
     // SlipperyBridge._randomCardToLose（SlipperyBridge.GetNewRandomCard が選び、Overcome が CardPileCmd.RemoveFromDeck で失わせるデッキの個体。乗り越える行のタイトル（DynamicVars["RandomCard"] の Title）とホバー（HoverTipFactory.FromCard の CardHoverTip.Card）で人間に表示される。本人の有効な乗り越える行の event.options[].random_effect_inputs.removal_deck_index に、公開デッキでの同一参照の位置を、表示の札・タイトル・除去可否と照合して出す）
     private const string EventRemovalDeckIndexKey = "removal_deck_index";
+    // SwipePower._stolenCard（盗みが成立してパワーが表示した戦闘札。その個体を status[].stolen_card.combat_card、デッキから除かれた DeckVersion を deck_card に出す。従来の UID 参照は保持する。未提示の盗難候補や抽選順は出さない）
+    private const string SwipeStolenCardKey = "stolen_card";
     // TabletOfTruth._decipherCount（TabletOfTruth.Decipher が進める解読回数。現在のページに表れ、LoseMaxHpAndUpgrade が一枚と全札を分ける。本人の有効な解読行の event.options[].random_effect_inputs.decipher_count に選択肢キーを照合して出す）
     private const string EventDecipherCountKey = "decipher_count";
     // TreasureRoomRelicSynchronizer._currentRound（OnPicked が進める 0 始まりの選択回。実 holder と照合し、本人が選択できる間だけ treasure.pick_round に出す。）

@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -12,6 +13,7 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    private const string SwipeStolenCardKey = "stolen_card";
     private static int Checks;
     private static void Check(bool condition, string message)
     {
@@ -503,14 +505,33 @@ public static partial class McpMod
         var nothing = Power(swipe, false);
         Check(nothing["stolen_card"] == null && nothing["stolen_card_readable"] is true && !nothing.ContainsKey("unavailable_reasons"), "Swipe: nothing stolen is a readable null");
         Check(FormatPowerInternalState(nothing).Contains("stolen card: none"), "Swipe: none markdown");
-        SetF(swipe, "_stolenCard", bash);
+        var stolenDeckCard = new CardModel("BASH") { FloorAddedToDeck = 4, CurrentUpgradeLevel = 1,
+            Enchantment = new EnchantmentModel(new ModelId("GLAM"), 2, "Active") };
+        bash.DeckVersion = stolenDeckCard;
+        bash.CurrentUpgradeLevel = 2;
+        bash.LocalCost = 3;
+        swipe.StolenCard = bash;
         var stolen = Power(swipe);
         Check(stolen["stolen_card"] is Dictionary<string, object?> stolenRow && Equals(stolenRow["uid"], bashUid) && stolenRow["uid_known"] is true
             && Equals(stolenRow["card_id"], "BASH") && stolen["stolen_card_readable"] is true, "Swipe: the stolen card's registry uid");
         Check(FormatPowerInternalState(stolen).Contains($"stolen card: {bashUid}"), "Swipe markdown");
-        SetF(swipe, "_stolenCard", unseen);
-        Check(Power(swipe)["stolen_card"] is Dictionary<string, object?> unseenRow && unseenRow["uid_known"] is false && !TryGetRegisteredCardUid(unseen, out _),
-            "Swipe: an unregistered stolen card is not given a uid");
+        var details = (Dictionary<string, object?>)stolen["stolen_card"]!;
+        var deckCard = (Dictionary<string, object?>)details["deck_card"]!;
+        var combatCard = (Dictionary<string, object?>)details["combat_card"]!;
+        Check(Equals(deckCard["floor_added_to_deck"], 4) && Equals(deckCard["upgrade_level"], 1)
+            && ((Dictionary<string, object?>)deckCard["enchantment"]!)["amount"] is 2m,
+            "Swipe: the removed permanent card retains its acquisition floor, upgrade and enchantment");
+        Check(Equals(combatCard["uid"], bashUid) && Equals(combatCard["upgrade_level"], 2)
+            && ((Dictionary<string, object?>)combatCard["energy_cost"]!)["local"] is 3,
+            "Swipe: combat card keeps its separate upgrade, UID and detached cost");
+        swipe.StolenCard = unseen;
+        Check(Power(swipe, false)["stolen_card"] is Dictionary<string, object?> unseenRow
+            && unseenRow["uid_known"] is false && !TryGetRegisteredCardUid(unseen, out _)
+            && !unseenRow.ContainsKey("combat_card") && !unseenRow.ContainsKey("deck_card"),
+            "Swipe: a hidden theft does not publish details or mint a uid");
+        Check(Power(swipe)["stolen_card"] is Dictionary<string, object?> visibleRow && visibleRow["uid_known"] is true
+            && TryGetRegisteredCardUid(unseen, out string unveiledUid) && Equals(visibleRow["uid"], unveiledUid),
+            "Swipe: the visible card can be published for the first time");
         Check(!Power(new ToricToughnessPower()).ContainsKey("stolen_card") && !Power(new PanachePower()).ContainsKey("played_cards"), "other powers carry none of these keys");
     }
 
@@ -707,6 +728,55 @@ public static partial class McpMod
         Unknown(missingMap, "downgraded_cards", "status.MissingDampenMapFieldPower");
         Check(missingMap["caster_combat_ids"] is List<uint> { Count: 0 }, "Dampen: a missing map field fails only downgraded_cards");
         Check(!Power(new ToricToughnessPower()).ContainsKey("caster_combat_ids") && !Power(new PanachePower()).ContainsKey("downgraded_cards"), "other powers carry no Dampen keys");
+    }
+
+    // Display and detached-cost boundaries used by the production row builders.
+    private static Dictionary<string, object?> BuildCardInfo(CardModel card, PileType pile) => new()
+    {
+        ["id"] = card.Id.Entry, ["upgrade_level"] = card.CurrentUpgradeLevel, ["name"] = card.Id.Entry,
+        ["cost"] = card.LocalCost.ToString()
+    };
+
+    private static Dictionary<string, object?> BuildDetachedCandidateValues(CardModel card) => new()
+    {
+        ["id"] = card.Id.Entry, ["upgrade_level"] = card.CurrentUpgradeLevel,
+        ["energy_cost"] = new Dictionary<string, object?> { ["local"] = card.LocalCost }
+    };
+
+    private static void AttachAllowlistedState(Dictionary<string, object?> row, string section, CardModel card, string context) =>
+        row["internal_state"] = new Dictionary<string, object?> { ["floor_added_to_deck"] = card.FloorAddedToDeck };
+
+    private static void RunPermanentDeckContract()
+    {
+        var permanent = new CardModel("BASH") { CurrentUpgradeLevel = 1, FloorAddedToDeck = 4 };
+        var identical = new CardModel("BASH");
+        var player = new Player();
+        player.Deck.Cards.AddRange([permanent, identical]);
+        RefreshCardUidRegistry(new CombatState { Players = [player] });
+
+        var copy = new CardModel("BASH") { DeckVersion = permanent, CurrentUpgradeLevel = 2 };
+        string uid = GetStableCardUid(copy);
+        // Leave no combat pile references, as when a played power has left combat.
+        copy.DeckVersion = null;
+        var sameIdGenerated = new CardModel("BASH");
+        _ = GetStableCardUid(sameIdGenerated);
+
+        var state = new Dictionary<string, object?>();
+        AddDeckState(state, player, true);
+        var deck = (List<Dictionary<string, object?>>)state["deck"]!;
+        Check(Equals(state["deck_count"], 2) && Equals(deck[0]["index"], 0) && Equals(deck[1]["index"], 1),
+            "combat deck preserves permanent slot order and count");
+        Check(Equals(deck[0]["id"], "BASH") && Equals(deck[0]["upgrade_level"], 1)
+            && Equals(deck[0]["floor_added_to_deck"], 4) && deck[0]["enchantment"] == null,
+            "combat changes to the copy do not replace permanent values");
+        Check(((string[])deck[0]["combat_uids"]!).SequenceEqual([uid])
+            && ((string[])deck[1]["combat_uids"]!).Length == 0 && deck[1]["floor_added_to_deck"] == null,
+            "UID lookup retains linked removals and does not guess from IDs");
+        AddDeckState(state, player, false);
+        deck = (List<Dictionary<string, object?>>)state["deck"]!;
+        Check(deck[0].ContainsKey("name") && deck[0].ContainsKey("cost") && deck[0].ContainsKey("internal_state")
+            && !deck[0].ContainsKey("combat_uids") && !deck[0].ContainsKey("enchantment"),
+            "out-of-combat row retains its display and allowlisted fields");
     }
 
     public static void Main()
@@ -1237,6 +1307,7 @@ public static partial class McpMod
         RunCardEffectPowerContract();
         RunPowerDynamicVarsContract();
         RunPowerPrivateDataContract();
+        RunPermanentDeckContract();
         RunRelicCounterContract();
         RunDampenContract();
         RunRendInputContract();

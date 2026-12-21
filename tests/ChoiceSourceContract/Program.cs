@@ -268,7 +268,8 @@ namespace STS2_MCP
                 && chooseBuilder.Contains("BuildDecisionContext(\"choose\", holderCards, runState, source, record, reason)"),
                 "戦闘中 choose は表示中の札を 1 回照合し、同じ記録を choice_source と decision_context に渡す");
             string handBuilder = builder[builder.IndexOf("private static Dictionary<string, object?> BuildHandSelectState", StringComparison.Ordinal)..builder.IndexOf("private static Dictionary<string, object?> BuildRelicSelectState", StringComparison.Ordinal)];
-            Check(handBuilder.Contains("if (combatState != null) state[\"choice_source\"] = BuildChoiceSource(\"hand\", null, runState);"), "hand_select は戦闘中だけ choice_source を付ける");
+            Check(Regex.IsMatch(handBuilder, @"if \(combatState != null\)\s+state\[""choice_source""\] = BuildChoiceSource\(""hand"", null, runState, handSelection: state\);"),
+                "hand_select は戦闘中だけ choice_source と選択の続きの構築に入る");
             string gridBuilder = builder[builder.IndexOf("private static Dictionary<string, object?> BuildCardSelectState", StringComparison.Ordinal)..builder.IndexOf("private static Dictionary<string, object?> BuildChooseCardState", StringComparison.Ordinal)];
             Check(gridBuilder.Contains("NCombatPileCardSelectScreen => \"combat_pile\"") && gridBuilder.Contains("NSimpleCardSelectScreen => \"simple_grid\"")
                 && gridBuilder.Contains("if (choiceScreen != null && GetLiveCombatStateForSelection() != null)"), "grid は戦闘中の CardSelectCmd の画面だけ");

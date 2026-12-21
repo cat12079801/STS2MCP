@@ -46,7 +46,7 @@ var recorderApply = mod.Assembly.GetType("STS2_MCP.Recorder.RecorderPatches")?.G
     ?? throw new MissingMethodException("RecorderPatches", "Apply");
 bool ancientDialogueVerification = Environment.GetEnvironmentVariable("EXPECT_ANCIENT_DIALOGUE_VERIFICATION") == "1";
 var steps = new List<string> { "TryApplyHarmonyPatches", "InstallRewardTracking", "InstallCrystalSphereTracking", "InstallChoiceSourceTracking",
-    "InstallAutoPlayReservationTracking", "InstallCombatLogTracking", "InstallCardDamageInputTracking",
+    "InstallAutoPlayReservationTracking", "InstallCombatLogTracking", "InstallDepartureTracking", "InstallCardDamageInputTracking",
     "InstallDecisionContextTracking" };
 if (ancientDialogueVerification)
     steps.Add("InstallAncientDialogueScenario");

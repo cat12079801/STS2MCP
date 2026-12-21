@@ -16,6 +16,7 @@
     <Compile Include="../../McpMod.EventDeckTargets.cs" Link="EventDeckTargets.cs" />
     <Compile Include="../../McpMod.CrystalSphereEvent.cs" Link="CrystalSphereEvent.cs" />
     <Compile Include="../../McpMod.CrystalSphereStandardSolo.cs" Link="CrystalSphereStandardSolo.cs" />
+    <Compile Include="../../McpMod.PermanentDeck.cs" Link="PermanentDeck.cs" />
     <Compile Include="../../McpMod.DeckDecisionCards.cs" Link="DeckDecisionCards.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
     <Compile Include="../../McpMod.UpgradePreviewFormatting.cs" Link="UpgradePreviewFormatting.cs" />
@@ -44,7 +45,6 @@
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static string\? SafeGetCardDescription\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static string\? DescribeCanonicalModel\(.*?^    private static List&lt;Dictionary&lt;string, object\?&gt;&gt; BuildHoverTips\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static object\? GetInstanceFieldValue\(.*?^    \}').Value)))" />
-      <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_EventBuilderSource), '(?ms)^    private static void AddDeckState\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static void FormatEventMarkdown\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_FormattingSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt;\? FormatRoomInputMarkdown\(.*?^    \}').Value)))" />
       <_EventContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HelpersSource), '(?ms)^    private static CardModel BuildUpgradedCardPreview\(.*?^    \}').Value)))" />

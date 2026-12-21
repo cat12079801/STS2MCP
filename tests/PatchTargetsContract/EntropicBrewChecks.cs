@@ -74,7 +74,7 @@ static class EntropicBrewChecks
             typeof(IroncladCardPool), typeof(DefendIronclad), typeof(Sharp), typeof(Nibbit), typeof(StrikeIronclad), typeof(BodySlam),
             typeof(HardToKillPower), typeof(SlipperyPower), typeof(HardenedShellPower), typeof(TheBoot),
             typeof(Bully), typeof(IntangiblePower), typeof(VulnerablePower), typeof(Osty),
-            typeof(Abundance), typeof(Discovery), typeof(SlothPower),
+            typeof(Abundance), typeof(Discovery), typeof(BurningPact), typeof(SlothPower),
             typeof(BorrowedTimePower), typeof(FreeSkillPower), typeof(VeilpiercerPower),
             typeof(Flight), typeof(DebufferModel), typeof(MultiplayerScalingModel), typeof(KinDominion),
             typeof(Strawberry), typeof(Pear), typeof(Mango), typeof(NutritiousOyster),
@@ -106,6 +106,7 @@ static class EntropicBrewChecks
         ally.Creature.CombatId = 2;
         combat.AddCreature(owner.Creature);
         combat.AddCreature(ally.Creature);
+        CombatReconstructionChecks.Run(mod, check, owner);
         var belt = (List<PotionModel?>)typeof(Player).GetField("_potionSlots", PrivateInstance)!.GetValue(owner)!;
         var brew = ModelDb.Potion<EntropicBrew>().ToMutable();
         brew.Owner = owner;

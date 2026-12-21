@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.10.0",      // Contract version (semver) — see below
+  "schema": "3.11.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.10.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.11.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.10.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.11.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -339,6 +339,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.8.0** — [DARV と休憩所の部屋入力](#部屋入力room_inputschema-380)と、パンドラの箱の `return_room` を加える（`cat12079801/sts2#1925`）。
 - **3.9.0** — [水晶玉の初期二択](#水晶玉の初期二択schema-390)に `event.standard_solo` を加える（`cat12079801/sts2#1949`）。
 - **3.10.0** — [前面の水晶玉](#crystal_sphere--crystal-sphere-minigame)に `crystal_sphere.standard_solo` を加え、入力 ID の照合に使う（`cat12079801/sts2#1948`）。
+- **3.11.0** — [戦闘中の局面の再構築](#戦闘中の局面の再構築)に恒久デッキ、盗まれた札、焦熱の契約の選択の続き、退場した敵を加える（`sts2#2105`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -2226,6 +2227,37 @@ raw JSON のバイト数は、`perf` を付けない通常の読取の応答の�
 全札の `OnUpgrade` は数値変数・エネルギーコスト・キーワード（と `ShowOff.UpdateAim` の自分の欄）だけを変える。
 [CombatUpgradePreviewContract](../tests/CombatUpgradePreviewContract/README.md)
 
+### 戦闘中の局面の再構築
+
+schema 3.11.0。単独・協力プレイのローカル `player` と、進行中の `battle` に、通常戦闘と戦闘中の選択で同じ情報を返す。
+
+- **`player.deck[]`** は、戦闘中のデッキ画面（`NDeckViewScreen`）も表示する `Player.Deck.Cards` の現在の内容と順序。各行の 0 始まりの `index`、`id`、
+  `upgrade_level` と従来の表示項目に加え、`floor_added_to_deck: int|null` と `enchantment: {id, amount, status}|null` を返す。戦闘中の
+  `combat_uids: string[]` は、元の恒久札を `CardModel.DeckVersion` で参照していた登録済みの戦闘個体の UID を文字列順に並べたもの。
+  札の ID や現在のデッキ位置での推測はしない。同名の恒久札は別行になり、プレイ済みパワーなどパイルから消えた戦闘個体への対応も戦闘中は残る。
+  `[]` は登録済みの対応がないことを示す。戦闘外の既存のデッキ項目はそのまま使える。戦闘外では新規の直下3項目を省略する。
+- **`status[].stolen_card`** は、泥棒バッタの表示中の `SWIPE_POWER` が保持する `SwipePower.StolenCard`。
+  既存の `uid`、`uid_known`、`card_id` に加え、`deck_card` はデッキから除かれた `DeckVersion` の `id`・`upgrade_level`・
+  `floor_added_to_deck`・`enchantment`。対応する恒久札がなければ `deck_card: null`。戦闘個体の `combat_card` には同じ `uid` と、
+  選択のパイル外カードと同じ強化・エンチャント・付与・カード固有のコスト状態（`energy_cost`・`star_cost_state`）を返す。
+  パイルに依存する総エナジーコストは `null`。ゲームが実際に倒したバッタから返す報酬は `deck_card` のほう（`SwipePower.BeforeDeath`）。
+  `stolen_card_readable: true` の `stolen_card: null` は保持札がない状態。
+- **`hand_select.continuation`** は `BurningPact.OnPlay` の `FromHand` が開いている間に出る。
+  `version: 1`、`known`、`attempt_id`、`selection_id` と `card_play`。後者は `uid`、`stage: "awaiting_selection"`、0 始まりの
+  `play_index`、`play_count`、`result_pile`、`result_position`、`result_player_id`、`resources: {energy_spent, energy_value, stars_spent, star_value}`、
+  `remaining_hooks` からなる。行き先は `OnPlayWrapper` が受け取った `Hook.ModifyCardPlayResultLocation` の結果。位置は `Top`、`Bottom`、`Random`、
+  `None` という挿入方式。`Random` の実際の挿入位置は返さない。支払いは進行中の `CardPlay.Resources` の実値。
+  `remaining_hooks[]` の `{name, model_id, conditional}` は現在のプレイの本文終了後のラッパーが通る通知段階。
+  札のエンチャント・付与の個別通知には `model_id` が付く。後続リプレイ開始、行き先への移動、手札枯渇などは条件付き。
+  焦熱の契約の本文は選択した札を廃棄してからドローする。通知の listener は実行時点で本体が選ぶ。
+  元のプレイや行き先の観測が欠ければ `known: false` と `unavailable_reasons` を返し、取得できた値は残す。
+- **`battle.departed_creatures[]`** は `{combat_id: uint, entity_id: string, monster_id: string, departure: "killed"|"escaped"}` を
+  `combat_id` 順で返す。`CreatureCmd.Kill`・`CreatureCmd.Escape` から生じた `CombatState.RemoveCreature` の完了を観測する。
+  行動中の死亡で除去が遅れた個体は、一覧から外れた時点で載る。復活待ちなど戦闘に残る個体は引き続き `battle.enemies` 側で扱う。
+  退場記録は combat log の表示窓が進んでも同じ試行中は残り、次の戦闘でリセットされる。`[]` は退場なし、`null` は取得不能。
+
+山札順、未提示の盗難候補、次のドローや抽選の結果、乱数はこの契約の公開対象外。構造化された値は JSON で参照する。
+
 ### 戦闘カードの uid とパイル順序
 
 `uid` は `<card_id>#<suffix>` 形式の戦闘内の個体識別子。
@@ -2593,7 +2625,7 @@ schema 9 の全パワーの `type_for_current_amount` / `is_temporary_power`、s
 | `NEMESIS_POWER` | `should_apply_intangible` | bool（schema 12。同上） |
 | `SLOTH_POWER` / `TENDER_POWER` | `cards_played_this_turn` | int（schema 12。同上） |
 | `BEACON_OF_HOPE_POWER` | `has_already_been_given_block` | bool（schema 12。同上） |
-| `SWIPE_POWER` | `stolen_card` / `stolen_card_readable` | `{"uid","uid_known","card_id"}` / null と bool（schema 12。同上。readable=true の null は盗んでいない） |
+| `SWIPE_POWER` | `stolen_card` / `stolen_card_readable` | `{"uid","uid_known","card_id"}` / null と bool（readable=true の null は保持札なし）。schema 3.11.0 から表示中は `deck_card`・`combat_card` も付く。[契約](#戦闘中の局面の再構築)。 |
 
 拘束の鎖（`CHAINS_OF_BINDING_POWER`）の `bound_card_played` は private `ChainsOfBindingPower.Data.boundCardPlayed`。
 `BeforeCardPlayed` は IsDupe を除き、所有者の Bound 札が使用されると true にする
@@ -2797,7 +2829,7 @@ registry に無い札は `CARD_ID (uid unknown) from +1`、読取失敗は `null
 
 | section | 行 | 読むモデル |
 | --- | --- | --- |
-| `card` | `hand[]`・`draw_pile[]`・`discard_pile[]`・`exhaust_pile[]`・`play_pile[]` の行と、戦闘外の `player.deck[]` の行 | `CardModel`（派生の項目は派生の行だけ） |
+| `card` | `hand[]`・`draw_pile[]`・`discard_pile[]`・`exhaust_pile[]`・`play_pile[]` の行と、恒久デッキ `player.deck[]` の行 | `CardModel`（派生の項目は派生の行だけ） |
 | `power` | 全員の `status[]` の全行（`hidden_in_ui` の行・説明を読めない最小行を含む） | `PowerModel`（`InterceptPower` は private `Data`） |
 | `relic` | `player.relics[]` | `RelicModel` |
 | `player` | ローカルの `player` 本体 | `Player.ExtraFields`（`ExtraPlayerFields`）と `Player`（本人の戦闘個体 ID） |
@@ -2821,7 +2853,7 @@ registry に無い札は `CARD_ID (uid unknown) from +1`、読取失敗は `null
 | `card` | `clone_of_uid` | string \| null | `CardModel._cloneOf` | 複製元のカード（`CreateClone` が入れる。`IsClone`・`DupeOf` の判定） |
 | `card` | `current_play_index` | int | `CardModel._currentPlayIndex` | 解決中の繰り返しプレイの何回目か（`OnPlayWrapper` が入れる。`LethalityPower` が読む） |
 | `card` | `current_target_combat_id` | uint \| null | `CardModel._currentTarget` | 解決中の対象（`OnPlayWrapper`） |
-| `card` | `deck_version_id` | string \| null | `CardModel._deckVersion` | 戦闘の札の元になったデッキ側の札のモデル id（schema 1.12.0）。入れるのは戦闘の開始時の `Player.PopulateCombatState`（デッキの各札を写した戦闘の札に元の札を入れる）だけで、`CardModel.AfterCloned`（複製・生成）と `DeprecatedCard.OnPlay` は null にする。戦闘中に作られた札（生成・複製・変化）と戦闘外の `player.deck[]` の行は null（理由なし）。参照先に uid は振らない。`ThievingHopper.ThieveryMove` が盗む候補（`DeckVersion != null`）に、`SwipePower.Steal` がデッキからの除去に、`SwipePower.BeforeDeath` が返す報酬に使う |
+| `card` | `deck_version_id` | string \| null | `CardModel._deckVersion` | 戦闘の札の元になったデッキ側の札のモデル id（schema 1.12.0）。入れるのは戦闘の開始時の `Player.PopulateCombatState`（デッキの各札を写した戦闘の札に元の札を入れる）だけで、`CardModel.AfterCloned`（複製・生成）と `DeprecatedCard.OnPlay` は null にする。戦闘中に作られた札（生成・複製・変化）と恒久デッキ `player.deck[]` の行は null（理由なし）。参照先に uid は振らない。`ThievingHopper.ThieveryMove` が盗む候補（`DeckVersion != null`）に、`SwipePower.Steal` がデッキからの除去に、`SwipePower.BeforeDeath` が返す報酬に使う |
 | `card` | `floor_added_to_deck` | int \| null | `CardModel._floorAddedToDeck` | デッキに入った階（`CardPileCmd`・`CardCmd` が `TotalFloor` を入れる。効果に読む箇所は無く、保存と履歴に使う） |
 | `card` | `is_dupe` | bool | `CardModel._isDupe` | 複製（Dupe）の印（`CreateDupe`）。結果の山（`GetResultLocationForCardPlay`）と `ChainsOfBindingPower`・`FeralPower` が読む |
 | `card` | `keywords_added` / `keywords_removed` | string[] | `CardModel._keywordsAddedFromOutside` / `_keywordsRemovedFromOutside` | 効果が後から付けた・外したキーワード（`AddKeyword`・`RemoveKeyword`）。強化の取り消し（`DowngradeInternal`）で残すかを決める |

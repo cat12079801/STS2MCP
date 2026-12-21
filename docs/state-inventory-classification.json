@@ -136,7 +136,7 @@
  },
  "CardModel._deckVersion": {
   "class": "public",
-  "note": "デッキ側の同じカードへの参照（戦闘のコピーの元）。入れるのは戦闘の開始時の Player.PopulateCombatState（デッキの各札の戦闘のコピーに元の札を入れる）だけで、CardModel.AfterCloned（複製・生成）は null にし、DeprecatedCard.OnPlay も null に戻す。戦闘中に作られた札（生成・複製・変化）は参照なし。参照の有無は札が作られた時点で人間に見えており、その後も同じ区別を MOD の uid（デッキ由来の <id>#<n> と生成の #g<乱数>）がすでに出している。値は参照先のモデルの id（デッキに見えている札）で、山の順は表さない。ThievingHopper.ThieveryMove が盗む候補（DeckVersion != null）に、SwipePower.Steal・BeforeDeath がデッキからの除去と返す報酬に使う",
+  "note": "デッキ側の同じカードへの参照（戦闘のコピーの元）。入れるのは戦闘の開始時の Player.PopulateCombatState（デッキの各札の戦闘のコピーに元の札を入れる）だけで、CardModel.AfterCloned（複製・生成）は null にし、DeprecatedCard.OnPlay も null に戻す。戦闘中に作られた札（生成・複製・変化）は参照なし。参照の有無は札が作られた時点で人間に見えており、その後も同じ区別を MOD の uid（デッキ由来の <id>#<n> と生成の #g<乱数>）がすでに出している。internal_state は参照先のモデル ID を返す。schema 3.11.0 では player.deck[].combat_uids に同じ参照を持つ登録済み戦闘個体の UID を返す。パイルから取り除かれた札も照合でき、列は UID 順で山札順を表さない。ThievingHopper.ThieveryMove が盗む候補（DeckVersion != null）に、SwipePower.Steal・BeforeDeath がデッキからの除去と返す報酬に使う",
   "json_key": "deck_version_id",
   "effect": "ThievingHopper.ThieveryMove（盗む候補）・SwipePower.Steal（RemoveFromDeck）・SwipePower.BeforeDeath（SpecialCardReward）・TheScythe・ShowOff・GeneticAlgorithm・Goopy（デッキ側の札も伸ばす）・DeprecatedCard.OnPlay",
   "written": "Player.PopulateCombatState（cardModel.DeckVersion = item）・CardModel.AfterCloned（null）・DeprecatedCard.OnPlay（null）",
@@ -149,7 +149,7 @@
  },
  "CardModel._floorAddedToDeck": {
   "class": "public",
-  "note": "デッキに入った階。人間は取得した階を覚えている。今の版で効果に読む箇所は見当たらず、保存と履歴に使う。優先度は低い",
+  "note": "デッキに入った階。人間は取得した階を覚えている。保存と履歴に使う。schema 3.11.0 では player.deck[] と status[].stolen_card.deck_card にも公開 getter の値を出す",
   "json_key": "floor_added_to_deck",
   "effect": "保存（ToSerializable）。効果に読む箇所は見つからない",
   "written": "CardPileCmd・CardCmd・Player・AscensionManager（FloorAddedToDeck = TotalFloor / 1）",
@@ -345,7 +345,7 @@
  },
  "CombatState._escapedCreatures": {
   "class": "public",
-  "note": "逃げた敵（CreatureEscaped。ThievingHopper など）。画面から消えるのが見える。GremlinMercNormal が読む",
+  "note": "逃げた敵（CreatureEscaped。ThievingHopper など）。画面から消えるのが見える。GremlinMercNormal が読む。schema 3.11.0 の battle.departed_creatures は CombatState.RemoveCreature の完了を観測し、EscapedCreatures に登録済みの個体を escaped とする",
   "json_key": "escaped_creature_ids",
   "effect": "EscapedCreatures（GremlinMercNormal の報酬）",
   "section": "battle",
@@ -1818,6 +1818,17 @@
   "note": "カードのプレイ・攻撃の解決の途中だけ意味を持つ値（書き込み・読む側のメソッドは表の列）。解決の途中で選択画面が開いたときに効くので出す。BeforeCardPlayed でプレイ中のカードと量を記録し、AfterCardPlayed で使う（Calamity・Strangle と同じ形で、そちらは出ている）",
   "json_key": "amounts_for_played_cards",
   "effect": "AfterCardPlayed"
+ },
+ "SwipePower._stolenCard": {
+  "class": "public",
+  "json_key": "stolen_card",
+  "reader_key": "SwipeStolenCardKey",
+  "type_full": "MegaCrit.Sts2.Core.Models.Powers.SwipePower",
+  "cs_type": "CardModel?",
+  "kind": "field",
+  "written": "SwipePower.Steal",
+  "effect": "SwipePower.ExtraHoverTips・BeforeDeath",
+  "note": "盗みが成立してパワーが表示した戦闘札。その個体を status[].stolen_card.combat_card、デッキから除かれた DeckVersion を deck_card に出す。従来の UID 参照は保持する。未提示の盗難候補や抽選順は出さない"
  },
  "TeaOfDiscourtesy._combatsLeft": {
   "class": "exposed",

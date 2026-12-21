@@ -30,6 +30,9 @@ public static partial class McpMod
     internal static bool TryGetRegisteredCardUid(CardModel card, out string uid) =>
         _cardUidRegistry.TryGetUid(card, out uid);
 
+    internal static string[] GetDeckCombatUids(CardModel deckCard) =>
+        _cardUidRegistry.GetDeckCombatUids(deckCard);
+
     internal static void RefreshCardUidRegistry(ICombatState combatState) =>
         _cardUidRegistry.RefreshCombat(combatState);
 
@@ -65,28 +68,37 @@ public static partial class McpMod
         // Keep issued labels reserved even if their card is removed/collected:
         // combat history and clients can still hold references to those labels.
         private readonly HashSet<string> _issuedUids = new(StringComparer.Ordinal);
+        // Store only public labels, so a copy can leave combat and be collected.
+        private readonly Dictionary<CardModel, List<string>> _combatUidsByDeckCard = new(ReferenceEqualityComparer.Instance);
         private ICombatState? _combatToken;
 
         internal string GetUid(CardModel card)
         {
             if (_uids.TryGetValue(card, out var existing)) return existing;
 
-            if (card.DeckVersion is { } deckVersion && _deckUids.TryGetValue(deckVersion, out var deckUid)
-                && _issuedUids.Add(deckUid))
+            var deckVersion = card.DeckVersion;
+            if (deckVersion == null || !_deckUids.TryGetValue(deckVersion, out var uid) || !_issuedUids.Add(uid))
             {
-                _uids.Add(card, deckUid);
-                return deckUid;
+                string baseId = SafeGetText(() => card.Id.Entry) ?? "unknown";
+                do
+                {
+                    uid = baseId + "#g" + nextNumber().ToString(CultureInfo.InvariantCulture);
+                } while (!_issuedUids.Add(uid));
             }
-
-            string baseId = SafeGetText(() => card.Id.Entry) ?? "unknown";
-            string uid;
-            do
-            {
-                uid = baseId + "#g" + nextNumber().ToString(CultureInfo.InvariantCulture);
-            } while (!_issuedUids.Add(uid));
             _uids.Add(card, uid);
+            if (_combatToken != null && deckVersion != null)
+            {
+                if (!_combatUidsByDeckCard.TryGetValue(deckVersion, out var uids))
+                    _combatUidsByDeckCard.Add(deckVersion, uids = new List<string>());
+                uids.Add(uid);
+            }
             return uid;
         }
+
+        internal string[] GetDeckCombatUids(CardModel deckCard) =>
+            _combatUidsByDeckCard.TryGetValue(deckCard, out var uids)
+                ? uids.OrderBy(uid => uid, StringComparer.Ordinal).ToArray()
+                : Array.Empty<string>();
 
         internal bool TryGetUid(CardModel card, out string uid)
         {
@@ -114,6 +126,7 @@ public static partial class McpMod
             _combatToken = combatState;
             _uids.Clear();
             _issuedUids.Clear();
+            _combatUidsByDeckCard.Clear();
             _deckUids = deckUids;
         }
     }

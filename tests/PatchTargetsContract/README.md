@@ -9,7 +9,7 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 既定の `STS2GameDir` は macOS の Steam の場所。違うなら `-p:STS2GameDir=...` を渡す。
 
 `Initialize` と同じ install のメソッドを同じ順（`TryApplyHarmonyPatches`・`InstallRewardTracking`・`InstallCrystalSphereTracking`・`InstallChoiceSourceTracking`・
-`InstallAutoPlayReservationTracking`・`InstallCombatLogTracking`・`InstallCardDamageInputTracking`・`InstallDecisionContextTracking`、最後に戦闘の記録器の `RecorderPatches.Apply`〔`CombatRecorder.StartIfConfigured` が当てるもの。設定ファイルと記録の置き場に触らないよう直接呼ぶ〕）で本物の `sts2.dll` に対して呼び、次を確かめる。
+`InstallAutoPlayReservationTracking`・`InstallCombatLogTracking`・`InstallDepartureTracking`・`InstallCardDamageInputTracking`・`InstallDecisionContextTracking`、最後に戦闘の記録器の `RecorderPatches.Apply`〔`CombatRecorder.StartIfConfigured` が当てるもの。設定ファイルと記録の置き場に触らないよう直接呼ぶ〕）で本物の `sts2.dll` に対して呼び、次を確かめる。
 外では `GD.Print*` が native の Godot に入って落ちるので、試験の中だけ Harmony で標準エラーに回す。
 
 - すべての群が当たったこと（各 `*Error` が null、`CombatLogStore.InstallErrors` が空）
@@ -66,3 +66,8 @@ v0.114.0 のプレビューは実際の `DamageVar`・`CalculatedDamageVar` で�
 部屋入力（schema 3.8.0）は、現行 DLL の `NRestSiteRoom._room / _roomExiting`、
 `NRestSiteButton._isUnclickable` と `NHotkeyManager._blockingScreens` が宣言型に存在し、
 読み取り側が想定する型であることを検査する。
+
+
+戦闘の再構築（sts2#2105）は、焦熱の契約の行き先の確定を観測する postfix と、敵が一覧から外れる前後の patch を確認する。
+ゲームを起動せず、選択 Task と `CardPlay` を組み立てて支払いと残りの通知、確定後の欄の消失、実際のランダム挿入位置が出ないことを検査する。
+本体の `CombatState.RemoveCreature` と `CreatureEscaped` を使い、死亡したまま場に残る個体、退場の持続と次戦でのリセットも確かめる。

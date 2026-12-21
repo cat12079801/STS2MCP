@@ -52,7 +52,7 @@ MOD は履歴から再計算せず、その出来事を保持する現在のゲ�
 | ネメシス（`NEMESIS_POWER`） `should_apply_intangible` | private `NemesisPower._shouldApplyIntangible`（bool、v0.114.0、schema 12）。所有者が参加する `AfterSideTurnEnd` で反転し、true になったら霊体（`IntangiblePower`）1 を付け、false になったら外す。 | 霊体の付け外しは毎手番画面に出る。 |
 | 怠惰（`SLOTH_POWER`）・軟化（`TENDER_POWER`） `cards_played_this_turn` | private `_cardsPlayedThisTurn`（int、v0.114.0、schema 12）。怠惰は `ShouldPlay` が所有者の札をこの値が `Amount` に達したら止め、`BeforeCardPlayed` で 1 足し、`BeforeSideTurnStart` で 0。`TenderPower` は `AfterCardPlayed` で 1 足して筋力・敏捷を −1、`AfterSideTurnEnd` で同じ数だけ戻して 0。どちらも `DisplayAmount` はこの値。 | パワーの数字として画面に出る。 |
 | 希望の道標（`BEACON_OF_HOPE_POWER`） `has_already_been_given_block` | private `BeaconOfHopePower._hasAlreadyBeenGivenBlock`（bool、v0.114.0、schema 12）。`AfterBlockGained` が仲間にブロックの半分を渡す間だけ true（相互の無限の受け渡しを止める）。行動を選ぶ時点では false。 | — |
-| 盗む（`SWIPE_POWER`） `stolen_card` / `stolen_card_readable` | private `SwipePower._stolenCard`（`CardModel?`）を `{uid, uid_known, card_id}` に（v0.114.0、schema 12）。`Steal` が盗んだ札を記録してデッキ版を外し、`BeforeDeath` がデッキ版を報酬として返す。読めた null は「盗んでいない」。 | 盗まれた札は画面に出る。 |
+| 盗む（`SWIPE_POWER`） `stolen_card` / `stolen_card_readable` | `SwipePower.StolenCard` の既存の `{uid, uid_known, card_id}` と、表示中のパワーでは `deck_card`・`combat_card`（schema 3.11.0）。`Steal` がデッキ版を外し、`BeforeDeath` が恒久版を報酬として返す。読めた null は保持札なし。 | 盗まれた戦闘札は画面に出る。[契約](raw-full.md#戦闘中の局面の再構築)。 |
 | 弱化（`DAMPEN_POWER`） `caster_combat_ids` | private `DampenPower.Data.casters`（`HashSet<Creature>`）の各 `Creature.CombatId` を昇順に（出典は v0.114.0 `sts2-ae309f85`。schema 8、`cat12079801/sts2#1031`）。`MagiKnight.DampenMove` は対象に弱化があれば `AddCaster` だけ、無ければ新しいインスタンスに `AddCaster` してから `PowerCmd.Apply`。`AfterDeath` は死んだ caster を除去が防がれなければ外し、空になれば弱化を外す。`CombatId` の無い caster が居れば読取失敗（ID を補わない）。 | 弱化を使った敵の行動（マギナイトの DAMPEN）と、その敵の死亡は画面に出る。 |
 | 弱化 `downgraded_cards` | private `DampenPower.Data.downgradedCardsToOldUpgradeLevels`（`Dictionary<CardModel, int>`）を `{uid, uid_known, card_id, original_upgrade_level}` の行に（v0.114.0、schema 8）。`AfterApplied` が所有者の `PlayerCombatState.AllCards` の強化済みの札ごとに `CurrentUpgradeLevel` を記録して `CardCmd.RemoveAllUpgrades` で全段階を外し、`AfterRemoved` が記録の段階の回数だけ `CardCmd.Upgrade` する（`CombatManager.IsEnding` の間は `RemoveAllUpgrades`・`Upgrade` は処理を見送る）。uid は registry が既に振った値だけを使い（`TryGetRegisteredCardUid`）、無ければ新たに採番せず `uid=null`・`uid_known=false`・`uid_unavailable_reason`・warnings。行は uid 順（辞書の挿入順は山札の順を含むので出さない）。 | 付与の瞬間に強化済みの札が `+` を失うのは画面（札・パイル）で見える。元の段階は付与前の札の表示。 |
 | まるくなる（`CURL_UP_POWER`） `played_card_uid` / `played_card_readable` | private `CurlUpPower.Data.playedCard` を同じ uid registry に通す（出典は v0.114.0 `sts2-ae309f85` の `CurlUpPower.AfterDamageReceived` / `AfterCardPlayed`）。`AfterDamageReceived` は所有者への `IsPoweredAttack` かつ `cardSource` ありの被弾で、未記録または同じ札なら記録（別の札が記録済みなら無視）。`AfterCardPlayed` は `cardPlay.Card` が記録の札と同じときに参照を消し、Amount のブロックを得てパワーを外す。 | 画面に出た、その敵へのアタック札の命中から分かる追跡状態。uid はその公開された札の個体を照合する。 |
@@ -182,10 +182,11 @@ Markdown は変数がある行だけ `(vars: SelfDamage=2, Decrement=1)` の形�
 schema 12 の private Data・フィールドの項目（上表）は、`status[]` に出る行なら可視性によらず付ける（効果は `IsVisible` を見ない）。
 Data は `ReadPowerData`（`_internalData` と nested `Data` の型の確認）で読み、`GetInternalData`・`InitInternalData`・フックは呼ばない。
 Data が null・型違い・フィールドの欠落は、その項目を null・`unavailable_reasons.<key>`・`warnings` の `status.<POWER_ID>.<key>` にする。
-札の参照（血の沸騰・カラミティ・絞殺の記録、ヘル・レイザーの自動プレイ中の札、盗まれた札）は弱化と同じく既存の uid registry を引くだけで、
+札の参照（血の沸騰・カラミティ・絞殺の記録、ヘル・レイザーの自動プレイ中の札など）は弱化と同じく既存の uid registry を引くだけで、
 registry に無い札は行ごとに `uid=null`・`uid_known=false`・`uid_unavailable_reason`・`warnings` の `status.<POWER_ID>.<key>.uid` にし、uid を新しく振らない。
-行は uid 順（無いものは後ろに card_id 順）。
-敵側のパワー（絞殺の `amounts_for_played_cards`、盗むの `stolen_card`）は `battle` の中で組むので、自分の手札・パイルの行（registry に登録する側）より先に読まれる。
+schema 3.11.0 の表示中の盗みでは、画面で見える札をこの時点で UID registry に登録できる。
+札の参照の配列は uid 順（無いものは後ろに card_id 順）。
+敵側のパワー（絞殺の `amounts_for_played_cards` など）は `battle` の中で組むので、自分の手札・パイルの行（registry に登録する側）より先に読まれる。
 戦闘の最初の state（registry が空）では、まだ登録されていない札が `uid_known=false` になり得る。ふつうは前の state で手札・山札として登録済み。
 uid が要るなら次の state を読み直す（registry の順序は採番の規則に関わるので、組む順は変えていない）。Markdown は `played cards: STRIKE_R#0=3`、空は `none`、盗まれた札は `stolen card: BASH#0`（なしは `none`）。
 

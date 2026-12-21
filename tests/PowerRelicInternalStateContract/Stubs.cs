@@ -1,8 +1,10 @@
+global using MegaCrit.Sts2.Core.Entities.Players;
+
 // Boundary doubles: fields/getters only; no simulated game calculations.
 namespace MegaCrit.Sts2.Core.Combat
 {
-    public interface ICombatState { IReadOnlyList<Models.Player> Players { get; } }
-    public class CombatState : ICombatState { public IReadOnlyList<Models.Player> Players { get; set; } = []; }
+    public interface ICombatState { IReadOnlyList<Player> Players { get; } }
+    public class CombatState : ICombatState { public IReadOnlyList<Player> Players { get; set; } = []; }
 }
 namespace MegaCrit.Sts2.Core.Commands.Builders
 {
@@ -21,7 +23,7 @@ namespace MegaCrit.Sts2.Core.Commands.Builders
 }
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
-    public enum PileType { Hand, Draw, Discard, Exhaust, Play }
+    public enum PileType { Deck, Hand, Draw, Discard, Exhaust, Play }
     public class CardPile { public List<Models.CardModel> Cards = []; }
 }
 namespace MegaCrit.Sts2.Core.Entities.Powers
@@ -35,17 +37,22 @@ namespace MegaCrit.Sts2.Core.Entities.Creatures
     // enemies[].combat_id.
     public class Creature
     {
-        public MegaCrit.Sts2.Core.Models.Player? Player { get; set; }
+        public Player? Player { get; set; }
         public uint? CombatId { get; set; }
     }
 }
 namespace MegaCrit.Sts2.Core.Models
 {
     public record ModelId(string Entry);
+    public sealed record EnchantmentModel(ModelId Id, decimal Amount, string Status);
     public class CardModel(string id) : IComparable<CardModel>
     {
         public ModelId Id { get; } = new(id);
         public CardModel? DeckVersion;
+        public int CurrentUpgradeLevel { get; set; }
+        public int? FloorAddedToDeck { get; set; }
+        public EnchantmentModel? Enchantment { get; set; }
+        public int LocalCost { get; set; }
         public int Rarity { get; set; }
         public int CompareTo(CardModel? other) => StringComparer.Ordinal.Compare(Id.Entry, other?.Id.Entry);
     }
@@ -111,12 +118,6 @@ namespace MegaCrit.Sts2.Core.Models
         public Localization.DynamicVars.DynamicVarSet DynamicVars => _dynamicVars ??= new();
         public void ClearDynamicVars() => _dynamicVars = null;
         public bool DynamicVarsInitialized => _dynamicVars != null;
-    }
-    public class Player
-    {
-        public ulong NetId { get; set; }
-        public RunState RunState { get; set; } = new();
-        public Entities.Cards.CardPile Deck = new();
     }
     public class RunState { public MapPoint? CurrentMapPoint { get; set; } public int CurrentActIndex { get; set; } }
     public class MapPoint { public Coord coord; }
@@ -421,7 +422,7 @@ namespace MegaCrit.Sts2.Core.Models.Powers
     public class SlothPower : PowerModel { private int _cardsPlayedThisTurn; }
     public class TenderPower : PowerModel { private int _cardsPlayedThisTurn; }
     public class BeaconOfHopePower : PowerModel { private bool _hasAlreadyBeenGivenBlock; }
-    public class SwipePower : PowerModel { private CardModel? _stolenCard; }
+    public class SwipePower : PowerModel { public CardModel? StolenCard { get; set; } }
     public class MissingDataPower : JugglingPower { }
     public class MissingCloneFieldPower : JugglingPower
     {
@@ -551,5 +552,16 @@ namespace STS2_MCP
         private static string? SafeGetText(Func<string?> read) => read();
         private static Dictionary<string, object?> BuildGameStateCore() => new();
         private static Dictionary<string, object?> BuildMultiplayerGameStateCore() => new();
+    }
+}
+
+
+namespace MegaCrit.Sts2.Core.Entities.Players
+{
+    public class Player
+    {
+        public ulong NetId { get; set; }
+        public Models.RunState RunState { get; set; } = new();
+        public Entities.Cards.CardPile Deck = new();
     }
 }

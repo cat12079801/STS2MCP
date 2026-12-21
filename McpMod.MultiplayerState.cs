@@ -274,7 +274,8 @@ public static partial class McpMod
     {
         var combatState = CombatManager.Instance.DebugOnlyGetState();
         var battle = new Dictionary<string, object?>();
-        battle["attempt_identity"] = BuildBattleAttemptIdentity(CaptureCombatAttempt(combatState, liveOnly: true));
+        var attempt = CaptureCombatAttempt(combatState, liveOnly: true);
+        battle["attempt_identity"] = BuildBattleAttemptIdentity(attempt);
 
         if (combatState == null)
         {
@@ -288,7 +289,9 @@ public static partial class McpMod
         battle["is_play_phase"] = IsPlayPhase(combatState);
         battle["all_players_ready"] = CombatManager.Instance.AllPlayersReadyToEndTurn();
 
+        RefreshCardUidRegistry(combatState);
         battle["enemies"] = BuildEnemyList(combatState);
+        AttachDepartedCreatures(battle, attempt);
         AttachCreatureActivity(battle, combatState);
         battle["enemy_move_context"] = BuildEnemyMoveContext(combatState);
         // Preserve multiplayer screen routing when the map or a run submenu covers combat.

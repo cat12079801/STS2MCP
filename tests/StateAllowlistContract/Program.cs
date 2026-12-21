@@ -533,11 +533,15 @@ public static partial class McpMod
                  {
                      "AttachAllowlistedState(battle, \"battle\", combatState, \"battle\");",
                      "AttachAllowlistedState(relicState, \"relic\", relic, $\"player.relics.{relic.Id.Entry}\");",
-                     "AttachAllowlistedState(cardInfo, \"card\", card, \"deck\");",
                      "AttachAllowlistedState(state, \"card\", card, \"hand\");",
                      "AttachAllowlistedState(state, \"card\", card, pile.ToString().ToLowerInvariant() + \"_pile\");"
                  })
             Check(builder.Contains(call), "組み立てが呼ぶ: " + call);
+        Check(builder.Contains("AddDeckState(state, player, inCombat);")
+            && Source("McpMod.PermanentDeck.cs").Contains("AttachAllowlistedState(cardInfo, \"card\", card, \"deck\");"),
+            "共通の恒久デッキにも許可リストを適用する");
+        Check(new[] { builder, multiplayer }.All(source => source.Contains("AttachDepartedCreatures(battle, attempt);")),
+            "ソロ・マルチの戦闘は共通の退場一覧を返す");
         int playerBuilder = builder.IndexOf("private static Dictionary<string, object?> BuildPlayerState(", StringComparison.Ordinal);
         int playerBuilderEnd = builder.IndexOf("return state;", playerBuilder, StringComparison.Ordinal);
         Check(builder[playerBuilder..playerBuilderEnd].Contains("AttachPlayerAllowlistedState(state, player);"),

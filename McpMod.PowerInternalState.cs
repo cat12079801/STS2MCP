@@ -191,18 +191,27 @@ public static partial class McpMod
                 // True only while AfterBlockGained hands half the Block to teammates (stops a loop).
                 Read("has_already_been_given_block", () => ReadDeclaredStateField<bool>(power, typeof(BeaconOfHopePower), "_hasAlreadyBeenGivenBlock"));
                 break;
-            case SwipePower:
-                // Steal sets the stolen card (and removes its deck version); BeforeDeath returns the deck
-                // version as a reward. A readable null is "nothing stolen".
+            case SwipePower swipe:
+                // The visible power holds the combat card after removal. Its DeckVersion is the
+                // separate permanent card used by BeforeDeath for the return reward.
                 state["stolen_card_readable"] = false;
-                Read("stolen_card", () =>
+                Read(SwipeStolenCardKey, () =>
                 {
-                    var field = typeof(SwipePower).GetField("_stolenCard",
-                        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-                        ?? throw new MissingFieldException(nameof(SwipePower), "_stolenCard");
-                    if (field.FieldType != typeof(CardModel))
-                        throw new InvalidOperationException("Expected CardModel field SwipePower._stolenCard");
-                    var row = field.GetValue(power) is CardModel card ? BuildRegisteredCardRow(card, $"{context}.stolen_card") : null;
+                    var card = swipe.StolenCard;
+                    Dictionary<string, object?>? row = null;
+                    if (card != null)
+                    {
+                        // Only the visible theft may publish a previously unseen combat UID.
+                        if (visible) _ = GetStableCardUid(card);
+                        row = BuildRegisteredCardRow(card, $"{context}.stolen_card");
+                        if (visible)
+                        {
+                            var combatCard = BuildDetachedCandidateValues(card);
+                            combatCard["uid"] = row["uid"];
+                            row["combat_card"] = combatCard;
+                            row["deck_card"] = card.DeckVersion is { } deckCard ? BuildStolenDeckCard(deckCard) : null;
+                        }
+                    }
                     state["stolen_card_readable"] = true;
                     return row;
                 });

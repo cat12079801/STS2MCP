@@ -81,6 +81,7 @@ public static partial class McpMod
         // The listener lists of AfterPlayerTurnStart / AfterShuffle for await_chain (patched on their own:
         // failing costs only the listener part of the chain).
         InstallHookListSnapshotTracking();
+        InstallBurningPactContinuationTracking();
     }
 
     // Read-only prefix: records the arguments, never skips or changes the call.
@@ -172,7 +173,7 @@ public static partial class McpMod
     /// (powers, relics, potions, cards in public piles; draw-pile listeners never expose their place).
     /// </summary>
     private static Dictionary<string, object?> BuildChoiceSource(string screenKind, IReadOnlyList<CardModel?>? shownCards, IRunState runState,
-        OpenCardSelection? matchedChoose = null, string? chooseReason = null)
+        OpenCardSelection? matchedChoose = null, string? chooseReason = null, Dictionary<string, object?>? handSelection = null)
     {
         var result = new Dictionary<string, object?> { ["version"] = ChoiceSourceVersion, ["known"] = false };
         var reasons = new List<string>();
@@ -250,7 +251,15 @@ public static partial class McpMod
             result["contexts"] = contexts;
             result["models"] = models;
 
-            var cardPlay = BuildChoiceSourceCardPlay(modelObjects);
+            var play = FindChoiceSourceCardPlay(modelObjects, out int modelIndex);
+            if (handSelection != null) AttachBurningPactContinuation(handSelection, record, play, modelIndex);
+            Dictionary<string, object?>? cardPlay = null;
+            if (play != null)
+            {
+                cardPlay = BuildCardPlayEvent("started", play);
+                cardPlay["model_index"] = modelIndex;
+                cardPlay["player_id"] = play.Player.NetId.ToString();
+            }
             result["card_play"] = cardPlay;
             // Its own known / unavailable_reasons: the fields above stay as they are when the chain cannot be read.
             result["await_chain"] = BuildChoiceAwaitChain(record, contextObjects, modelObjects);
@@ -289,9 +298,8 @@ public static partial class McpMod
     }
 
     // The first card in the stack whose play has started and not finished (CardModel.OnPlayWrapper
-    // records CardPlayStarted before OnPlay and CardPlayFinished after it). Same row shape as
-    // player.combat_history.card_play_events_this_turn, plus its index in models.
-    private static Dictionary<string, object?>? BuildChoiceSourceCardPlay(List<AbstractModel> models)
+    // records CardPlayStarted before OnPlay and CardPlayFinished after it), with its index in models.
+    private static CardPlay? FindChoiceSourceCardPlay(List<AbstractModel> models, out int modelIndex)
     {
         var history = CombatManager.Instance.History;
         var finished = new HashSet<CardPlay>(history.CardPlaysFinished.Select(e => e.CardPlay), ReferenceEqualityComparer.Instance);
@@ -301,11 +309,10 @@ public static partial class McpMod
             if (models[i] is not CardModel card) continue;
             var play = started.LastOrDefault(p => ReferenceEquals(p.Card, card));
             if (play == null) continue;
-            var row = BuildCardPlayEvent("started", play);
-            row["model_index"] = i;
-            row["player_id"] = play.Player.NetId.ToString();
-            return row;
+            modelIndex = i;
+            return play;
         }
+        modelIndex = -1;
         return null;
     }
 
