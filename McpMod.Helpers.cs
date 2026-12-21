@@ -355,7 +355,7 @@ public static partial class McpMod
     internal static List<T> FindAll<T>(Node start) where T : Node
     {
         var list = new List<T>();
-        if (IsLiveNode(start))
+        if (_headlessRun == null && IsLiveNode(start))
             FindAllRecursive(start, list);
         return list;
     }
@@ -491,6 +491,7 @@ public static partial class McpMod
 
     internal static T? FindFirst<T>(Node start) where T : Node
     {
+        if (_headlessRun != null) return null; // There is no node tree.
         if (!IsLiveNode(start))
             return null;
         if (start is T result)
@@ -515,6 +516,7 @@ public static partial class McpMod
 
     internal static bool IsLiveNode(Node? node)
     {
+        if (_headlessRun != null) return node != null;
         try
         {
             return node != null && GodotObject.IsInstanceValid(node) && !node.IsQueuedForDeletion();
@@ -527,6 +529,7 @@ public static partial class McpMod
 
     internal static bool IsNodeVisible(CanvasItem? node)
     {
+        if (_headlessRun != null) return node != null;
         try
         {
             return node != null && IsLiveNode(node) && node.Visible && node.IsVisibleInTree();

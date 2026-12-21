@@ -35,6 +35,8 @@ public static partial class McpMod
     private static (string Route, NButton? Button, string? Reason) ReadShopProceedRoute(
         NMerchantRoom? room, MerchantInventory? inventory, bool? purchaseInFlight)
     {
+        if (_headlessRun != null)
+            return (purchaseInFlight == true ? ShopProceedUnavailable : ShopProceedViaInventory, null, null);
         if (purchaseInFlight == null)
             throw new InvalidOperationException("Local shop purchase lock is unavailable");
         if (purchaseInFlight == true)

@@ -112,6 +112,7 @@ public static partial class McpMod
 
     private static FreshPotionSlot ReadFreshPotionSlot(Player player, int slot, PotionModel? held)
     {
+        if (_headlessCombat) return new FreshPotionSlot(true, false);
         try
         {
             var holder = GetPotionHolder(player, slot);
@@ -147,6 +148,7 @@ public static partial class McpMod
                         throw new PotionUnobservedException("holder_model", detail);
                     return true; // Hypothesis: an independently checked holder receives this new model.
                 }
+                if (_headlessCombat) return ReferenceEquals(player.GetPotionAtSlotIndex(slot), potion);
                 holder = GetPotionHolder(player, slot);
                 return ReferenceEquals(holder.Potion?.Model, potion);
             },
@@ -159,8 +161,8 @@ public static partial class McpMod
             CanUseOrRemovePotions = () => potion.Owner.CanUseOrRemovePotions,
             IsPotionUseLocked = () => RunManager.Instance.IsPotionUseLocked,
             // NPotionHolder.OnRelease (_isUsable) and OpenPotionPopup (_disabledUntilPotionRemoved).
-            HolderUsable = () => freshSlot?.Usable ?? ReadPotionPrivateField<bool>(Holder(), typeof(NPotionHolder), "_isUsable"),
-            HolderDisabledUntilPotionRemoved = () => freshSlot?.Disabled ?? ReadPotionPrivateField<bool>(Holder(), typeof(NPotionHolder), "_disabledUntilPotionRemoved"),
+            HolderUsable = () => _headlessCombat ? true : freshSlot?.Usable ?? ReadPotionPrivateField<bool>(Holder(), typeof(NPotionHolder), "_isUsable"),
+            HolderDisabledUntilPotionRemoved = () => _headlessCombat ? false : freshSlot?.Disabled ?? ReadPotionPrivateField<bool>(Holder(), typeof(NPotionHolder), "_disabledUntilPotionRemoved"),
             PassesCustomUsabilityCheck = () => potion.PassesCustomUsabilityCheck,
             Usage = () => (usage = potion.Usage).ToString(),
             CombatInProgress = () => CombatManager.Instance.IsInProgress,
@@ -171,14 +173,16 @@ public static partial class McpMod
             },
             OwnerAlive = () => potion.Owner.Creature.IsAlive,
             // NPotionPopup.InACardSelectScreen.
-            InCardSelection = () => NPlayerHand.Instance is { IsInCardSelection: true }
-                                    || NOverlayStack.Instance?.Peek() is ICardSelectionScreen,
+            InCardSelection = () => _headlessCombat ? _headlessSelecting
+                : NPlayerHand.Instance is { IsInCardSelection: true } || NOverlayStack.Instance?.Peek() is ICardSelectionScreen,
             PlayerActionsDisabled = () => CombatManager.Instance.PlayerActionsDisabled,
-            CanEnableUseButton = (canUseInCombatNow, passes) => NPotionPopup.CanEnableUseButton(usage, canUseInCombatNow, passes),
+            CanEnableUseButton = (canUseInCombatNow, passes) => _headlessCombat
+                ? passes && (usage == PotionUsage.AnyTime || (usage == PotionUsage.CombatOnly && canUseInCombatNow))
+                : NPotionPopup.CanEnableUseButton(usage, canUseInCombatNow, passes),
             // Only a live popup is compared; the closed holder's IsPotionUsable dereferences _popup, so it is not called.
             OpenPopupIsUsable = () =>
             {
-                if (freshSlot != null) return null;
+                if (_headlessCombat || freshSlot != null) return null;
                 var popup = ReadPotionPrivateField<NPotionPopup>(Holder(), typeof(NPotionHolder), "_popup");
                 if (popup == null || !GodotObject.IsInstanceValid(popup) || popup.IsMarkedForRemoval) return null;
                 return popup.IsUsable;
@@ -229,7 +233,7 @@ public static partial class McpMod
 
         // NPotionHolder.ShouldCancelTargeting: in combat a selection ends at once while an overlay or a
         // capstone screen is up.
-        if (inCombat)
+        if (inCombat && !_headlessCombat)
         {
             bool cancelled = PotionProbe("targeting_cancel_condition",
                 () => (NOverlayStack.Instance ?? throw new InvalidOperationException("NOverlayStack is not ready")).ScreenCount > 0
@@ -270,7 +274,8 @@ public static partial class McpMod
     private static List<PotionTargetCandidate> EnemyPotionTargets(PotionModel potion, Creature owner)
     {
         var combatState = owner.CombatState ?? throw new PotionUnobservedException("combat_state", "the owner has no combat state");
-        var room = NCombatRoom.Instance ?? throw new PotionUnobservedException("combat_room", "NCombatRoom is not ready");
+        var room = _headlessCombat ? null : NCombatRoom.Instance
+            ?? throw new PotionUnobservedException("combat_room", "NCombatRoom is not ready");
         RefreshEntityIdRegistry(combatState);
         var seen = new HashSet<Creature>(ReferenceEqualityComparer.Instance);
         var candidates = new List<PotionTargetCandidate>();
@@ -291,7 +296,7 @@ public static partial class McpMod
                     && potion.IsValidTarget(creature)
                     // Hovering needs the creature's node, and an interactable one: NCreature.SetIsInteractableInternal
                     // turns the hitbox's mouse filter off (e.g. ThievingHopper.EscapeMove / FatGremlin.FleeMove).
-                    && room.GetCreatureNode(creature) is { IsInteractable: true }
+                    && (_headlessCombat || room!.GetCreatureNode(creature) is { IsInteractable: true })
                     // NTargetManager.OnCreatureHovered: Hook.ShouldAllowTargeting (the refusal VFX is not played here).
                     && Hook.ShouldAllowTargeting(creature.CombatState!, creature, out _)
                     // NTargetManager._Process cancels the selection on a hovered creature that is not hittable.

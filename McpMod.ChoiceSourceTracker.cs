@@ -305,6 +305,12 @@ internal static class OpenCardSelections
                 .OrderBy(r => r.Sequence).Select(r => r.Selector).ToList();
     }
 
+    /// <summary>The same player's outer call of this name has not returned its Task yet: the call now made is its forward.</summary>
+    internal static bool Forwarding(string selector, object player)
+    {
+        lock (Gate) return Open.Any(r => r.Selector == selector && r.SelectionTask == null && ReferenceEquals(r.Player, player));
+    }
+
     internal static void Clear()
     {
         lock (Gate) Open.Clear();

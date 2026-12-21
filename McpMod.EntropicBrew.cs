@@ -311,9 +311,10 @@ public static partial class McpMod
            && IsPlayPhase(player) && !CombatManager.Instance.PlayerActionsDisabled && !CombatManager.Instance.IsPaused
            && (!checkCombatEnding || !CombatManager.Instance.IsOverOrEnding) && RunManager.Instance.ActionQueueSet.IsEmpty
            && RunManager.Instance.ActionExecutor.CurrentlyRunningAction == null
-           && NPlayerHand.Instance is { InCardPlay: false, IsInCardSelection: false }
-           && NOverlayStack.Instance is { ScreenCount: 0 }
-           && NCapstoneContainer.Instance is { InUse: false };
+           && (_headlessCombat ? !_headlessSelecting
+               : NPlayerHand.Instance is { InCardPlay: false, IsInCardSelection: false }
+                 && NOverlayStack.Instance is { ScreenCount: 0 }
+                 && NCapstoneContainer.Instance is { InUse: false });
 
     private static int PotionUseListenerOwnerIndex(string method, AbstractModel model) => (method, model) switch
     {

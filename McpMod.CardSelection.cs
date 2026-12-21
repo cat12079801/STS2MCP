@@ -44,6 +44,11 @@ public static partial class McpMod
         grid = null;
         candidates = Array.Empty<CardModel>();
         reason = "";
+        if (_headlessRun?.GridCards is { } headlessCards)
+        {
+            candidates = headlessCards.ToArray();
+            return true;
+        }
         try
         {
             if (!TryGetCardSelectGrid(screen, out grid, out reason)) return false;

@@ -37,8 +37,8 @@ public static partial class McpMod
             {
                 if (!IsNodeVisible(button) || !button.IsEnabled ||
                     button.Option is not { IsLocked: false, WasChosen: false } ||
-                    uiRoom.Layout is not { } layout ||
-                    !layout.OptionButtons.Any(candidate => ReferenceEquals(candidate, button)) ||
+                    (_headlessRun == null && (uiRoom.Layout is not { } layout ||
+                    !layout.OptionButtons.Any(candidate => ReferenceEquals(candidate, button)))) ||
                     ReadDeclaredStateProperty<int>(button, typeof(NEventOptionButton), "Index") != index)
                     continue;
 

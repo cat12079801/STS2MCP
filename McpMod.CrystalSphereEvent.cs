@@ -35,7 +35,7 @@ public static partial class McpMod
 
             // Some covering screens leave the room's buttons visible in the scene tree.
             path = "screen";
-            if (!ActiveScreenContext.Instance.IsCurrent(uiRoom))
+            if (_headlessRun == null && !ActiveScreenContext.Instance.IsCurrent(uiRoom))
                 return;
 
             for (int i = 0; i < buttons.Count; i++)

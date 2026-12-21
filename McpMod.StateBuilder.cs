@@ -2451,6 +2451,7 @@ public static partial class McpMod
         }
         state["in_dialogue"] = inDialogue;
 
+        var headlessButtons = _headlessRun != null ? HeadlessEventButtons(eventRoom) : null;
         // BeginEvent replaces the previous room's local model. The same template can be reused.
         state["body"] = SafeGetText(() =>
         {
@@ -2464,9 +2465,10 @@ public static partial class McpMod
 
         // Options from UI
         var options = new List<Dictionary<string, object?>>();
+        if (_headlessRun != null) uiRoom = _headlessRun.EventUi;
         if (uiRoom != null)
         {
-            var buttons = FindAll<NEventOptionButton>(uiRoom);
+            var buttons = headlessButtons ?? FindAll<NEventOptionButton>(uiRoom);
             int index = 0;
             foreach (var button in buttons)
             {
@@ -2505,7 +2507,9 @@ public static partial class McpMod
         }
         state["options"] = options;
 
-        if (ObserveRoomInput(runState, eventRoom, localPlayer) is { } input)
+        if (_headlessRun != null)
+            AttachHeadlessRoomInput(state, eventRoom, options);
+        else if (ObserveRoomInput(runState, eventRoom, localPlayer) is { } input)
             state["room_input"] = input.ToState();
 
         return state;
@@ -2633,16 +2637,18 @@ public static partial class McpMod
                 ["is_enabled"] = opt.IsEnabled,
                 // A model option with no button is exactly the case where counting
                 // buttons positionally would have pressed the wrong option.
-                ["has_button"] = uiRoom != null && FindRestSiteButton(uiRoom, opt) != null
+                ["has_button"] = _headlessRun != null || (uiRoom != null && FindRestSiteButton(uiRoom, opt) != null)
             });
             index++;
         }
         state["options"] = options;
 
         var proceedButton = uiRoom?.ProceedButton;
-        state["can_proceed"] = proceedButton?.IsEnabled ?? false;
+        state["can_proceed"] = _headlessRun?.RestCanProceed ?? proceedButton?.IsEnabled ?? false;
 
-        if (ObserveRoomInput(runState, restSiteRoom, LocalContext.GetMe(runState)) is { } input)
+        if (_headlessRun != null)
+            AttachHeadlessRoomInput(state, restSiteRoom, options);
+        else if (ObserveRoomInput(runState, restSiteRoom, LocalContext.GetMe(runState)) is { } input)
             state["room_input"] = input.ToState();
 
         return state;
@@ -2853,7 +2859,7 @@ public static partial class McpMod
 
         // Next options - read travelable state from UI nodes
         var nextOptions = new List<Dictionary<string, object?>>();
-        var mapScreen = NMapScreen.Instance;
+        var mapScreen = _headlessRun != null ? null : NMapScreen.Instance;
         if (mapScreen != null)
         {
             var travelable = FindAll<NMapPoint>(mapScreen)
@@ -2894,6 +2900,7 @@ public static partial class McpMod
             // and during travel). choose_map_node refuses while it is false.
             state["travel_enabled"] = mapScreen.IsTravelEnabled;
         }
+        if (_headlessRun != null) AddHeadlessMapOptions(state, nextOptions, runState, marks);
         state["next_options"] = nextOptions;
 
         // Full map - all nodes organized for planning

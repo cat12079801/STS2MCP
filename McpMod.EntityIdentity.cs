@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -34,6 +35,24 @@ public static partial class McpMod
 
         foreach (var creature in combatState.Enemies)
             _ = GetStableEntityId(creature);
+    }
+
+    // Repro prototype: pin recorded entity_ids for a reconstructed combat.
+    public static void HeadlessAssignEntityIds(ICombatState combatState, IReadOnlyList<(uint combatId, string entityId)> pairs)
+    {
+        _entityIdCombatToken = combatState;
+        _entityIdByCombatId.Clear();
+        _entityIdNextIndex.Clear();
+        foreach (var (combatId, entityId) in pairs)
+        {
+            _entityIdByCombatId[combatId] = entityId;
+            int cut = entityId.LastIndexOf('_');
+            if (cut > 0 && int.TryParse(entityId[(cut + 1)..], out int n))
+            {
+                string baseId = entityId[..cut];
+                _entityIdNextIndex[baseId] = Math.Max(_entityIdNextIndex.GetValueOrDefault(baseId), n + 1);
+            }
+        }
     }
 
     /// <summary>

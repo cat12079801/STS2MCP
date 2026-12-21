@@ -74,6 +74,7 @@ public static partial class McpMod
     /// <summary>As <see cref="LogCombatRow"/>, but <paramref name="fill"/> returning false drops the row (nothing happened).</summary>
     private static void LogCombatRowIf(string kind, Func<Dictionary<string, object?>, ICombatState, bool> fill)
     {
+        if (_headlessCombat && HeadlessSpeculating) return;
         CombatAttempt? attempt;
         try { attempt = CaptureCombatAttempt(CombatManager.Instance?.DebugOnlyGetState()); }
         catch { return; }
@@ -84,6 +85,7 @@ public static partial class McpMod
 
     private static void AppendCombatRow(string kind, CombatAttempt attempt, Func<Dictionary<string, object?>, ICombatState, bool> fill)
     {
+        if (_headlessCombat && HeadlessSpeculating) return;
         // Inside the shuffle's CardPileCmd.Add every row would follow the new draw order: counted, not written.
         if (_combatLogSuppressed.Value is { } suppressed) { suppressed.Count++; return; }
         var combat = (ICombatState)attempt.Combat;

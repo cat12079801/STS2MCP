@@ -26,6 +26,12 @@
 - 横幅は画面幅に比例し、1080p 相当で約 280 px。横に重なる敵のインテントだけを、上下の揺れを含めた固定の範囲で避ける。縮尺は 0.85 を下限とし、狭いときは手順の行を減らし、それでも収まらなければインテントとの重なりを許して表示する。
 - 手順は平文で最大 4 件を出し、残りは「…ほか N 手」で示す。パネルは入力を透過し、確認ポップアップやカード選択などの画面を開いている間は隠れる。戦闘外や `clear` で消える。一般設定の `Auto-Combat Overlay` は既定オンで、切り替えを保存する。 [受け口の契約](raw-full.md#自動戦闘オーバーレイ)（`cat12079801/sts2#1583`、`cat12079801/sts2#1597`）
 
+## 画面なしのゲーム本体からの利用（決着シム）
+
+- sts2 の決着シム（`kecchaku/`、AlphaDefect の Sts2Headless）は、この MOD のソースを参照してビルドし、画面なしのゲーム本体の中で state の生成と操作を使う
+- 画面なしで戦闘・ラン・クリスタル球を進める入口は `McpMod.HeadlessCombat.cs`・`McpMod.HeadlessRun.cs`・`McpMod.HeadlessSphere.cs`。既存の処理は、画面なしのとき（`_headlessCombat` など）に UI のノード（手札・部屋の画面）に触れない分岐を持つ
+- 実機（画面あり）では分岐に入らないので、REST の振る舞いは変わらない
+
 ## HTTP・応答の共通
 
 - **版の情報**: state の応答（`state_type` を持つもの。`menu`、マルチの `error`、`wait: true` の POST が返す `state` を含む）と `GET /` が `mod_version`（`GET /` は `version`）/ `mod_commit`（同 `commit`）/ `schema` / `schema_version` を返す。state の読み取りに失敗した 500、503 の `retry: true`、POST のアクションの結果とエラー、profile・図鑑・wiki のエンドポイントは返さない。`mod_commit` は焼いた木の git の版で、汚れた木なら `-dirty` が付く（#47）。

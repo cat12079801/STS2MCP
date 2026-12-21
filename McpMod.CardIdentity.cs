@@ -30,6 +30,10 @@ public static partial class McpMod
     internal static bool TryGetRegisteredCardUid(CardModel card, out string uid) =>
         _cardUidRegistry.TryGetUid(card, out uid);
 
+    public static void HeadlessAssignCardUids(ICombatState combat, IReadOnlyList<(CardModel card, string uid)> pairs,
+        IReadOnlyDictionary<CardModel, string[]>? deckUids = null) =>
+        _cardUidRegistry.Assign(combat, pairs, deckUids);
+
     internal static string[] GetDeckCombatUids(CardModel deckCard) =>
         _cardUidRegistry.GetDeckCombatUids(deckCard);
 
@@ -105,6 +109,25 @@ public static partial class McpMod
             if (_uids.TryGetValue(card, out var existing)) { uid = existing; return true; }
             uid = "";
             return false;
+        }
+
+        internal void Assign(ICombatState combat, IReadOnlyList<(CardModel card, string uid)> pairs,
+            IReadOnlyDictionary<CardModel, string[]>? deckUids)
+        {
+            _combatToken = null;
+            RefreshCombat(combat);
+            foreach (var (card, uid) in pairs)
+            {
+                if (!_issuedUids.Add(uid))
+                    throw new InvalidOperationException($"Duplicate combat card UID: {uid}");
+                _uids.Add(card, uid);
+            }
+            if (deckUids == null) return;
+            foreach (var (card, ids) in deckUids)
+            {
+                _combatUidsByDeckCard.Add(card, ids.ToList());
+                foreach (string uid in ids) _issuedUids.Add(uid);
+            }
         }
 
         internal void RefreshCombat(ICombatState combatState)

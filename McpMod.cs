@@ -416,6 +416,8 @@ public static partial class McpMod
 
     public static void Initialize()
     {
+        if (_headlessCombat)
+            throw new InvalidOperationException("HTTP is disabled in headless mode");
         try
         {
             // Optional settings UI patches should not block the HTTP bridge itself.

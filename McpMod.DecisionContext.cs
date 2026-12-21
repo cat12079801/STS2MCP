@@ -79,7 +79,7 @@ public static partial class McpMod
             object? Arg(string name) => names.IndexOf(name) is int i and >= 0 ? __args[i] : null;
             var cards = Arg("cards") as IReadOnlyList<CardModel>;
             var player = Arg("player") as Player ?? cards?.FirstOrDefault()?.Owner;
-            if (player == null) return;
+            if (player == null || HeadlessForwardedSelection(__originalMethod.Name, player)) return;
             var relics = Arg("relics") as IReadOnlyList<RelicModel>;
             IReadOnlyList<object?>? candidates = (IReadOnlyList<object?>?)relics ?? cards;
             // The fight in progress, not player.Creature.CombatState: on the reward screen after a fight the creature still

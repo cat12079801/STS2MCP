@@ -139,7 +139,8 @@ public static partial class McpMod
             if (completion == OpenCardSelections.Completion.Ignored || record.Attempt is not { } attempt) return;
             try
             {
-                if (OS.GetThreadCallerId() == OS.GetMainThreadId()) Publish();
+                if (_headlessDispatch != null) _headlessDispatch(Publish);
+                else if (OS.GetThreadCallerId() == OS.GetMainThreadId()) Publish();
                 else _ = RunOnMainThread(Publish);
             }
             catch (Exception ex) { GD.PrintErr($"[STS2 MCP] combat_log selection row failed: {ex.GetType().Name}: {ex.Message}"); }

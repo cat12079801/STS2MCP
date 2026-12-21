@@ -276,7 +276,7 @@ public static partial class McpMod
             return Error("Player actions are currently disabled (turn may already be ending)");
 
         // Match the game's own CanTurnBeEnded guard (NEndTurnButton.cs:114-123)
-        var hand = NCombatRoom.Instance?.Ui?.Hand;
+        var hand = _headlessCombat ? null : NCombatRoom.Instance?.Ui?.Hand;
         if (hand != null && (hand.InCardPlay || hand.CurrentMode != NPlayerHand.Mode.Play))
             return Error("Cannot end turn while a card is being played or hand is in selection mode");
 

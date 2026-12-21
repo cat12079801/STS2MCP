@@ -11,6 +11,7 @@ namespace STS2_MCP;
 public static partial class McpMod
 {
     private static readonly Dictionary<uint, DepartedCreature> _departedCreatures = new();
+    public static bool HeadlessSpeculating { get; set; }
     private static CombatAttempt? _departedCreaturesAttempt;
     private static string? _departureTrackingError = "not installed";
 
@@ -41,6 +42,7 @@ public static partial class McpMod
     private static void BeforeEnemyRemoval(CombatState __instance, Creature creature, out PendingDeparture? __state)
     {
         __state = null;
+        if (_headlessCombat && HeadlessSpeculating) return;
         try
         {
             if (creature.Monster is not { } monster || creature.CombatId is not uint id
@@ -71,6 +73,17 @@ public static partial class McpMod
         if (attempt?.Matches(_departedCreaturesAttempt) == true) return;
         _departedCreaturesAttempt = attempt;
         _departedCreatures.Clear();
+    }
+
+    public static void HeadlessAssignDepartures(CombatState combat,
+        IEnumerable<(uint combatId, string entityId, string monsterId, string departure)> rows)
+    {
+        if (!_headlessCombat || CaptureCombatAttempt(combat, liveOnly: true) is not { } attempt)
+            throw new InvalidOperationException("A headless combat attempt is required");
+        BindDepartureAttempt(attempt);
+        _departedCreatures.Clear();
+        foreach (var row in rows)
+            _departedCreatures.Add(row.combatId, new DepartedCreature(row.combatId, row.entityId, row.monsterId, row.departure));
     }
 
     private static void AttachDepartedCreatures(Dictionary<string, object?> battle, CombatAttempt? attempt)

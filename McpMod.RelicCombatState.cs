@@ -131,7 +131,7 @@ public static partial class McpMod
                 AddRelicInternalField<bool>(relic, state, "should_trigger", "_shouldTrigger");
                 break;
             case FurCoat coat:
-                ReadInternalStateValue(state, "affects_current_room", () => ReadFurCoatCurrentRoom(coat),
+                ReadInternalStateValue(state, "affects_current_room", () => HeadlessReadFurCoatRoom(coat) ?? ReadFurCoatCurrentRoom(coat),
                     $"player.relics.{relic.Id.Entry}.combat_state");
                 break;
         }

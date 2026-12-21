@@ -186,7 +186,8 @@ public static partial class McpMod
     }
 
     private static bool IsEventRelicButtonReady(NEventOptionButton button) =>
-        IsNodeVisible(button) && button.IsEnabled && button.MouseFilter == Control.MouseFilterEnum.Stop &&
+        IsNodeVisible(button) && button.IsEnabled &&
+        (_headlessRun != null || button.MouseFilter == Control.MouseFilterEnum.Stop) &&
         button.Option is { IsLocked: false, IsProceed: false, WasChosen: false };
 
     private static EventModel? ReadEventRelicOption(int index, NEventOptionButton button,

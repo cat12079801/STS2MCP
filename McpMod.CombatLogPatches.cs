@@ -365,6 +365,7 @@ public static partial class McpMod
     // CombatHistory.Add keeps the entry only while combatState.IsLiveCombat(): exactly one new entry means it was kept.
     private static void CombatLogHistoryRecorded(MethodBase __originalMethod, CombatHistory __instance, int __state)
     {
+        if (_headlessCombat && HeadlessSpeculating) return;
         CombatHistoryEntry? entry = null;
         try
         {
