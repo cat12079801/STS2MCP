@@ -2531,11 +2531,13 @@ public static partial class McpMod
         if (fakeMerchant.StartedFight)
         {
             // After the foul potion fight, merchant is gone - just show proceed
-            state["shop"] = new Dictionary<string, object?>
+            var afterFightShop = new Dictionary<string, object?>
             {
                 ["items"] = new List<Dictionary<string, object?>>(),
                 ["can_proceed"] = true
             };
+            AttachFakeMerchantInput(afterFightShop, eventRoom, runState);
+            state["shop"] = afterFightShop;
             state["message"] = "The fake merchant has been defeated. Proceed to map.";
             return state;
         }
@@ -2569,6 +2571,7 @@ public static partial class McpMod
         }
 
         state["shop"] = shopState;
+        AttachFakeMerchantInput(shopState, eventRoom, runState);
         return state;
     }
 

@@ -1,5 +1,6 @@
 global using System.Diagnostics;
 
+using System.Text.Json;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
@@ -190,6 +191,9 @@ namespace STS2_MCP
         private static Dictionary<string, object?>? TryProceedFromCrystalSphereRewards(Dictionary<string, System.Text.Json.JsonElement> data) => null;
         private static Dictionary<string, object?> ExecuteTreasureAction(IRunState run, string action,
             Dictionary<string, System.Text.Json.JsonElement> data) => throw new InvalidOperationException("Unexpected treasure");
+        private const string FakeMerchantGuard = "expected_fake_merchant_input";
+        private static Dictionary<string, object?> ExecuteFakeMerchantAction(Player player, string action,
+            Dictionary<string, JsonElement> data, JsonElement expected) => throw new InvalidOperationException("Unexpected fake merchant");
         private static Dictionary<string, object?> ExecuteShopProceed() => throw new InvalidOperationException("Unexpected shop");
     }
 }

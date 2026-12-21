@@ -116,7 +116,7 @@ public static partial class McpMod
         public string[] HoverTipsExcludingRelic => [];
         public string[] ExtraHoverTips => [];
     }
-    internal sealed record MerchantEntry(int Cost, CardModel? Card = null, ShopModel? Model = null, bool IsOnSale = false)
+    internal sealed record MerchantEntry(int Cost, CardModel? Card = null, ShopModel? Model = null, bool IsOnSale = false) : IShopEntry
     {
         public CardCreationResult? CreationResult => Card == null ? null : new(Card);
         public bool IsStocked => Card != null || Model != null;

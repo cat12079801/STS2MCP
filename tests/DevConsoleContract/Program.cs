@@ -426,6 +426,21 @@ namespace STS2_MCP
             Check(result["settled"] is true && !result.ContainsKey("task_completed"), "ordinary action uses existing settle contract");
             Check(!result.ContainsKey("ended_combat"), "no ended_combat when no fight ended during the action");
 
+            int ordinaryStateReads = StateReads;
+            int customReads = 0;
+            var waitArgs = Args(true);
+            result = ExecuteWithOptionalWait(null!, waitArgs, () =>
+            {
+                Check(customReads == 1, "the supplied state reader takes the pre-dispatch snapshot");
+                return new() { ["status"] = "ok" };
+            }, readState: () =>
+            {
+                customReads++;
+                return ReadState();
+            });
+            Check(result["settled"] is true && customReads > 1 && StateReads == ordinaryStateReads,
+                "the supplied state reader is also used for post-dispatch settle polls");
+
             // A fight that ended while the action ran: its last card_resolution_events ride on that response only.
             var capture = new Dictionary<string, object?> { ["outcome"] = "victory", ["card_resolution_events"] = new List<object>() };
             result = ExecuteWithOptionalWait(null!, Args(true), () => { EndedCombatCaptures.Record(capture); return new() { ["status"] = "ok" }; });

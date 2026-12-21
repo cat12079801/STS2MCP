@@ -46,7 +46,9 @@ public static partial class McpMod
     }
 
     private static bool UsesRoomInput(IRunState run, AbstractRoom? room) =>
-        (room is EventRoom { CanonicalEvent: Darv } or RestSiteRoom) &&
+        (room is EventRoom { CanonicalEvent: Darv } or RestSiteRoom) && IsStandardSoloRoomInput(run);
+
+    private static bool IsStandardSoloRoomInput(IRunState run) =>
         run.GameMode == GameMode.Standard && !run.IsCustomGame && run.Players.Count == 1 &&
         RunManager.Instance.NetService?.Type == NetGameType.Singleplayer;
 

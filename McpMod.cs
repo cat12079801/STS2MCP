@@ -151,7 +151,8 @@ public static partial class McpMod
     /// 3.9.0: Standard solo for the opening Crystal Sphere choices (sts2#1949).
     /// 3.10.0: Standard solo for the foreground Crystal Sphere and its matched inputs (sts2#1948).
     /// 3.11.0: Permanent deck and stolen card rows, Burning Pact continuation, and departed enemies (sts2#2105).
-    public const string StateSchema = "3.11.0";
+    /// 3.12.0: Fake merchant input observation and guarded purchase/proceed (sts2#2128).
+    public const string StateSchema = "3.12.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -1255,7 +1256,9 @@ public static partial class McpMod
         try
         {
             var result = ExecuteWithOptionalWait(request, parsed,
-                Recorder.CombatRecorder.InHandler(apiRequest, () => ExecuteAction(action, parsed)));
+                Recorder.CombatRecorder.InHandler(apiRequest, () => ExecuteAction(action, parsed)),
+                readState: (action is "shop_purchase" or "proceed") && parsed.ContainsKey(FakeMerchantGuard)
+                    ? ReadPassiveGameState : null);
             SendJson(response, result, pretty);
             return result.GetValueOrDefault("status") as string;
         }

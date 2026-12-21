@@ -10,7 +10,7 @@ namespace STS2_MCP
         private const string Version = "test-mod";
         private const string BuildCommit = "test-mod-commit";
         private const int StateSchemaVersion = 12;
-        private const string StateSchema = "3.11.0";
+        private const string StateSchema = "3.12.0";
         private static readonly List<string> ShopWarnings = [];
         // The live rest site observer is exercised by CardSelectContract.
         private sealed class RoomInputObservation { internal NProceedButton? Proceed => throw new InvalidOperationException(); }
@@ -27,6 +27,7 @@ namespace STS2_MCP
         private static void Warn(string context, Exception ex)
         {
             if (!context.StartsWith("shop.", StringComparison.Ordinal)
+                && !context.StartsWith("fake_merchant.shop.", StringComparison.Ordinal)
                 && !context.StartsWith("treasure.", StringComparison.Ordinal)) throw new Exception(context, ex);
             ShopWarnings.Add($"{context}: {ex.Message}");
         }
@@ -209,6 +210,7 @@ namespace STS2_MCP
             CheckSemverSchema(sources);
             CheckShopCardState();
             CheckShopTransactions();
+            CheckFakeMerchant();
             CheckShopPickupDeck();
             CheckTreasure();
 

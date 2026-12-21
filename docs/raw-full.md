@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.11.0",      // Contract version (semver) — see below
+  "schema": "3.12.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.11.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.12.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.11.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.12.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -340,6 +340,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.9.0** — [水晶玉の初期二択](#水晶玉の初期二択schema-390)に `event.standard_solo` を加える（`cat12079801/sts2#1949`）。
 - **3.10.0** — [前面の水晶玉](#crystal_sphere--crystal-sphere-minigame)に `crystal_sphere.standard_solo` を加え、入力 ID の照合に使う（`cat12079801/sts2#1948`）。
 - **3.11.0** — [戦闘中の局面の再構築](#戦闘中の局面の再構築)に恒久デッキ、盗まれた札、焦熱の契約の選択の続き、退場した敵を加える（`sts2#2105`）。
+- **3.12.0** — [偽商人](#fake_merchant--fake-merchant-event)の入力観測と購入・退出ガードを加える（`sts2#2128`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4662,32 +4663,60 @@ A relic-only shop disguised as an event. Uses `shop_purchase` and `proceed` acti
     "event_name": "Fake Merchant",
     "started_fight": false,         // true after triggering the foul potion fight
     "shop": {
+      "room_id": "<opaque room ID>",
+      "current_position": { "col": 3, "row": 11 },
+      "standard_solo": true,
+      "phase": "ready",
+      "purchase_in_flight": false,
+      "proceed_route": "direct",
+      "input_id": "<opaque input ID>",
       "items": [
         {
           "index": 0,
           "category": "relic",
-          "cost": 150,
+          "price": 52,
           "is_stocked": true,
           "can_afford": true,
-          "relic_id": "VAJRA",
-          "relic_name": "Vajra",
-          "relic_description": "At the start of each combat, gain 1 Strength.",
-          "keywords": [ /* Keyword Objects */ ]
+          "relic_id": "FAKE_MANGO",
+          "relic_name": "...",
+          "relic_description": "...",
+          "keywords": []
         }
+        // The other five slots follow in index order.
       ],
       "can_proceed": true
-    },
-    // After fight:
-    // "started_fight": true,
-    // "shop": { "items": [], "can_proceed": true },
-    // "message": "The fake merchant has been defeated. Proceed to map."
+    }
   },
   "run": { ... },
   "player": { ... }
 }
 ```
 
-**Note:** The fake merchant only sells relics — no cards, potions, or card removal. The `shop_purchase` action works the same as for a regular shop.
+偽商人の在庫からレリックを購入できる。schema 3.12.0 の追加欄は `fake_merchant.shop` にある。
+
+| 欄 | 意味 |
+|---|---|
+| `room_id` | 本人と現室に紐付いた偽商人 UI の訪問 ID。照合できなければ null |
+| `current_position` | ランの現在座標 `{col,row}`。欠測時は null |
+| `standard_solo` | 標準モード・非カスタム・1 人・Singleplayer の判定 |
+| `phase` | `ready`、初期化中の `loading`、取引や操作の処理中の `resolving`、戦闘開始以降の `combat`、遮蔽・欠測・矛盾などの `unavailable`。非 ready の理由は `reason` |
+| `purchase_in_flight` | 本人の購入ロック。読めなければ null と `unavailable_reasons.purchase_in_flight` |
+| `proceed_route` | 閉じた在庫からの `direct`、前面の在庫を戻るボタンで閉じる `close_inventory_then_proceed`。非 ready は `unavailable` |
+| `input_id` | 訪問・座標・本人・幕階・経路・資源と所持レリック・全 6 枠などに紐付く不透明な ID。非 ready は null |
+
+受動 GET（`passive=1`）で観測する。売切時も枠は残り、価格と index を取得できる。従来の `can_proceed` は直接ボタンの可否で、在庫が前面の間は false。戦闘後に `items: []`・`can_proceed: true` が返る経路でもガード用の入力は発行されない。
+
+```json
+{ "action": "shop_purchase", "index": 0, "expected_fake_merchant_input": "<ready input_id>" }
+```
+
+```json
+{ "action": "proceed", "expected_fake_merchant_input": "<ready input_id>" }
+```
+
+ガード付き購入は JSON の整数 `index` を要求し、現在の入力で在庫と支払可否を照合する。必要なら在庫を開き、同じ訪問・在庫・資源と対象で開けた場合に購入を 1 回実行する。退出は必要なら同じ在庫パネルを閉じ、改めて直接退出を照合する。空・異型・古い ID、別のガードとの併用、別室はエラーになる。
+
+受理応答には `action` と操作前の `input_id` があり、購入は `index`・`relic_id`・`price` と既存の購入完了フラグも返す。同期成功は `purchase_completed: true, purchase_success: true`。非同期は `purchase_completed: false` で `purchase_success` を省略する。同期で拒否・失敗した場合はエラー。ガード付きの `wait` は受動読み取りを使う。決済や到着の確定には独立した受動 GET を使う。ガードなしの操作も利用できる。
 
 ### `treasure` — Treasure Room
 
@@ -6219,6 +6248,8 @@ Leave the current screen and open the map. Works from: rewards, rest site, shop,
 入力が変わった場合、Skip 表示中、報酬など別の画面が前面にある場合はエラーを返し、押下しない。
 手動で Skip を押す場合は `expected_treasure_input` を省く。
 
+偽商人には [`expected_fake_merchant_input`](#fake_merchant--fake-merchant-event) を指定できる。
+
 ### `choose_event_option`
 
 Choose an event option.
@@ -6282,6 +6313,8 @@ Purchase a shop item.
 | `index` | int | Yes | 0-based index in the flat items list |
 
 **Errors:** Not in shop, item sold out, not enough gold, inventory not ready.
+
+偽商人には [`expected_fake_merchant_input`](#fake_merchant--fake-merchant-event) を指定できる。
 
 As of v0.113 the purchase goes through `MerchantSynchronizer.PurchaseLocalEntry`, including
 at the fake merchant. This is a network-synchronized **async** `Task<bool>`, not a synchronous

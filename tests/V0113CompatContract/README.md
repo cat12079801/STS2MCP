@@ -38,3 +38,7 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 投票済みと授与中の拒否、同 ID の別 index、旧入力 ID、空箱、Skip と通常退出を検査する。
 Godot のノード・ゲーム側のクリック後の変化は試験用のダブルを使う。
 候補の詳細を組み立てる共通コードは [PatchTargetsContract](../PatchTargetsContract/README.md) で実際のレリックモデルを使って検査する。
+
+偽商人では `McpMod.FakeMerchant.cs`、本番の state ビルダー、購入・退出の振り分けを使う。受動読み取り、訪問 ID、在庫 6 枠、
+開閉後の再照合、購入の同期・非同期の応答、古いガードの拒否を検査する。購入中・操作中・被覆・戦闘開始や、
+通常店・報酬・休憩所への誤配送も検査する。`SHOP_LOCK_WRONG_TYPE` ではロック欄が null と理由になり、操作を拒否することを確かめる。

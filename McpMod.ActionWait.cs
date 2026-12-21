@@ -26,7 +26,8 @@ public static partial class McpMod
     /// `waited_ms` / `polls` / `settled` / `changed` (and `state`) to the action's own result.
     /// </summary>
     private static void AppendSettleResult(
-        Dictionary<string, object?> result, string? before, int timeoutMs, bool includeState, ActionDeadline? deadline = null)
+        Dictionary<string, object?> result, string? before, int timeoutMs, bool includeState,
+        ActionDeadline? deadline = null, Func<Dictionary<string, object?>>? readState = null)
     {
         var elapsed = Stopwatch.StartNew();
         int polls = 0;
@@ -42,7 +43,7 @@ public static partial class McpMod
             Dictionary<string, object?>? state = null;
             try
             {
-                state = RunOnMainThreadBlocking(() => BuildGameState(), deadline?.MainThreadWaitMs ?? MainThreadTimeoutMs);
+                state = RunOnMainThreadBlocking(readState ?? BuildGameState, deadline?.MainThreadWaitMs ?? MainThreadTimeoutMs);
             }
             catch (MainThreadUnavailableException ex)
             {
@@ -118,7 +119,8 @@ public static partial class McpMod
     private static Dictionary<string, object?> ExecuteWithOptionalWait(
         HttpListenerRequest request, Dictionary<string, JsonElement> parsed,
         Func<Dictionary<string, object?>> action,
-        Action<Dictionary<string, object?>, ActionDeadline>? completeOnHttpThread = null)
+        Action<Dictionary<string, object?>, ActionDeadline>? completeOnHttpThread = null,
+        Func<Dictionary<string, object?>>? readState = null)
     {
         bool wait = ReadFlagParam(parsed, request, "wait", false);
         int timeoutMs = wait ? Math.Clamp(
@@ -144,7 +146,7 @@ public static partial class McpMod
         // Snapshot before acting, so an action that changes nothing can be recognised instead of
         // being waited out. A MainThreadUnavailableException here is a genuine 503: nothing ran yet.
         string? before = null;
-        try { before = StateFingerprint(RunOnMainThreadBlocking(() => BuildGameState(), deadline?.MainThreadWaitMs ?? MainThreadTimeoutMs)); }
+        try { before = StateFingerprint(RunOnMainThreadBlocking(readState ?? BuildGameState, deadline?.MainThreadWaitMs ?? MainThreadTimeoutMs)); }
         catch (MainThreadUnavailableException) { throw; }
         catch { /* an unreadable pre-state only costs us the no-op shortcut */ }
 
@@ -158,7 +160,7 @@ public static partial class McpMod
         // Waiting on an action the game rejected would just burn the whole timeout.
         if (result.GetValueOrDefault("status") as string == "ok")
         {
-            AppendSettleResult(result, before, deadline?.RemainingMs ?? timeoutMs, includeState, deadline);
+            AppendSettleResult(result, before, deadline?.RemainingMs ?? timeoutMs, includeState, deadline, readState);
             if (result.ContainsKey("reward_id") || result.ContainsKey("parent_reward_id"))
             {
                 try { RunOnMainThreadBlocking(() => { AppendRewardActionOutcome(result); return true; }); }

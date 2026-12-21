@@ -742,6 +742,9 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> ExecuteShopPurchase(Player player, Dictionary<string, JsonElement> data)
     {
+        if (data.TryGetValue(FakeMerchantGuard, out var expected))
+            return ExecuteFakeMerchantAction(player, "shop_purchase", data, expected);
+
         MerchantInventory? inventory = null;
 
         if (player.RunState.CurrentRoom is MerchantRoom)
@@ -1058,6 +1061,9 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> ExecuteProceed(Player player, Dictionary<string, JsonElement> data)
     {
+        if (data.TryGetValue(FakeMerchantGuard, out var expected))
+            return ExecuteFakeMerchantAction(player, "proceed", data, expected);
+
         if (data.ContainsKey("expected_treasure_input"))
         {
             if (data.ContainsKey("expected_reward_session_id"))

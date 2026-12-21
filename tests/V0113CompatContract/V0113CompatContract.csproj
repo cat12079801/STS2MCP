@@ -12,6 +12,7 @@
     <Compile Include="../../McpMod.ShopPurchase.cs" Link="ShopPurchase.cs" />
     <Compile Include="../../McpMod.Treasure.cs" Link="Treasure.cs" />
     <Compile Include="../../McpMod.ShopState.cs" Link="ShopState.cs" />
+    <Compile Include="../../McpMod.FakeMerchant.cs" Link="FakeMerchant.cs" />
     <Compile Include="../../McpMod.ShopPickupDeck.cs" Link="ShopPickupDeck.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
     <Compile Include="../../McpMod.StateAllowlist.Generated.cs" Link="StateAllowlist.Generated.cs" />
@@ -26,12 +27,16 @@
       <_ShopBuilderSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.StateBuilder.cs'))</_ShopBuilderSource>
       <_DeckDecisionSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.DeckDecisionCards.cs'))</_DeckDecisionSource>
       <_ActionSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Actions.cs'))</_ActionSource>
+      <_RoomInputSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.RoomInput.cs'))</_RoomInputSource>
       <_MultiplayerStateSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.MultiplayerState.cs'))</_MultiplayerStateSource>
       <_FormattingSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Formatting.cs'))</_FormattingSource>
     </PropertyGroup>
     <ItemGroup>
       <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ShopBuilderSource), '(?ms)^    private static string GetCostDisplay\(.*?^    private static Dictionary&lt;string, object\?&gt; BuildCardInfo\(.*?^    \}').Value)))" />
       <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ShopBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildShopState\(.*?^    \}').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ShopBuilderSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; BuildFakeMerchantState\(.*?^    private static Dictionary&lt;string, object\?&gt; BuildFakeMerchantShopItems\(.*?^    \}').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_RoomInputSource), '(?ms)^    private static bool IsStandardSoloRoomInput\(.*?;').Value)))" />
+      <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecuteShopPurchase\(.*?^    \}').Value)))" />
       <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_DeckDecisionSource), '(?m)^    private sealed record PublishedDeck[^\r\n]*').Value)))" />
       <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_DeckDecisionSource), '(?ms)^    private static PublishedDeck ReadPublishedDeck\(.*?^    \}').Value)))" />
       <_ShopContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ActionSource), '(?ms)^    private static Dictionary&lt;string, object\?&gt; ExecuteProceed\(.*?^    \}').Value)))" />

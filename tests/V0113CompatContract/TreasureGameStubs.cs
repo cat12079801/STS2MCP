@@ -25,6 +25,7 @@ namespace MegaCrit.Sts2.Core.Nodes
     {
         public static NRun? Instance { get; set; }
         public NTreasureRoom? TreasureRoom { get; set; }
+        public NEventRoom? EventRoom { get; set; }
     }
 }
 
