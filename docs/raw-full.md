@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.12.0",      // Contract version (semver) — see below
+  "schema": "3.13.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.12.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.13.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.12.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.13.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -341,6 +341,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.10.0** — [前面の水晶玉](#crystal_sphere--crystal-sphere-minigame)に `crystal_sphere.standard_solo` を加え、入力 ID の照合に使う（`cat12079801/sts2#1948`）。
 - **3.11.0** — [戦闘中の局面の再構築](#戦闘中の局面の再構築)に恒久デッキ、盗まれた札、焦熱の契約の選択の続き、退場した敵を加える（`sts2#2105`）。
 - **3.12.0** — [偽商人](#fake_merchant--fake-merchant-event)の入力観測と購入・退出ガードを加える（`sts2#2128`）。
+- **3.13.0** — [満杯のポーション報酬](#満杯のポーション報酬と枠の準備)の観測と操作照合を加える（`sts2#2135`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3836,6 +3837,42 @@ Appears after combat ends or when triggered by events (e.g. TheFutureOfPotions, 
 }
 ```
 
+#### 満杯のポーション報酬と枠の準備
+
+`rewards.potion_exchange` は、ポーション報酬行があり本人のベルトが満杯の報酬一覧に出る。
+
+```json
+{
+  "input_id": "…",
+  "reason": null,
+  "capacity": 2,
+  "slots": [
+    {"slot": 0, "id": "BLOOD_POTION", "can_discard_now": true, "reason": null},
+    {"slot": 1, "id": "FIRE_POTION", "can_discard_now": true, "reason": null}
+  ],
+  "offers": [
+    {"reward_id": "reward:…", "potion_id": "SWIFT_POTION", "would_procure": true, "reason": null}
+  ]
+}
+```
+
+- `slots` は物理スロット順。`can_discard_now` は本人の状態、ポーションの予約とホルダーの状態から判定する。飲用可否と対象は `player.potions[]` を参照する。
+- `offers` は表示中のポーション報酬行。`would_procure` は空き枠の検査と独立した `Hook.ShouldProcurePotion` の結果で、SOZU 等で取得が禁止されると `false`。枠の確認は別途必要。
+- 読めない判定は `null` と `reason` を返す。開いている一覧、本人、全スロット、対象候補や取得条件を検証できないときは `input_id: null`。列全体を読めない場合は列も `null`。
+- `input_id` は標準ソロ・戦闘外の前面報酬一覧で入力が安定している間有効。同じラン、部屋、本人、一覧、球セッション、選択履歴、進行可否、容量、所持品と提示品の個体、判断材料を照合する。同じ品目 ID の別個体への差し替えでも失効する。
+
+`prepare_reward_potion` を送った後は独立 GET の `rewards.potion_preparation` を見る。該当する操作の
+`operation_id`、`mode`、`expected_input_id`（受付元）、`reward_id`、`screen_revision`、`potion_id`、
+`slot`、`expected_potion_id`（所持品）、`target`、`reward_session_id` を返す。
+`stage` は `pending` / `completed` / `failed`。`completed` では、同じ一覧で指定枠が空いたと確認した後の
+新しい `input_id` を返す。`failed` は診断用の `reason` を返す。
+準備結果は、枠が空いて `potion_exchange` が消えた後も、次の報酬取得か画面交替まで読める。
+一覧や枠が変わると照合は失効する。準備処理は報酬の選択履歴を書き換えない。
+
+出典（v0.115.0、`sts2-370a9fc5`）は `NPotionHolder.OnRelease / OpenPotionPopup`、
+`NPotionPopup._Ready / RefreshButtons / OnDiscardButtonPressed`、`PotionModel.EnqueueManualUse`、
+`PotionReward.OnSelect`、`PotionCmd.TryToProcure`、`GameAction.Execute` と両ポーション操作の `ExecuteAction`。
+
 #### ボス報酬の退出分岐（`boss_exit`、schema 2.22.0）
 
 標準ソロで、ボス戦の部屋（`CombatRoom` かつ `RoomType.Boss`）に表示されている報酬画面から `rewards.boss_exit` を返す。
@@ -6123,6 +6160,35 @@ Discard a potion to free up the slot. Use when potion slots are full and you nee
 
 **Errors:** Empty slot, out-of-range slot.
 
+### `prepare_reward_potion`
+
+現在の満杯の報酬一覧で、指定したポーション報酬のために物理スロットを一つ空ける。
+
+```json
+{
+  "action": "prepare_reward_potion",
+  "mode": "use",
+  "expected_input_id": "…",
+  "reward_id": "reward:…",
+  "screen_revision": "…",
+  "potion_id": "SWIFT_POTION",
+  "slot": 0,
+  "expected_potion_id": "BLOOD_POTION",
+  "target": "player:1"
+}
+```
+
+同じ JSON state から、`potion_exchange.input_id`、新着の `reward_id` と `potion_id`、一覧の
+`screen_revision`、所持枠の整数 `slot` と `expected_potion_id` を指定する。
+クリスタル球由来の一覧では `expected_reward_session_id` も必須。
+`mode: use` は、`can_use_now: true` で本人が対象候補のときに `target: "player:<player_id>"` を明示する。
+`mode: discard` は `can_discard_now: true` の枠を指定し、`target` を省く。
+未開封で `would_procure: true` の報酬だけを受け付ける。同じ入力の再送と同時処理は拒否する。
+
+`status: ok`、`action_stage: submitted`、`operation_id` と `operation_check` はキューへの受付を表す。
+独立 GET で同じ操作の `rewards.potion_preparation.stage: completed`、対象、空き枠と更新された入力 ID を照合する。
+`pending`、`failed`、結果欠落、照合ずれの場合は再送や取得に進まない。
+
 ### `end_turn`
 
 End the player's combat turn.
@@ -6180,6 +6246,10 @@ ID と index を併記して別の報酬を指す場合もエラー。revision +
 **revision なしの旧 index 要求は古いか識別できず、現在位置として実行する。完全な安全保証はない。**
 ポーション満杯のエラーは維持する。金・ポーション・レリック等は直接取得を開始し、card は三択を開く。
 `special_card` は特定カードの直接取得であり、card の三択とは別の報酬。
+
+準備に続く取得は同じ `reward_id` と、`potion_preparation.stage: completed` の `input_id` を
+`expected_input_id` として送る。その報酬と空き枠、取得フックを再検査し、一致した入力 ID を応答の
+`input_id` に返す。準備が成立しない場合はエラーで停止する。
 
 成功応答の `status:ok` と `action_stage:submitted` は操作送信を表し、取得完了の保証ではない。
 claim 応答に `reward_id` / `screen_revision`、カード選択／alternative 応答に `parent_reward_id` を追加する。
@@ -6250,6 +6320,10 @@ Leave the current screen and open the map. Works from: rewards, rest site, shop,
 
 偽商人には [`expected_fake_merchant_input`](#fake_merchant--fake-merchant-event) を指定できる。
 
+満杯の報酬から進む場合は `potion_exchange.input_id` を `expected_input_id` に指定できる。
+球の報酬は `expected_reward_session_id` も送る。この指定は同じ前面の報酬一覧と進行ボタンに限り、
+成功応答に `input_id` を返す。入力不一致は他の画面を押さずにエラーを返す。
+
 ### `choose_event_option`
 
 Choose an event option.
@@ -6315,6 +6389,10 @@ Purchase a shop item.
 **Errors:** Not in shop, item sold out, not enough gold, inventory not ready.
 
 偽商人には [`expected_fake_merchant_input`](#fake_merchant--fake-merchant-event) を指定できる。
+
+満杯の報酬から進む場合は `potion_exchange.input_id` を `expected_input_id` に指定できる。
+球の報酬は `expected_reward_session_id` も送る。この指定は同じ前面の報酬一覧と進行ボタンに限り、
+成功応答に `input_id` を返す。入力不一致は他の画面を押さずにエラーを返す。
 
 As of v0.113 the purchase goes through `MerchantSynchronizer.PurchaseLocalEntry`, including
 at the fake merchant. This is a network-synchronized **async** `Task<bool>`, not a synchronous

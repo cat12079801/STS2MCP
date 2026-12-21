@@ -15,12 +15,13 @@
 | `delete_profile(profile_id)` | Profiles | Delete an inactive profile slot |
 | `use_potion(slot, target?, wait?)` | General | Use a potion (works in and out of combat) |
 | `discard_potion(slot)` | General | Discard a potion to free up the slot |
-| `proceed_to_map(wait?, expected_treasure_input?, expected_reward_session_id?)` | General | Proceed from rewards/rest site/shop/treasure. Match a treasure input for normal exit or a Crystal Sphere reward session to return to the sphere. |
+| `proceed_to_map(wait?, expected_treasure_input?, expected_reward_session_id?, expected_input_id?)` | General | Proceed from rewards/rest site/shop/treasure. The potion exchange input ID checks the current full rewards screen. Crystal Sphere rewards also use their reward session. |
 | `combat_play_card(card_index, target?, card_uid?, wait?)` | Combat | Play a card from hand |
 | `combat_end_turn(wait?)` | Combat | End the current turn |
 | `combat_select_card(card_index)` | Combat Selection | Select a card from hand during exhaust/discard prompts |
 | `combat_confirm_selection()` | Combat Selection | Confirm the in-combat card selection |
-| `rewards_claim(reward_index)` | Rewards | Claim a reward from the post-combat screen |
+| `rewards_claim(reward_index?, reward_id?, screen_revision?, expected_input_id?)` | Rewards | Claim by index or ID. A prepared potion claim uses its reward ID and completed preparation input ID. |
+| `prepare_reward_potion(mode, expected_input_id, reward_id, screen_revision, potion_id, slot, expected_potion_id, target?, expected_reward_session_id?)` | Rewards | Use a potion on yourself or discard it to open one slot. Check completion by operation ID in JSON state. |
 | `rewards_pick_card(card_index)` | Rewards | Select a card from the card reward screen |
 | `rewards_skip_card()` | Rewards | Skip the card reward |
 | `map_choose_node(node_index)` | Map | Choose a map node to travel to |

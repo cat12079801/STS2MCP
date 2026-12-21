@@ -14,4 +14,6 @@ dotnet run --project tests/RewardContract/RewardContract.csproj -c Release
 検査対象: 現在一覧の共通列挙・位置変動、ID の維持、未知／取得済み／別画面／別 epoch の拒否、
 revision と ID/index の整合性、Skip・SACRIFICE・REROLL・直接取得・中断の状態遷移、
 GET 相当の繰り返し列挙、serializer と Markdown の加算互換。
-UI の Harmony 接続、実際の非同期解決、ポーション枠チェックはゲーム実機で別途確認する。
+ポーション準備は入力の必須欄と型、同じ ID の別個体、一覧・所持枠・判定の変化、
+指定の 1 枠が空いた完了入力の照合を検査する。Harmony の当て先は PatchTargetsContract で検査し、
+実際の UI と非同期解決はゲーム実機で別途確認する。

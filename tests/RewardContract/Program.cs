@@ -124,6 +124,7 @@ object? ConvertJson(JsonElement element) => element.ValueKind switch
     JsonValueKind.False => false,
     _ => null
 };
+RewardPotionInputChecks.Run(Check);
 Console.WriteLine($"PASS: {checks} reward contract checks (no game dependencies)");
 
 namespace STS2_MCP

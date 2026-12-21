@@ -610,10 +610,47 @@ async def discard_potion(slot: int) -> str:
 
 
 @mcp.tool()
+async def prepare_reward_potion(
+    mode: str,
+    expected_input_id: str,
+    reward_id: str,
+    screen_revision: str,
+    potion_id: str,
+    slot: int,
+    expected_potion_id: str,
+    target: str | None = None,
+    expected_reward_session_id: str | None = None,
+) -> str:
+    """Free one belt slot for an unopened potion offer on the current full rewards screen.
+
+    Copy the exchange input ID, offer IDs, screen revision, and held slot and ID
+    from the same JSON state. Use mode "use" with target "player:<player_id>",
+    or mode "discard" with can_discard_now=true and no target. Pass the reward
+    session ID for Crystal Sphere rewards. Read state again and match the operation
+    ID and completed preparation before attempting a guarded claim.
+    """
+    body = {
+        "action": "prepare_reward_potion", "mode": mode,
+        "expected_input_id": expected_input_id, "reward_id": reward_id,
+        "screen_revision": screen_revision, "potion_id": potion_id,
+        "slot": slot, "expected_potion_id": expected_potion_id,
+    }
+    if target is not None:
+        body["target"] = target
+    if expected_reward_session_id is not None:
+        body["expected_reward_session_id"] = expected_reward_session_id
+    try:
+        return await _post(body)
+    except Exception as e:
+        return _handle_error(e)
+
+
+@mcp.tool()
 async def proceed_to_map(
     wait: bool = False,
     expected_treasure_input: str | None = None,
     expected_reward_session_id: str | None = None,
+    expected_input_id: str | None = None,
 ) -> str:
     """Proceed from the current screen. Crystal Sphere rewards return to the sphere.
 
@@ -623,6 +660,7 @@ async def proceed_to_map(
     Args:
         expected_treasure_input: Live treasure.input_id for normal exit. Omit for manual Skip.
         expected_reward_session_id: Live rewards.reward_session_id for Crystal Sphere rewards.
+        expected_input_id: Live rewards.potion_exchange.input_id for guarded proceed from full rewards.
         wait: Hold the response until the game has settled (animations, card
             resolution and the redraw finished) and return the settled state with it,
             instead of answering as soon as the action was dispatched. Saves a
@@ -638,6 +676,8 @@ async def proceed_to_map(
             body["expected_treasure_input"] = expected_treasure_input
         if expected_reward_session_id is not None:
             body["expected_reward_session_id"] = expected_reward_session_id
+        if expected_input_id is not None:
+            body["expected_input_id"] = expected_input_id
         return await _post(body, wait=wait)
     except Exception as e:
         return _handle_error(e)
@@ -762,7 +802,12 @@ async def combat_confirm_selection() -> str:
 
 
 @mcp.tool()
-async def rewards_claim(reward_index: int) -> str:
+async def rewards_claim(
+    reward_index: int | None = None,
+    reward_id: str | None = None,
+    screen_revision: str | None = None,
+    expected_input_id: str | None = None,
+) -> str:
     """[Rewards] Claim a reward from the post-combat rewards screen.
 
     Gold, potion, and relic rewards are claimed immediately.
@@ -770,12 +815,22 @@ async def rewards_claim(reward_index: int) -> str:
 
     Args:
         reward_index: 0-based index of the reward on the rewards screen.
+        reward_id: Reward ID on the current screen. Required for a guarded potion claim.
+        screen_revision: Current rewards.screen_revision.
+        expected_input_id: Completed rewards.potion_preparation.input_id for this reward.
 
     Note that claiming a reward may change the indices of remaining rewards, so refer to the latest game state for accurate indices.
     Claiming from right to left can help maintain more stable indices for remaining rewards, as rewards will always shift left to fill in gaps.
     """
     try:
-        return await _post({"action": "claim_reward", "index": reward_index})
+        body = {"action": "claim_reward"}
+        for key, value in (
+            ("index", reward_index), ("reward_id", reward_id),
+            ("screen_revision", screen_revision), ("expected_input_id", expected_input_id),
+        ):
+            if value is not None:
+                body[key] = value
+        return await _post(body)
     except Exception as e:
         return _handle_error(e)
 

@@ -838,6 +838,10 @@ public static partial class McpMod
         // next OptionSelected wait. Merely displaying a choice is still an input boundary.
         if (stateType is "rewards" or "card_reward" && _rewardSession.Entries.Any(e => e.Resolving))
             reasons.Add("reward_selection_resolving");
+        if (stateType == "rewards" && result.GetValueOrDefault("rewards") is Dictionary<string, object?> rewards
+            && rewards.GetValueOrDefault("potion_preparation") is Dictionary<string, object?> preparation
+            && preparation.GetValueOrDefault("stage") is "pending")
+            reasons.Add("reward_potion_preparation_pending");
 
         if (stateType == "crystal_sphere"
             && result.GetValueOrDefault("crystal_sphere") is Dictionary<string, object?> sphere
@@ -3216,10 +3220,18 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> BuildRewardsState(NRewardsScreen rewardsScreen, RunState runState)
     {
+        var buttons = GetRewardButtons(rewardsScreen);
+        var state = BuildRewardListState(rewardsScreen, runState, buttons);
+        AttachRewardPotionState(state, rewardsScreen, runState, buttons);
+        return state;
+    }
+
+    private static Dictionary<string, object?> BuildRewardListState(NRewardsScreen rewardsScreen, RunState runState,
+        List<NRewardButton> rewardButtons)
+    {
         var state = new Dictionary<string, object?>();
 
         // Reward items
-        var rewardButtons = GetRewardButtons(rewardsScreen);
         state["screen_revision"] = _rewardSession.Revision;
         AddCrystalSphereRewardState(state, rewardsScreen, runState);
         if (!_rewardTrackingAvailable) Warn("rewards.selection_state", "UI tracking unavailable; missing observations are unknown");

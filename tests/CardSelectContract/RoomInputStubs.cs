@@ -202,6 +202,8 @@ namespace STS2_MCP
             List<NEventOptionButton> buttons, NAncientEventLayout layout, NClickableControl? hitbox,
             NEventRoom ui, EventRoom room, RunState run, Player? player, bool inDialogue) { }
         private static Dictionary<string, object?>? TryProceedFromCrystalSphereRewards(Dictionary<string, System.Text.Json.JsonElement> data) => null;
+        private static Dictionary<string, object?> ExecuteRewardPotionProceed(
+            Dictionary<string, System.Text.Json.JsonElement> data) => Error("no matching potion exchange in this fixture");
         private static Dictionary<string, object?> ExecuteTreasureAction(IRunState run, string action,
             Dictionary<string, System.Text.Json.JsonElement> data) => throw new InvalidOperationException("Unexpected treasure");
         private const string FakeMerchantGuard = "expected_fake_merchant_input";

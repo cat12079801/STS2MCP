@@ -162,6 +162,9 @@ public static partial class McpMod
         NOverlayStack.Instance.Top = rewards;
         Check(!Buy(direct, 0) && !Exit(direct) && rewardsProceed.Presses == 0 && !normalPanel.IsOpen,
             "fake merchant guard never dispatches to shop or rewards");
+        var stalePotionInput = new Dictionary<string, JsonElement> { ["expected_input_id"] = JsonSerializer.SerializeToElement("stale") };
+        Check(!Ok(ExecuteProceed(player, stalePotionInput)) && rewardsProceed.Presses == 0,
+            "an unmatched potion input never falls through to unguarded reward proceed");
         Check(Ok(ExecuteProceed(player, [])) && rewardsProceed.Presses == 1, "unguarded rewards proceed still works");
         NOverlayStack.Instance.Top = null;
         sync.Purchase = entry => Task.FromResult(ReferenceEquals(entry, slots[0]));

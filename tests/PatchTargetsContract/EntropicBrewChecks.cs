@@ -108,6 +108,7 @@ static class EntropicBrewChecks
         combat.AddCreature(ally.Creature);
         CombatReconstructionChecks.Run(mod, check, owner);
         var belt = (List<PotionModel?>)typeof(Player).GetField("_potionSlots", PrivateInstance)!.GetValue(owner)!;
+        RewardPotionChecks.CheckReplacedSlot(mod, check, owner, belt);
         var brew = ModelDb.Potion<EntropicBrew>().ToMutable();
         brew.Owner = owner;
         belt[1] = brew;

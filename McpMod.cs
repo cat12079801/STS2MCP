@@ -152,7 +152,8 @@ public static partial class McpMod
     /// 3.10.0: Standard solo for the foreground Crystal Sphere and its matched inputs (sts2#1948).
     /// 3.11.0: Permanent deck and stolen card rows, Burning Pact continuation, and departed enemies (sts2#2105).
     /// 3.12.0: Fake merchant input observation and guarded purchase/proceed (sts2#2128).
-    public const string StateSchema = "3.12.0";
+    /// 3.13.0: Guarded potion preparation, claim and proceed on full rewards (sts2#2135).
+    public const string StateSchema = "3.13.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -423,6 +424,7 @@ public static partial class McpMod
             // Optional settings UI patches should not block the HTTP bridge itself.
             TryApplyHarmonyPatches();
             InstallRewardTracking();
+            InstallRewardPotionTracking();
             InstallCrystalSphereTracking();
             // Who opened a card selection (choice_source on the in-combat selection screens).
             InstallChoiceSourceTracking();

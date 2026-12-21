@@ -23,6 +23,10 @@
              Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- ゲームに接続せず、表示と proceed の振り分けを本番コードのまま試す。 -->
+  <ItemGroup>
+    <Compile Include="../../Rewards/RewardPotionInput.cs" Link="RewardPotionInput.cs" />
+    <Using Include="STS2_MCP.Rewards" />
+  </ItemGroup>
   <Target Name="IncludeShopContractSource" BeforeTargets="CoreCompile">
     <PropertyGroup>
       <_ModSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.cs'))</_ModSource>

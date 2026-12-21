@@ -24,6 +24,12 @@ namespace STS2_MCP
 {
     public static partial class McpMod
     {
+        private static void ClearRewardPotionState() { }
+        private static void InvalidateCoveredRewardPotionState() { }
+    }
+
+    public static partial class McpMod
+    {
         private sealed class Cover : IOverlayScreen;
         private static bool _map, _menu, _ftue, _modal;
         private static int _checks;

@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Rewards/RewardSession.cs" Link="RewardSession.cs" />
+    <Compile Include="../../Rewards/RewardPotionInput.cs" Link="RewardPotionInput.cs" />
     <Compile Include="../../McpMod.RewardFormatting.cs" Link="RewardFormatting.cs" />
     <Compile Include="../../McpMod.SelectionCandidateFormatting.cs" Link="SelectionCandidateFormatting.cs" />
     <Compile Include="../../McpMod.UpgradePreviewFormatting.cs" Link="UpgradePreviewFormatting.cs" />

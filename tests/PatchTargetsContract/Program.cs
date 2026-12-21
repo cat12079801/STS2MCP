@@ -45,7 +45,7 @@ foreach (var method in typeof(Godot.GD).GetMethods(BindingFlags.Public | Binding
 var recorderApply = mod.Assembly.GetType("STS2_MCP.Recorder.RecorderPatches")?.GetMethod("Apply", Static)
     ?? throw new MissingMethodException("RecorderPatches", "Apply");
 bool ancientDialogueVerification = Environment.GetEnvironmentVariable("EXPECT_ANCIENT_DIALOGUE_VERIFICATION") == "1";
-var steps = new List<string> { "TryApplyHarmonyPatches", "InstallRewardTracking", "InstallCrystalSphereTracking", "InstallChoiceSourceTracking",
+var steps = new List<string> { "TryApplyHarmonyPatches", "InstallRewardTracking", "InstallRewardPotionTracking", "InstallCrystalSphereTracking", "InstallChoiceSourceTracking",
     "InstallAutoPlayReservationTracking", "InstallCombatLogTracking", "InstallDepartureTracking", "InstallCardDamageInputTracking",
     "InstallDecisionContextTracking" };
 if (ancientDialogueVerification)
@@ -75,6 +75,7 @@ for (int step = 0; step < steps.Count; step++)
 
 Check(Field(mod, "_rewardTrackingAvailable") is true && Field(mod, "_crystalSphereTrackingAvailable") is true,
     "reward and Crystal Sphere observers installed");
+RewardPotionChecks.Run(mod, Check);
 var sphereClick = AccessTools.DeclaredMethod(typeof(MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent.CrystalSphereMinigame), "CellClicked");
 Check(Harmony.GetPatchInfo(sphereClick)?.Postfixes.Any(p => p.PatchMethod.Name == "TrackCrystalSphereClick") == true,
     "Crystal Sphere observes the async cell click task");

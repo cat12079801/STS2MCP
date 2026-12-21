@@ -34,6 +34,7 @@ public static partial class McpMod
     private static List<NRewardButton> GetRewardButtons(NRewardsScreen screen, bool fresh = false)
     {
         RefreshRewardRun();
+        if (!_rewardSession.IsScreen(screen)) ClearRewardPotionState();
         _rewardSession.Open(screen, RunManager.Instance.DebugOnlyGetState());
         var buttons = FindAll<NRewardButton>(screen).Where(b => b.Reward != null).ToList();
         foreach (var button in buttons) _rewardSession.Register(button.Reward!, fresh && _rewardTrackingAvailable);
@@ -65,6 +66,7 @@ public static partial class McpMod
         }
         finally
         {
+            ClearRewardPotionState();
             _rewardSession.Clear();
             _cardRewardParents.Clear();
         }
@@ -122,6 +124,7 @@ public static partial class McpMod
 
     private static void RewardMapOpened() => RewardObservation(() =>
     {
+        InvalidateCoveredRewardPotionState();
         RefreshRewardRun();
         // A temporary map view can cover the sphere reward list or its card selection.
         // That list stays open on the stack and keeps the same session.
@@ -131,6 +134,7 @@ public static partial class McpMod
             return;
         _rewardSession.Clear();
         _cardRewardParents.Clear();
+        ClearRewardPotionState();
     });
     private static void RewardScreenReady(NRewardsScreen __instance) => RewardObservation(() => GetRewardButtons(__instance, fresh: true));
     private static void RewardScreenOpened(NRewardsScreen __instance) => RewardObservation(() =>
@@ -148,7 +152,11 @@ public static partial class McpMod
         for (Node? node = __instance.GetParent(); node != null; node = node.GetParent())
             if (node is NRewardsScreen screen) { GetRewardButtons(screen); break; }
         var entry = _rewardSession.Find(__instance.Reward);
-        if (entry != null) _rewardSession.Begin(entry);
+        if (entry != null)
+        {
+            ClearRewardPotionState();
+            _rewardSession.Begin(entry);
+        }
     });
 
     private static void RewardExecutionTask(NRewardButton __instance, ref Task __result)

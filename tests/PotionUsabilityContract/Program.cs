@@ -297,7 +297,10 @@ namespace STS2_MCP
             int guardAt = guarded.IndexOf("PotionUseGuardRejection(", StringComparison.Ordinal);
             int modAt = guarded.IndexOf("\"mod_acceptance\"", StringComparison.Ordinal);
             int enqueueAt = guarded.IndexOf("potion.EnqueueManualUse(target);", StringComparison.Ordinal);
-            Check(guarded.Contains("DecidePotionUsability(BuildPotionUsabilityReads(player, potion, slot))") && guardAt > 0 && guardAt < modAt && modAt < enqueueAt,
+            int verdictAt = guarded.IndexOf("ReadLivePotionUsability(player, potion, slot)", StringComparison.Ordinal);
+            Check(verdictAt >= 0 && verdictAt < guardAt && guardAt < modAt && modAt < enqueueAt
+                && guarded.Contains("var reads = BuildPotionUsabilityReads(player, potion, slot);")
+                && guarded.Contains("return DecidePotionUsability(reads);"),
                 "expected_potion_id: 最新の共通判定 → 照合 → MOD の受付 → enqueue の順");
             Check(!guarded.Contains("TryCloseMerchantInventory") && !guarded.Contains("alive.Count") && !guarded.Contains("Where(e => e.IsAlive)"),
                 "照合付きの使用は敵の補完・在庫の操作をしない");

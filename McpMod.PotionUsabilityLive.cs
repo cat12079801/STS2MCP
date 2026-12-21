@@ -108,6 +108,12 @@ public static partial class McpMod
         return holders[slot];
     }
 
+    private static bool ReadLivePotionHolder(Player player, int slot, PotionModel? potion, out NPotionHolder holder)
+    {
+        holder = GetPotionHolder(player, slot);
+        return ReferenceEquals(holder.Potion?.Model, potion);
+    }
+
     private sealed record FreshPotionSlot(bool Usable, bool Disabled, string? Unavailable = null);
 
     private static FreshPotionSlot ReadFreshPotionSlot(Player player, int slot, PotionModel? held)
@@ -149,8 +155,7 @@ public static partial class McpMod
                     return true; // Hypothesis: an independently checked holder receives this new model.
                 }
                 if (_headlessCombat) return ReferenceEquals(player.GetPotionAtSlotIndex(slot), potion);
-                holder = GetPotionHolder(player, slot);
-                return ReferenceEquals(holder.Potion?.Model, potion);
+                return ReadLivePotionHolder(player, slot, potion, out holder);
             },
             // NPotionPopup._Ready: a queued potion or a dead owner disables use.
             IsQueued = () => potion.IsQueued,
@@ -347,12 +352,7 @@ public static partial class McpMod
     private static Dictionary<string, object?> ExecuteGuardedUsePotion(Player player, int slot, PotionModel? potion,
         string expectedPotionId, Dictionary<string, JsonElement> data)
     {
-        PotionUsabilityVerdict? verdict = null;
-        if (potion != null)
-        {
-            try { verdict = DecidePotionUsability(BuildPotionUsabilityReads(player, potion, slot)); }
-            catch (Exception ex) { verdict = PotionUsabilityVerdict.Unobserved("reads", $"{ex.GetType().Name}: {ex.Message}"); }
-        }
+        var verdict = potion == null ? null : ReadLivePotionUsability(player, potion, slot);
         string? requested = TryReadTargetId(data);
         string? rejection = PotionUseGuardRejection(slot, potion?.Id.Entry, expectedPotionId, verdict, requested,
             out string? targetId, out string stage);
@@ -395,6 +395,19 @@ public static partial class McpMod
                 ["target"] = targetId
             }
         };
+    }
+
+    private static PotionUsabilityVerdict ReadLivePotionUsability(Player player, PotionModel potion, int slot,
+        bool ownUseReservation = false, bool ownDiscardReservation = false)
+    {
+        try
+        {
+            var reads = BuildPotionUsabilityReads(player, potion, slot);
+            if (ownUseReservation) reads.IsQueued = () => false;
+            if (ownDiscardReservation) reads.HolderDisabledUntilPotionRemoved = () => false;
+            return DecidePotionUsability(reads);
+        }
+        catch (Exception ex) { return PotionUsabilityVerdict.Unobserved("reads", $"{ex.GetType().Name}: {ex.Message}"); }
     }
 
     /// <summary>The creature NPotionHolder would hand to EnqueueManualUse for the checked target id.</summary>

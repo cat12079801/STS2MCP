@@ -43,6 +43,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Settings;
 using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu;
 using MegaCrit.Sts2.Core.Nodes.TopBar;
 using Godot;
+using STS2_MCP.Rewards;
 
 namespace STS2_MCP;
 
@@ -69,6 +70,7 @@ public static partial class McpMod
             "use_potion" => ExecuteUsePotion(player, data),
             "sell_potion" => ExecuteSellPotion(player, data),
             "discard_potion" => ExecuteDiscardPotion(player, data),
+            "prepare_reward_potion" => ExecutePrepareRewardPotion(player, data),
             "end_turn" => ExecuteEndTurn(player),
             "choose_map_node" => ExecuteChooseMapNode(data),
             "draw_map_route" => ExecuteDrawMapRoute(runState, data),
@@ -891,6 +893,9 @@ public static partial class McpMod
         }
         var error = _rewardSession.Resolve(rewardId, index, revision, out var entry);
         if (error != null) return Error(error);
+        bool guardedPotionClaim = data.ContainsKey(RewardPotionRequest.InputKey);
+        if (guardedPotionClaim && CheckPreparedPotionClaim(data, entry!) is { } preparationError)
+            return preparationError;
         var button = enabledButtons.First(b => ReferenceEquals(b.Reward, entry!.Key));
         var reward = button.Reward!;
         string rewardDesc = GetRewardTypeName(reward);
@@ -924,6 +929,7 @@ public static partial class McpMod
             ["screen_revision"] = _rewardSession.Revision
         };
         if (sessionId != null) response["reward_session_id"] = sessionId;
+        if (guardedPotionClaim) response["input_id"] = RewardPotionRequest.ReadString(data, RewardPotionRequest.InputKey);
         return response;
     }
 
@@ -1061,6 +1067,9 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> ExecuteProceed(Player player, Dictionary<string, JsonElement> data)
     {
+        if (data.ContainsKey(RewardPotionRequest.InputKey))
+            return ExecuteRewardPotionProceed(data);
+
         if (data.TryGetValue(FakeMerchantGuard, out var expected))
             return ExecuteFakeMerchantAction(player, "proceed", data, expected);
 

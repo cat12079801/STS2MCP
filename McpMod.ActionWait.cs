@@ -161,7 +161,7 @@ public static partial class McpMod
         if (result.GetValueOrDefault("status") as string == "ok")
         {
             AppendSettleResult(result, before, deadline?.RemainingMs ?? timeoutMs, includeState, deadline, readState);
-            if (result.ContainsKey("reward_id") || result.ContainsKey("parent_reward_id"))
+            if (!result.ContainsKey("operation_id") && (result.ContainsKey("reward_id") || result.ContainsKey("parent_reward_id")))
             {
                 try { RunOnMainThreadBlocking(() => { AppendRewardActionOutcome(result); return true; }); }
                 catch (MainThreadUnavailableException) { result["outcome_observed"] = false; }

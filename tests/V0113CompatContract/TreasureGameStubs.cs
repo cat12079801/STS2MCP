@@ -136,6 +136,8 @@ namespace STS2_MCP
         // The separate CrystalSphereContract runs the actual sphere reward branch.
         private static Dictionary<string, object?>? TryProceedFromCrystalSphereRewards(
             Dictionary<string, System.Text.Json.JsonElement> data) => null;
+        private static Dictionary<string, object?> ExecuteRewardPotionProceed(
+            Dictionary<string, System.Text.Json.JsonElement> data) => Error("no matching potion exchange in this fixture");
 
         private static bool MapVisible { get; set; }
         private static bool FtueVisible { get; set; }
