@@ -31,8 +31,11 @@ public static partial class McpMod
         _cardUidRegistry.TryGetUid(card, out uid);
 
     public static void HeadlessAssignCardUids(ICombatState combat, IReadOnlyList<(CardModel card, string uid)> pairs,
-        IReadOnlyDictionary<CardModel, string[]>? deckUids = null) =>
+        IReadOnlyDictionary<CardModel, string[]>? deckUids = null)
+    {
+        if (!_headlessCombat) throw new InvalidOperationException("Headless combat is not initialized");
         _cardUidRegistry.Assign(combat, pairs, deckUids);
+    }
 
     internal static string[] GetDeckCombatUids(CardModel deckCard) =>
         _cardUidRegistry.GetDeckCombatUids(deckCard);

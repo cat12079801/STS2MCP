@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../McpMod.HeadlessFlags.cs" Link="HeadlessFlags.cs" />
+    <Compile Include="../HeadlessRunViewStub.cs" Link="HeadlessRunViewStub.cs" />
     <Compile Include="../../McpMod.AncientDeckTargets.cs" Link="AncientDeckTargets.cs" />
     <Compile Include="../../McpMod.EventEnchantmentTargets.cs" Link="EventEnchantmentTargets.cs" />
     <Compile Include="../../McpMod.ArchitectInput.cs" Link="ArchitectInput.cs" />

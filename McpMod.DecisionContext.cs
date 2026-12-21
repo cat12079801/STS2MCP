@@ -68,6 +68,12 @@ public static partial class McpMod
         }
     }
 
+    // In the running game only the outer patch records FromDeckForRemoval. When both patches
+    // run in the headless host, keep the outer removal record and skip the forwarded call.
+    private static bool HeadlessForwardedSelection(string selector, Player player) =>
+        _headlessRun != null && selector == nameof(CardSelectCmd.FromDeckGeneric)
+        && OpenCardSelections.Forwarding(nameof(CardSelectCmd.FromDeckForRemoval), player);
+
     // Read-only prefix: records the arguments and who called, never skips or changes the call. Without a
     // PlayerChoiceContext the player stands in for the context (FromDeckForRemoval → FromDeckGeneric share it).
     private static void DecisionSelectionOpened(MethodBase __originalMethod, object[] __args, out OpenCardSelection? __state)

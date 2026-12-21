@@ -151,6 +151,13 @@ namespace MegaCrit.Sts2.Core.Nodes.RestSite
 
 namespace STS2_MCP
 {
+    internal sealed partial class HeadlessRunView
+    {
+        internal NEventRoom EventUi => throw new InvalidOperationException("Headless event UI is unavailable in this contract");
+        internal bool RestCanProceed => throw new InvalidOperationException("Headless rest-site input is unavailable in this contract");
+        internal IReadOnlyList<CardModel>? GridCards => throw new InvalidOperationException("Headless grid is unavailable in this contract");
+    }
+
     // Unrelated state enrichments and proceed routes are exercised by their own contracts.
     public sealed class NRewardsScreen : Control;
     public sealed class NFakeMerchant : Control;
@@ -159,6 +166,12 @@ namespace STS2_MCP
 
     public static partial class McpMod
     {
+        private static List<NEventOptionButton> HeadlessEventButtons(EventRoom room) =>
+            throw new InvalidOperationException("Headless event buttons are unavailable in this contract");
+        private static void AttachHeadlessRoomInput(Dictionary<string, object?> state, AbstractRoom room,
+            List<Dictionary<string, object?>> options) =>
+            throw new InvalidOperationException("Headless room input is unavailable in this contract");
+
         private const int MainThreadTimeoutMs = 100;
         private const int SettleNoChangeGiveUpMs = 0;
         private const int SettlePollIntervalMs = 0;

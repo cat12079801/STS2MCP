@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -14,22 +13,6 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
-    private static bool _headlessCombat;
-    private static bool _headlessSelecting;
-    private static Action<Action>? _headlessDispatch;
-
-    private sealed record HeadlessFurCoatRoom(bool AffectsRoom);
-    private static readonly ConditionalWeakTable<RelicModel, HeadlessFurCoatRoom> _headlessFurCoat = new();
-
-    public static void HeadlessSetFurCoatRoom(RelicModel relic, bool affectsRoom)
-    {
-        if (!_headlessCombat) throw new InvalidOperationException("Headless combat is not initialized");
-        _headlessFurCoat.AddOrUpdate(relic, new HeadlessFurCoatRoom(affectsRoom));
-    }
-
-    public static bool? HeadlessReadFurCoatRoom(RelicModel relic) =>
-        _headlessCombat && _headlessFurCoat.TryGetValue(relic, out var room) ? room.AffectsRoom : null;
-
     // The host already owns the game's main thread, selection callback and input loop.
     public static void InitializeHeadlessCombat(Action<Action> dispatch)
     {

@@ -52,7 +52,6 @@ public sealed record HeadlessGrid(string Method, IReadOnlyList<CardModel> Cards,
 
 public static partial class McpMod
 {
-    private static HeadlessRunView? _headlessRun;
     private static readonly ConditionalWeakTable<object, string> HeadlessIds = new();
     private static readonly ConditionalWeakTable<EventModel, EventOption> HeadlessProceedOptions = new();
     private static readonly ConditionalWeakTable<EventOption, NEventOptionButton> HeadlessButtons = new();
@@ -414,12 +413,6 @@ public static partial class McpMod
         "FromSimpleGrid" or "FromSimpleGridForRewards" => "simple_select",
         _ => throw new NotSupportedException($"headless grid selection unavailable: {method}")
     };
-
-    // In the running game FromDeckForRemoval's call to FromDeckGeneric never reaches the patch on the latter (every
-    // recorded removal screen says selector FromDeckForRemoval, outer_selectors []); this process does not inline it.
-    private static bool HeadlessForwardedSelection(string selector, Player player) =>
-        _headlessRun != null && selector == nameof(CardSelectCmd.FromDeckGeneric)
-        && OpenCardSelections.Forwarding(nameof(CardSelectCmd.FromDeckForRemoval), player);
 
     public static void AttachHeadlessGrid(Dictionary<string, object?> result, RunState run, HeadlessGrid grid)
     {

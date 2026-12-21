@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -11,6 +12,18 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    private sealed record HeadlessFurCoatRoom(bool AffectsRoom);
+    private static readonly ConditionalWeakTable<RelicModel, HeadlessFurCoatRoom> _headlessFurCoat = new();
+
+    public static void HeadlessSetFurCoatRoom(RelicModel relic, bool affectsRoom)
+    {
+        if (!_headlessCombat) throw new InvalidOperationException("Headless combat is not initialized");
+        _headlessFurCoat.AddOrUpdate(relic, new HeadlessFurCoatRoom(affectsRoom));
+    }
+
+    public static bool? HeadlessReadFurCoatRoom(RelicModel relic) =>
+        _headlessCombat && _headlessFurCoat.TryGetValue(relic, out var room) ? room.AffectsRoom : null;
+
     // 許可リスト。sts2-9cb4f1ad の各クラスのフックで意味・リセットを確認した値だけを読む。
     // 公開 getter があるものは直接利用し、private 値は指定名・指定型のフィールドに限定する。
     // 演出フラグやカード解決途中の参照は含めない。出典・選定理由は docs/relic-combat-state.md。

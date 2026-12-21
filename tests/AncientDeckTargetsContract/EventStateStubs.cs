@@ -290,8 +290,19 @@ namespace MegaCrit.Sts2.Core.Runs
 
 namespace STS2_MCP
 {
+    internal sealed partial class HeadlessRunView
+    {
+        internal NEventRoom EventUi => throw new InvalidOperationException("Headless event UI is unavailable in this contract");
+    }
+
     public static partial class McpMod
     {
+        private static List<NEventOptionButton> HeadlessEventButtons(EventRoom room) =>
+            throw new InvalidOperationException("Headless event buttons are unavailable in this contract");
+        private static void AttachHeadlessRoomInput(Dictionary<string, object?> state, EventRoom room,
+            List<Dictionary<string, object?>> options) =>
+            throw new InvalidOperationException("Headless room input is unavailable in this contract");
+
         // Standard-solo DARV is covered by CardSelectContract using the real observer.
         private sealed class RoomInputObservation
         {

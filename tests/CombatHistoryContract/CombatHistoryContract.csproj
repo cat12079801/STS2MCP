@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../McpMod.HeadlessFlags.cs" Link="HeadlessFlags.cs" />
+    <Compile Include="../HeadlessRunViewStub.cs" Link="HeadlessRunViewStub.cs" />
     <Compile Include="../../McpMod.CombatHistory.cs" Link="CombatHistory.cs" />
     <Compile Include="../../McpMod.AutoPlayReservation.cs" Link="AutoPlayReservation.cs" />
     <Compile Include="../../McpMod.CardIdentity.cs" Link="CardIdentity.cs" />

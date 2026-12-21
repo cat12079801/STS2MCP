@@ -278,8 +278,15 @@ namespace STS2_MCP
                          "EnqueueManualUse", "RequestEnqueue", "ForceClick", "OpenInventory", "TryCloseMerchantInventory", "OpenPotionPopup", "UsePotion(", "TryGrabFocus", ".Enable()", ".Disable()", "IsPotionUsable" })
                 Check(!observation.Contains(forbidden), $"観測は {forbidden} を呼ばない（popup 生成・Refresh・選択開始・VFX・enqueue・在庫の開閉なし）");
             Check(observation.Contains("NPotionPopup.CanEnableUseButton(usage, canUseInCombatNow, passes)"), "使用区分の分岐は本体の公開 static をそのまま使う");
-            Check(observation.Contains("Hook.ShouldAllowTargeting(") && observation.Contains("creature.IsHittable") && observation.Contains("potion.IsValidTarget(creature)")
-                && observation.Contains("room.GetCreatureNode(creature) is { IsInteractable: true }"), "敵は IsValidTarget・操作できるノード・targeting・hitting の全部を通す");
+            string enemyTargets = Between(observation, "private static List<PotionTargetCandidate> EnemyPotionTargets",
+                "private static List<PotionTargetCandidate> AllyPotionTargets");
+            Check(enemyTargets.Contains("&& potion.IsValidTarget(creature)")
+                && enemyTargets.Contains("room!.GetCreatureNode(creature) is { IsInteractable: true }")
+                && enemyTargets.Contains("&& Hook.ShouldAllowTargeting(") && enemyTargets.Contains("&& creature.IsHittable"),
+                "敵は IsValidTarget・操作できるノード・targeting・hitting の全部を通す");
+            Check(enemyTargets.Contains("var room = _headlessCombat ? null : NCombatRoom.Instance")
+                && enemyTargets.Contains("&& (_headlessCombat || room!.GetCreatureNode(creature) is { IsInteractable: true })"),
+                "敵の操作ノードの参照と IsInteractable の照合は headless のときだけ省く");
             Check(!observation.Contains("GetCreatureNode(creature) != null")
                 && observation.Contains("room?.GetCreatureNode(creature) is { IsInteractable: true }"),
                 "ノードは存在だけでなく NCreature.IsInteractable（逃走中などはホバーできない）を要求する（敵・味方のクリーチャー経路とも）");

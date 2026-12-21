@@ -29,8 +29,9 @@
 ## 画面なしのゲーム本体からの利用（決着シム）
 
 - sts2 の決着シム（`kecchaku/`、AlphaDefect の Sts2Headless）は、この MOD のソースを参照してビルドし、画面なしのゲーム本体の中で state の生成と操作を使う
-- 画面なしで戦闘・ラン・クリスタル球を進める入口は `McpMod.HeadlessCombat.cs`・`McpMod.HeadlessRun.cs`・`McpMod.HeadlessSphere.cs`。既存の処理は、画面なしのとき（`_headlessCombat` など）に UI のノード（手札・部屋の画面）に触れない分岐を持つ
-- 実機（画面あり）では分岐に入らないので、REST の振る舞いは変わらない
+- 戦闘・ラン・クリスタル球を進める入口は `McpMod.HeadlessCombat.cs`・`McpMod.HeadlessRun.cs`・`McpMod.HeadlessSphere.cs` の C# API にあり、REST・MCP の操作には公開しない。画面なしの経路は UI のノードを必要とせず、HTTP の待ち受けも起動しない。HTTP の待ち受けを起動済みの場合は headless の初期化を拒む。この排他により、実機の REST の振る舞いと schema は変わらない
+- headless の state は、`is_resolving` が常に `false` で、choose の `prompt` が `Choose a card.` に固定される。ランの `shop.proceed_route` は購入中なら `unavailable`、それ以外なら在庫経由の退出を示す `close_inventory_then_proceed`（`ShopProceedViaInventory`）を返す。`room_input` はダーブと休憩所だけに出し、`room_id` はゲームの乱数と独立した GUID を使う
+- headless の戦闘中のカード選択 grid は、山札を含む場合にレア度、`CardModel.CompareTo`、uid の順で並べ、山札の内部順は出さない。それ以外はホストが渡した候補順を使う。実機の戦闘パイル選択画面は山札を `RarityAscending` → `AlphabetAscending`、その他を `Ascending` で並べるため、同じ候補でも `index` は異なり得る。決着シムは同じ関数で headless の `index` を写し、実機への送信には uid を使う
 
 ## HTTP・応答の共通
 

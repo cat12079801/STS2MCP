@@ -37,9 +37,10 @@ public static partial class McpMod
             _ = GetStableEntityId(creature);
     }
 
-    // Repro prototype: pin recorded entity_ids for a reconstructed combat.
+    // Restore recorded entity_ids when the headless host reconstructs a combat.
     public static void HeadlessAssignEntityIds(ICombatState combatState, IReadOnlyList<(uint combatId, string entityId)> pairs)
     {
+        if (!_headlessCombat) throw new InvalidOperationException("Headless combat is not initialized");
         _entityIdCombatToken = combatState;
         _entityIdByCombatId.Clear();
         _entityIdNextIndex.Clear();
