@@ -56,15 +56,15 @@ internal sealed record RewardPotionInputStamp(object Run, object Room, object Pl
     internal bool Matches(RewardPotionInputStamp other) =>
         SameList(other) && Decision == other.Decision && Belt.SequenceEqual(other.Belt, ReferenceEqualityComparer.Instance);
 
-    internal bool HasOnlyOpenedSlot(RewardPotionInputStamp after, int slot)
+    internal string? GetSlotResult(RewardPotionInputStamp after, int slot)
     {
         if (!SameList(after) || Belt.Length != after.Belt.Length || slot < 0 || slot >= Belt.Length
-            || Belt[slot] == null || after.Belt[slot] != null)
-            return false;
+            || Belt[slot] == null || ReferenceEquals(Belt[slot], after.Belt[slot]))
+            return null;
         for (int index = 0; index < Belt.Length; index++)
             if (index != slot && !ReferenceEquals(Belt[index], after.Belt[index]))
-                return false;
-        return true;
+                return null;
+        return after.Belt[slot] == null ? "opened" : "refilled";
     }
 }
 

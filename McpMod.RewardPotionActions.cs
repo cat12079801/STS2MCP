@@ -29,6 +29,7 @@ public static partial class McpMod
         internal string Id { get; } = Guid.NewGuid().ToString("N");
         internal bool IsUse => Request.Mode == "use";
         internal string Stage { get; private set; } = "pending";
+        internal string? Result { get; private set; }
         internal string? Reason { get; private set; }
         internal RewardPotionInputToken? Completion { get; private set; }
         internal GameAction? Action { get; set; }
@@ -39,15 +40,19 @@ public static partial class McpMod
         {
             if (Stage == "failed") return;
             Stage = "failed";
+            Result = null;
             Reason = reason;
             Completion = null;
         }
 
-        internal void Complete(RewardPotionInputStamp stamp)
+        internal bool TryComplete(RewardPotionInputStamp stamp)
         {
-            if (Stage != "pending") return;
-            Completion = new RewardPotionInputToken(stamp);
+            if (Stage != "pending" || Input.Stamp.GetSlotResult(stamp, Request.Slot) is not { } result)
+                return false;
+            Result = result;
+            if (result == "opened") Completion = new RewardPotionInputToken(stamp);
             Stage = "completed";
+            return true;
         }
 
         internal Dictionary<string, object?> Describe() => new()
@@ -55,7 +60,7 @@ public static partial class McpMod
             ["operation_id"] = Id, ["mode"] = Request.Mode, ["expected_input_id"] = Request.InputId,
             ["reward_id"] = Request.RewardId, ["screen_revision"] = Request.Revision, ["potion_id"] = Request.OfferId,
             ["slot"] = Request.Slot, ["expected_potion_id"] = Request.HeldId, ["target"] = Request.Target,
-            ["reward_session_id"] = Request.SessionId, ["stage"] = Stage, ["reason"] = Reason,
+            ["reward_session_id"] = Request.SessionId, ["stage"] = Stage, ["result"] = Result, ["reason"] = Reason,
             ["input_id"] = Completion?.Id
         };
     }
@@ -90,13 +95,15 @@ public static partial class McpMod
             && (prepared.Request.Slot >= input.Slots.Length
                 || !ReferenceEquals(input.Slots[prepared.Request.Slot].Potion, prepared.Potion)))
             prepared.Fail("held_potion_changed");
+
+        if (prepared.Stage == "failed") _rewardPotionExchangeInput = null;
     }
 
     private static Dictionary<string, object?> ExecutePrepareRewardPotion(Player player, Dictionary<string, JsonElement> data)
     {
         if (!RewardPotionRequest.TryRead(data, out var request) || request == null)
             return Error("Invalid prepare_reward_potion fields; supply a numeric slot and the exact required identifiers");
-        if (_rewardPotionPreparation != null || _submittingRewardPotion != null)
+        if (_rewardPotionPreparation is { Stage: "pending" } || _submittingRewardPotion != null)
             return Error("This rewards input already has a potion preparation; re-read rewards state");
         var input = ReadCurrentRewardPotionInput();
         if (input is not { Full: true, Block: null } || !ReferenceEquals(input.Player, player)
@@ -165,6 +172,7 @@ public static partial class McpMod
         }
         var response = preparation.Describe();
         response.Remove("stage");
+        response.Remove("result");
         response.Remove("reason");
         response.Remove("input_id");
         response["status"] = sent ? "ok" : "error";
@@ -221,7 +229,8 @@ public static partial class McpMod
             return Error("Provide only one expected input for proceed");
         var input = ReadCurrentRewardPotionInput();
         var expected = RewardPotionRequest.ReadString(data, RewardPotionRequest.InputKey);
-        if (input is not { Full: true, Block: null, Proceed: { } button } || _rewardPotionPreparation != null
+        if (input is not { Full: true, Block: null, Proceed: { } button }
+            || _rewardPotionPreparation is { Stage: "pending" }
             || _rewardPotionExchangeInput?.Matches(expected, input.Stamp) != true
             || !input.MatchesSession(RewardPotionRequest.ReadString(data, RewardPotionRequest.SessionKey))
             || (input.SphereSession == null && data.ContainsKey(RewardPotionRequest.SessionKey)))
@@ -369,13 +378,10 @@ public static partial class McpMod
         try
         {
             var after = ReadCurrentRewardPotionInput(finishing: action);
-            if (ReferenceEquals(_rewardPotionPreparation, preparation) && after is { Full: false, Block: null }
+            if (ReferenceEquals(_rewardPotionPreparation, preparation) && after is { Block: null }
                 && after.UnopenedOffer(preparation.Request.RewardId) != null
-                && preparation.Input.Stamp.HasOnlyOpenedSlot(after.Stamp, preparation.Request.Slot))
-            {
-                preparation.Complete(after.Stamp);
+                && preparation.TryComplete(after.Stamp))
                 return;
-            }
         }
         catch (Exception ex) { Warn("rewards.potion_preparation.completion", ex); }
         preparation.Fail("opened_slot_unconfirmed");

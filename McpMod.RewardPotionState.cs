@@ -32,12 +32,12 @@ public static partial class McpMod
         };
     }
 
-    private sealed record RewardPotionOffer(NRewardButton Button, RewardSession.Entry Entry, PotionModel? Potion,
+    private sealed record RewardPotionOffer(NRewardButton Button, RewardSession.Entry? Entry, PotionModel? Potion,
         bool? WouldProcure, string? Reason)
     {
         internal Dictionary<string, object?> Describe() => new()
         {
-            ["reward_id"] = Entry.Id, ["potion_id"] = Potion?.Id.Entry,
+            ["reward_id"] = Entry?.Id, ["potion_id"] = Potion?.Id.Entry,
             ["would_procure"] = WouldProcure, ["reason"] = Reason
         };
     }
@@ -47,7 +47,7 @@ public static partial class McpMod
         RewardPotionInputStamp Stamp, string? Block)
     {
         internal RewardPotionOffer? UnopenedOffer(string id) => Offers.FirstOrDefault(offer =>
-            offer.Entry.Id == id && offer.Entry.SelectionState == "unopened" && offer.WouldProcure == true
+            offer.Entry is { SelectionState: "unopened" } entry && entry.Id == id && offer.WouldProcure == true
             && IsControlVisibleOrActionable(offer.Button));
 
         internal bool MatchesSession(string? expected) => SphereSession == expected;
@@ -87,7 +87,8 @@ public static partial class McpMod
         if (_rewardPotionPreparation is { } current)
         {
             state["potion_preparation"] = current.Describe();
-            reason ??= "preparation_" + current.Stage;
+            if (current.Stage is "pending" or "failed")
+                reason ??= "preparation_" + current.Stage;
         }
 
         if (input is not { Full: true, Offers.Length: > 0 })
@@ -262,8 +263,10 @@ public static partial class McpMod
     private static RewardPotionOffer ReadRewardPotionOffer(Player player, NRewardButton button)
     {
         var reward = (PotionReward)button.Reward!;
-        var entry = _rewardSession.Find(reward)!;
+        var entry = _rewardSession.Find(reward);
         var potion = reward.Potion;
+        if (entry == null)
+            return new RewardPotionOffer(button, null, potion, null, "unobserved:reward_entry");
         try
         {
             if (potion == null || !ReferenceEquals(reward.Player, player))

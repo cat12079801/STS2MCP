@@ -393,7 +393,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Player.MaxEnergy` | entity | McpMod.StateBuilder.cs:1227 | mod-scan |
 | `Player.NetId` | entity | McpMod.BurningPactContinuation.cs:113, McpMod.CardIdentity.cs:148, McpMod.ChoiceAwaitChain.cs:235 … | mod-scan |
 | `Player.UnlockState` | entity | McpMod.EventCardRewards.cs:169, McpMod.EventRandomInputs.cs:91, McpMod.GenerationPool.cs:41 … | mod-scan |
-| `Player._canUseOrRemovePotions` | entity | McpMod.PotionUsabilityLive.cs:166, McpMod.RewardPotionState.cs:170, McpMod.RewardPotionState.cs:244 | mod-scan |
+| `Player._canUseOrRemovePotions` | entity | McpMod.PotionUsabilityLive.cs:166, McpMod.RewardPotionState.cs:171, McpMod.RewardPotionState.cs:245 | mod-scan |
 | `Player._gold` | entity | McpMod.FakeMerchant.cs:182, McpMod.FakeMerchant.cs:197, McpMod.MultiplayerState.cs:411 … | mod-scan |
 | `Player._potionSlots` | entity | McpMod.StateAllowlist.Generated.cs:159 | allowlist |
 | `Player._relics` | entity | player.relics（McpMod.StateBuilder.cs:1743） | manual |

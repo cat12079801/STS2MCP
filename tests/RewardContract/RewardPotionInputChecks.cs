@@ -64,13 +64,16 @@ internal static class RewardPotionInputChecks
             check(!token.Matches(token.Id, changed), "any bound decision or object change invalidates the input");
 
         var after = original with { Belt = [null, other], Decision = "new HP and one opening" };
-        check(original.HasOnlyOpenedSlot(after, 0), "only the designated original slot opened");
-        check(!original.HasOnlyOpenedSlot(after, 1), "a different empty slot cannot prove completion");
-        check(!original.HasOnlyOpenedSlot(after with { Belt = [null, new object()] }, 0),
+        check(original.GetSlotResult(after, 0) == "opened", "only the designated original slot opened");
+        check(original.GetSlotResult(after, 1) == null, "a different empty slot cannot prove completion");
+        check(original.GetSlotResult(after with { Belt = [null, new object()] }, 0) == null,
             "same-ID substitution in a second slot prevents completion");
-        check(!original.HasOnlyOpenedSlot(after with { Belt = [new object(), other] }, 0),
-            "an effect that fills the target slot cannot authorise a claim");
-        check(!original.HasOnlyOpenedSlot(after with { List = "another row was consumed" }, 0),
+        var refilled = original with { Belt = [new object(), other] };
+        check(original.GetSlotResult(refilled, 0) == "refilled", "a new bottle in only the designated slot is a refill");
+        check(original.GetSlotResult(refilled with { Belt = [new object(), new object()] }, 0) == null,
+            "a refill cannot also replace a different slot");
+        check(original.GetSlotResult(unchanged, 0) == null, "the original bottle must be removed");
+        check(original.GetSlotResult(after with { List = "another row was consumed" }, 0) == null,
             "a changing reward list prevents completion");
         var completed = new RewardPotionInputToken(after);
         check(!completed.Matches(token.Id, after) && completed.Matches(completed.Id, after)

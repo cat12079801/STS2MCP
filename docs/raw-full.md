@@ -3858,20 +3858,36 @@ Appears after combat ends or when triggered by events (e.g. TheFutureOfPotions, 
 
 - `slots` は物理スロット順。`can_discard_now` は本人の状態、ポーションの予約とホルダーの状態から判定する。飲用可否と対象は `player.potions[]` を参照する。
 - `offers` は表示中のポーション報酬行。`would_procure` は空き枠の検査と独立した `Hook.ShouldProcurePotion` の結果で、SOZU 等で取得が禁止されると `false`。枠の確認は別途必要。
+- 報酬の登録を確認できない行は `reward_id: null`、`would_procure: null`、`reason: "unobserved:reward_entry"` を返す。
 - 読めない判定は `null` と `reason` を返す。開いている一覧、本人、全スロット、対象候補や取得条件を検証できないときは `input_id: null`。列全体を読めない場合は列も `null`。
 - `input_id` は標準ソロ・戦闘外の前面報酬一覧で入力が安定している間有効。同じラン、部屋、本人、一覧、球セッション、選択履歴、進行可否、容量、所持品と提示品の個体、判断材料を照合する。同じ品目 ID の別個体への差し替えでも失効する。
 
 `prepare_reward_potion` を送った後は独立 GET の `rewards.potion_preparation` を見る。該当する操作の
 `operation_id`、`mode`、`expected_input_id`（受付元）、`reward_id`、`screen_revision`、`potion_id`、
 `slot`、`expected_potion_id`（所持品）、`target`、`reward_session_id` を返す。
-`stage` は `pending` / `completed` / `failed`。`completed` では、同じ一覧で指定枠が空いたと確認した後の
-新しい `input_id` を返す。`failed` は診断用の `reason` を返す。
-準備結果は、枠が空いて `potion_exchange` が消えた後も、次の報酬取得か画面交替まで読める。
-一覧や枠が変わると照合は失効する。準備処理は報酬の選択履歴を書き換えない。
+`stage` は `pending` / `completed` / `failed`。完了時は一覧が同じで、指定した枠の元の個体が除去され、
+他の枠が同じ個体であることを確認する。
+
+| `stage` | `result` | `potion_preparation.input_id` |
+|---|---|---|
+| `pending` | `null` | `null` |
+| `completed` | `opened`（指定枠が空いた） | 同じ報酬を取得するための新しい ID |
+| `completed` | `refilled`（指定枠に別の個体が入った） | `null` |
+| `failed` | `null` | `null` |
+
+`opened` の準備結果は、`potion_exchange` が消えた後も次の報酬取得か画面交替まで読める。一覧や枠が変わると取得の照合は失効する。
+`refilled` では満杯の一覧が安定した時点で、新しい枠と提示品に対応する `potion_exchange.input_id` を返す。
+最新の一覧で判断し直し、その ID で次の準備や照合付きの `proceed` を送れる。次の準備を受け付けると結果を上書きする。
+
+`pending` の間は次の準備と照合付きの `proceed` を拒否する。`failed` は診断用の `reason` を返し、
+同じ一覧では `potion_exchange.input_id` も `null` のままになる。その一覧から進む場合は
+`expected_input_id` を省いた `proceed` を使う。別の報酬を取得して一覧を更新することもできる。
+準備処理は報酬の選択履歴を書き換えない。
 
 出典（v0.115.0、`sts2-370a9fc5`）は `NPotionHolder.OnRelease / OpenPotionPopup`、
 `NPotionPopup._Ready / RefreshButtons / OnDiscardButtonPressed`、`PotionModel.EnqueueManualUse`、
 `PotionReward.OnSelect`、`PotionCmd.TryToProcure`、`GameAction.Execute` と両ポーション操作の `ExecuteAction`。
+再充填の出典は `PotionModel.OnUseWrapper / RemoveBeforeUse`、`EntropicBrew.OnUse`、`Player.AddPotionInternal`。
 
 #### ボス報酬の退出分岐（`boss_exit`、schema 2.22.0）
 
@@ -6186,7 +6202,8 @@ Discard a potion to free up the slot. Use when potion slots are full and you nee
 未開封で `would_procure: true` の報酬だけを受け付ける。同じ入力の再送と同時処理は拒否する。
 
 `status: ok`、`action_stage: submitted`、`operation_id` と `operation_check` はキューへの受付を表す。
-独立 GET で同じ操作の `rewards.potion_preparation.stage: completed`、対象、空き枠と更新された入力 ID を照合する。
+独立 GET で同じ操作の `rewards.potion_preparation.stage: completed`、対象と `result` を照合する。
+`opened` なら空き枠と取得用の入力 ID を照合する。`refilled` なら最新の `potion_exchange` を読み直す。
 `pending`、`failed`、結果欠落、照合ずれの場合は再送や取得に進まない。
 
 ### `end_turn`
@@ -6247,7 +6264,7 @@ ID と index を併記して別の報酬を指す場合もエラー。revision +
 ポーション満杯のエラーは維持する。金・ポーション・レリック等は直接取得を開始し、card は三択を開く。
 `special_card` は特定カードの直接取得であり、card の三択とは別の報酬。
 
-準備に続く取得は同じ `reward_id` と、`potion_preparation.stage: completed` の `input_id` を
+準備に続く取得は同じ `reward_id` と、`potion_preparation` が `stage: completed` かつ `result: opened` のときの `input_id` を
 `expected_input_id` として送る。その報酬と空き枠、取得フックを再検査し、一致した入力 ID を応答の
 `input_id` に返す。準備が成立しない場合はエラーで停止する。
 
@@ -6389,10 +6406,6 @@ Purchase a shop item.
 **Errors:** Not in shop, item sold out, not enough gold, inventory not ready.
 
 偽商人には [`expected_fake_merchant_input`](#fake_merchant--fake-merchant-event) を指定できる。
-
-満杯の報酬から進む場合は `potion_exchange.input_id` を `expected_input_id` に指定できる。
-球の報酬は `expected_reward_session_id` も送る。この指定は同じ前面の報酬一覧と進行ボタンに限り、
-成功応答に `input_id` を返す。入力不一致は他の画面を押さずにエラーを返す。
 
 As of v0.113 the purchase goes through `MerchantSynchronizer.PurchaseLocalEntry`, including
 at the fake merchant. This is a network-synchronized **async** `Task<bool>`, not a synchronous
