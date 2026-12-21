@@ -351,7 +351,7 @@
 - **前面の水晶玉の標準ソロ判定**（schema 3.10.0、`cat12079801/sts2#1948`）。`crystal_sphere.standard_solo` は初期二択と同じラン条件で判定する。読取不能時は項目を省略し、`warnings` に理由を返す。
 
 - **偽商人の入力観測と購入・退出**（schema 3.12.0、`sts2#2128`）。`fake_merchant.shop` に訪問 ID、現在地、標準ソロ判定、段階、購入ロック、退出経路、入力 ID を返す。`shop_purchase` と `proceed` に `expected_fake_merchant_input` を渡すと、ゲームスレッドで現在の入力と照合する。在庫を開閉した場合は、購入や退出の前に再照合する。[state と操作の契約](raw-full.md#fake_merchant--fake-merchant-event)。
-- **満杯のポーション報酬**（schema 3.13.0、`sts2#2135`）。`rewards.potion_exchange` に全枠の破棄可否、各ポーション報酬の取得フック判定、入力 ID を返す。`prepare_reward_potion` は本人への飲用か指定枠の破棄をキューに送り、ゲーム側の実行直前にも一覧と個体を照合する。`rewards.potion_preparation` で操作の完了と次の取得用入力を観測できる。`claim_reward` と `proceed` は `expected_input_id` を受け付ける。[state と操作の契約](raw-full.md#満杯のポーション報酬と枠の準備)。
+- **満杯のポーション報酬**（schema 3.13.0、`sts2#2135`）。`rewards.potion_exchange` に全枠の破棄可否、各ポーション報酬の取得フック判定、入力 ID を返す。`prepare_reward_potion` は本人への飲用か指定枠の破棄をキューに送り、ゲーム側の実行直前にも一覧と個体を照合する。`rewards.potion_preparation` で操作の完了と結果（枠が空いた `opened`、同じ枠に新しい瓶が入った `refilled`）を観測でき、`opened` なら取得用の入力 ID、`refilled` なら `potion_exchange` の新しい入力 ID で次に進む。`claim_reward` と `proceed` は `expected_input_id` を受け付ける。[state と操作の契約](raw-full.md#満杯のポーション報酬と枠の準備)。
 - **戦闘中の局面の再構築**（schema 3.11.0、`sts2#2105`）。恒久デッキと戦闘 UID の対応、盗まれた札の恒久版と戦闘版、焦熱の契約の選択後に使う支払いと行き先・通知段階、退場した敵の識別子を公開する。決着シムの攻略ランでは手を返せなかった36局面中33局面で、恒久デッキの札の情報が不足していた。[state 契約](raw-full.md#戦闘中の局面の再構築)。
   球の入力 ID は `true`・`false`・省略を区別し、道具切替・セル押下・進行の直前に再照合する。報酬の `crystal_sphere_origin` は公開済みの最終盤を返す。[水晶玉の契約](raw-full.md#crystal_sphere--crystal-sphere-minigame)
 - **通常イベントの強化・削除・変化**（schema 2.19.0、`cat12079801/sts2#1847`）は、照合したボタンの

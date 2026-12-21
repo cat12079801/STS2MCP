@@ -408,7 +408,7 @@ ID は金取得で index が詰まっても固定。画面終了・マップ表�
 既存キーの変更はなく、版は上げていない（schema 3 のときの追加）。詳細は raw-full.md の報酬 ID 契約を参照。
 
 schema 3.13.0 の `potion_exchange` は満杯時の各枠の破棄可否と各報酬の取得フック判定を返す。
-`potion_preparation` は準備の処理結果と、完了時に取得を照合する新しい入力 ID を返す。[満杯のポーション報酬の契約](raw-full.md#満杯のポーション報酬と枠の準備)。
+`potion_preparation` は準備の処理結果（完了なら `result: opened` か `refilled`）を返し、`opened` のときは取得を照合する新しい入力 ID も返す。`refilled` のときは、次の入力 ID を `potion_exchange.input_id` に出し直す。[満杯のポーション報酬の契約](raw-full.md#満杯のポーション報酬と枠の準備)。
 
 ### Card Reward (`card_reward`)
 
