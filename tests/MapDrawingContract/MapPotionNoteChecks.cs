@@ -57,7 +57,7 @@ public static partial class McpMod
         {
             foreach (string stroke in ExpectedDigits[c - '0'])
                 strokes.Add(stroke.Split(' ').Select(n => origin + new Vector2(x, 0) + Corner(n)).ToArray());
-            x += 22;
+            x += 28;
         }
         foreach (var stroke in ExpectedPercent)
             strokes.Add(stroke.Select(p => origin + new Vector2(x, 0) + p).ToArray());
@@ -71,17 +71,17 @@ public static partial class McpMod
             var strokes = MapPotionNoteGlyphs.Strokes(pct);
             var expected = ExpectedNote(pct, Vector2.Zero);
             string text = pct.ToString(CultureInfo.InvariantCulture);
-            float width = 22 * text.Length + 20;
+            float width = 28 * text.Length + 20;
             Check(strokes.Count == expected.Count && strokes.Zip(expected).All(p => p.First.SequenceEqual(p.Second)),
                 $"{pct}%: seven-segment strokes match the table");
             Check(MapPotionNoteGlyphs.Width(pct) == width
                 && strokes.SelectMany(s => s).All(p => p.X >= 0 && p.X <= width && p.Y >= 0 && p.Y <= 30),
                 $"{pct}%: box width {width} and every point inside the box");
         }
-        Check(MapPotionNoteGlyphs.Strokes(40).Count == 6 && MapPotionNoteGlyphs.Width(40) == 64,
-            "40% is 6 strokes, 64 wide");
-        Check(MapPotionNoteGlyphs.Strokes(100).Count == 6 && MapPotionNoteGlyphs.Width(100) == 86,
-            "100% is 6 strokes (1, 0, 0 and three for %), 86 wide");
+        Check(MapPotionNoteGlyphs.Strokes(40).Count == 6 && MapPotionNoteGlyphs.Width(40) == 76,
+            "40% is 6 strokes, 76 wide");
+        Check(MapPotionNoteGlyphs.Strokes(100).Count == 6 && MapPotionNoteGlyphs.Width(100) == 104,
+            "100% is 6 strokes (1, 0, 0 and three for %), 104 wide");
     }
 
     private static void CheckNoteDraw()
@@ -91,7 +91,7 @@ public static partial class McpMod
         f.Drawings.Lines.Add(manual);
         f.Screen.IsTravelEnabled = false;
         var response = DrawNote(f, 0, 1, 40);
-        CheckNoteDrawn(response, 0, 1, 40, "right", 6, new Rect2(75.5f, 25, 64, 30));
+        CheckNoteDrawn(response, 0, 1, 40, "right", 6, new Rect2(75.5f, 25, 76, 30));
         CheckStrokeCalls(f.Drawings.Calls, ExpectedNote(40, new Vector2(75.5f, 25)), DrawingMode.Drawing);
         Check(f.Drawings.Lines.Count == 7 && ReferenceEquals(f.Drawings.Lines[0], manual)
             && manual.SequenceEqual(new Vector2[] { new(4, 8), new(6, 10) }) && f.Drawings.EraserLines.Count == 0,
@@ -99,12 +99,12 @@ public static partial class McpMod
 
         // Boss (3,16): scale 0.75 around the pivot; center (205,127) global, (90,55) drawing; half width 10*0.75/2/2.
         var boss = DrawNote(new MapFixture(), 3, 16, 40);
-        CheckNoteDrawn(boss, 3, 16, 40, "right", 6, new Rect2(90 + 1.875f + 8, 40, 64, 30));
+        CheckNoteDrawn(boss, 3, 16, 40, "right", 6, new Rect2(90 + 1.875f + 8, 40, 76, 30));
 
         // Scrolling the common parent moves the node and the drawing surface together.
         var scrolled = new MapFixture();
         scrolled.Scroll.Transform = Translation(180, -650);
-        CheckNoteDrawn(DrawNote(scrolled, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(75.5f, 25, 64, 30));
+        CheckNoteDrawn(DrawNote(scrolled, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(75.5f, 25, 76, 30));
 
         // Shared wait parameters are accepted.
         var waited = new MapFixture();
@@ -112,15 +112,15 @@ public static partial class McpMod
         CheckNoteDrawn(NoteRequest(waited, $$"""
             {"action":"draw_map_potion_note","expected_input":"{{input}}","col":0,"row":1,"pct":7,
              "wait":true,"wait_timeout_ms":1000,"include_state":false}
-            """, erase: false), 0, 1, 7, "right", 4, new Rect2(75.5f, 25, 42, 30));
+            """, erase: false), 0, 1, 7, "right", 4, new Rect2(75.5f, 25, 48, 30));
     }
 
     private static void CheckNoteSide()
     {
         // Monster moved to the drawing-local center (300,200): right box x = 300 + 2.5 + 8 = 310.5, left box
-        // x = 300 - 2.5 - 8 - 64 = 225.5; the boxes grow by 4 + 2 (sweep) + 10 (eraser) + 2 (pen) for crossings.
-        var right = new Rect2(310.5f, 185, 64, 30);
-        var left = new Rect2(225.5f, 185, 64, 30);
+        // x = 300 - 2.5 - 8 - 76 = 213.5; the boxes grow by 4 + 2 (sweep) + 10 (eraser) + 2 (pen) for crossings.
+        var right = new Rect2(310.5f, 185, 76, 30);
+        var left = new Rect2(213.5f, 185, 76, 30);
         List<Vector2> Vertical(float x) => new() { new(x, 100), new(x, 300) };
 
         foreach (var (name, lines, eraser, expected) in new (string, float[], float[], string)[]
@@ -131,8 +131,8 @@ public static partial class McpMod
             ("fewer strokes on the left", new[] { 350f, 360f, 250f }, Array.Empty<float>(), "left"),
             ("a tie", new[] { 350f, 250f }, Array.Empty<float>(), "right"),
             ("an eraser stroke on the right", Array.Empty<float>(), new[] { 350f }, "right"),
-            ("a stroke just outside the right area", new[] { 393f }, Array.Empty<float>(), "right"),
-            ("a stroke touching the right area with the pen", new[] { 392f }, Array.Empty<float>(), "left")
+            ("a stroke just outside the right area", new[] { 405f }, Array.Empty<float>(), "right"),
+            ("a stroke touching the right area with the pen", new[] { 404f }, Array.Empty<float>(), "left")
         })
         {
             var f = new MapFixture();
@@ -152,7 +152,7 @@ public static partial class McpMod
 
         var edge = new MapFixture();
         PlaceMonster(edge, new Vector2(300, 200));
-        edge.Drawings.Size = new Vector2(370, 1000);
+        edge.Drawings.Size = new Vector2(380, 1000);
         edge.Drawings.Lines.Add(Vertical(250));
         CheckNoteDrawn(DrawNote(edge, 0, 1, 40), 0, 1, 40, "left", 6, left);
 
@@ -165,7 +165,7 @@ public static partial class McpMod
     {
         var f = new MapFixture();
         f.Drawings.EmulateBeginJitter = true;
-        CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(75.5f, 25, 64, 30));
+        CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(75.5f, 25, 76, 30));
         // A route drawn after the note, from the start (50,30) to the monster (65,40), crosses the erased area.
         var routed = f.Draw("""{"points":[{"col":3,"row":0},{"col":0,"row":1}]}""");
         Check(Equals(routed["status"], "ok"), "route after the note");
@@ -176,13 +176,13 @@ public static partial class McpMod
         int before = f.Drawings.Calls.Count;
 
         var erased = EraseNote(f, 0, 1, 40, "right");
-        CheckNoteErased(erased, 6, 1, new Rect2(75.5f, 25, 64, 30));
-        // Sweep: box grown by 4 + 2 = (69.5,19)-(145.5,61); rows every 20 * 0.75 = 15, the last one clamped.
+        CheckNoteErased(erased, 6, 1, new Rect2(75.5f, 25, 76, 30));
+        // Sweep: box grown by 4 + 2 = (69.5,19)-(157.5,61); rows every 20 * 0.75 = 15, the last one clamped.
         var calls = f.Drawings.Calls.Skip(before).ToList();
         var sweep = new Vector2[]
         {
-            new(69.5f, 19), new(145.5f, 19), new(145.5f, 34), new(69.5f, 34),
-            new(69.5f, 49), new(145.5f, 49), new(145.5f, 61), new(69.5f, 61)
+            new(69.5f, 19), new(157.5f, 19), new(157.5f, 34), new(69.5f, 34),
+            new(69.5f, 49), new(157.5f, 49), new(157.5f, 61), new(69.5f, 61)
         };
         CheckStrokeCalls(calls.Take(sweep.Length + 1).ToList(), new List<Vector2[]> { sweep }, DrawingMode.Erasing);
         CheckStrokeCalls(calls.Skip(sweep.Length + 1).ToList(),
@@ -196,7 +196,7 @@ public static partial class McpMod
         // drawn after that eraser is redrawn.
         int lines = f.Drawings.Lines.Count;
         before = f.Drawings.Calls.Count;
-        CheckNoteErased(EraseNote(f, 0, 1, 40, "right"), 0, 1, new Rect2(75.5f, 25, 64, 30));
+        CheckNoteErased(EraseNote(f, 0, 1, 40, "right"), 0, 1, new Rect2(75.5f, 25, 76, 30));
         Check(f.Drawings.Lines.Count == lines + 2 && f.Drawings.Lines[^1].SequenceEqual(route),
             "erasing again adds one eraser stroke and one copy of the visible route");
         CheckStrokeCalls(f.Drawings.Calls.Skip(before + sweep.Length + 1).ToList(),
@@ -208,13 +208,22 @@ public static partial class McpMod
         // A small stroke wholly inside the box cannot be told apart from the note and is erased with it.
         var inside = new MapFixture();
         inside.Drawings.Lines.Add(new List<Vector2> { new(80, 30), new(85, 35) });
-        CheckNoteErased(EraseNote(inside, 0, 1, 40, "right"), 1, 0, new Rect2(75.5f, 25, 64, 30));
+        CheckNoteErased(EraseNote(inside, 0, 1, 40, "right"), 1, 0, new Rect2(75.5f, 25, 76, 30));
+
+        // At the wider box's right edge (151.5), matching allows 2 px of pen half-width and 2 px of slack.
+        var matchEdge = new MapFixture();
+        matchEdge.Drawings.Lines.Add(new List<Vector2> { new(155.5f, 30), new(155.5f, 35) });
+        var outsideMatch = new List<Vector2> { new(156, 30), new(156, 35) };
+        matchEdge.Drawings.Lines.Add(outsideMatch);
+        CheckNoteErased(EraseNote(matchEdge, 0, 1, 40, "right"), 1, 1, new Rect2(75.5f, 25, 76, 30));
+        Check(matchEdge.Drawings.Lines[^1].SequenceEqual(outsideMatch),
+            "the stroke just outside the match bounds is redrawn");
 
         // Visited and non-combat nodes can be erased around; nothing there is fine.
         var start = new MapFixture();
         start.Run.VisitedMapCoords.Add(start.Start.Point.coord);
-        CheckNoteErased(EraseNote(start, 3, 0, 40, "right"), 0, 0, new Rect2(50 + 2.5f + 8, 15, 64, 30));
-        CheckNoteErased(EraseNote(start, 0, 1, 100, "left"), 0, 0, new Rect2(65 - 2.5f - 8 - 86, 25, 86, 30));
+        CheckNoteErased(EraseNote(start, 3, 0, 40, "right"), 0, 0, new Rect2(50 + 2.5f + 8, 15, 76, 30));
+        CheckNoteErased(EraseNote(start, 0, 1, 100, "left"), 0, 0, new Rect2(65 - 2.5f - 8 - 104, 25, 104, 30));
         Check(start.Drawings.EraserLines.Count == 2, "each erase is one eraser stroke");
         // The base odds may have changed: erasing takes no input ID.
         RejectNote(start, """{"action":"erase_map_potion_note","col":0,"row":1,"pct":40,"side":"right","expected_input":"x"}""",
@@ -237,19 +246,19 @@ public static partial class McpMod
     // An erased note or a line erased earlier stays erased when a later note's erase area reaches it.
     private static void CheckNoteResurrection()
     {
-        // Monster at the drawing-local (300,200): the right box of 100% is (310.5,185)-(396.5,215), of 40% (310.5,185)-(374.5,215).
+        // Monster at the drawing-local (300,200): the right box of 100% is (310.5,185)-(414.5,215), of 40% (310.5,185)-(386.5,215).
         var f = new MapFixture();
         f.Drawings.EmulateBeginJitter = true;
         PlaceMonster(f, new Vector2(300, 200));
-        CheckNoteDrawn(DrawNote(f, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(310.5f, 185, 86, 30));
-        CheckNoteErased(EraseNote(f, 0, 1, 100, "right"), 6, 0, new Rect2(310.5f, 185, 86, 30));
+        CheckNoteDrawn(DrawNote(f, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(310.5f, 185, 104, 30));
+        CheckNoteErased(EraseNote(f, 0, 1, 100, "right"), 6, 0, new Rect2(310.5f, 185, 104, 30));
         // Strokes on the left keep the next note on the right (seven there against the six erased 100% strokes,
         // which the side choice still counts).
         for (int i = 0; i < 7; i++)
             f.Drawings.Lines.Add(new List<Vector2> { new(230 + i * 5, 100), new(230 + i * 5, 300) });
-        CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(310.5f, 185, 64, 30));
+        CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(310.5f, 185, 76, 30));
         int before = f.Drawings.Calls.Count;
-        CheckNoteErased(EraseNote(f, 0, 1, 40, "right"), 6, 0, new Rect2(310.5f, 185, 64, 30));
+        CheckNoteErased(EraseNote(f, 0, 1, 40, "right"), 6, 0, new Rect2(310.5f, 185, 76, 30));
         Check(f.Drawings.Calls.Skip(before).All(c => c.Method != "Begin" || c.Mode == DrawingMode.Erasing),
             "the erased 100% is not redrawn after the 40% is erased");
 
@@ -260,19 +269,19 @@ public static partial class McpMod
         PlaceMonster(g, new Vector2(300, 200));
         var loaded = new List<Vector2> { new(250, 200), new(250, 200.9f), new(420, 200) };
         g.Drawings.Lines.Add(loaded);
-        CheckNoteDrawn(DrawNote(g, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(310.5f, 185, 86, 30));
-        CheckNoteErased(EraseNote(g, 0, 1, 100, "right"), 6, 1, new Rect2(310.5f, 185, 86, 30));
+        CheckNoteDrawn(DrawNote(g, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(310.5f, 185, 104, 30));
+        CheckNoteErased(EraseNote(g, 0, 1, 100, "right"), 6, 1, new Rect2(310.5f, 185, 104, 30));
         var copy = g.Drawings.Lines[^1];
         Check(copy.SequenceEqual(new Vector2[] { new(250, 200), new(250, 201), new(250, 200.9f), new(420, 200) }),
             "the copy of a loaded route keeps its points after BeginLine's own second point");
         for (int i = 0; i < 7; i++)
             g.Drawings.Lines.Add(new List<Vector2> { new(230 + i * 5, 100), new(230 + i * 5, 300) });
-        CheckNoteDrawn(DrawNote(g, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(310.5f, 185, 64, 30));
+        CheckNoteDrawn(DrawNote(g, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(310.5f, 185, 76, 30));
         for (int round = 0; round < 2; round++)
         {
             int lines = g.Drawings.Lines.Count;
             before = g.Drawings.Calls.Count;
-            CheckNoteErased(EraseNote(g, 0, 1, 40, "right"), round == 0 ? 6 : 0, 1, new Rect2(310.5f, 185, 64, 30));
+            CheckNoteErased(EraseNote(g, 0, 1, 40, "right"), round == 0 ? 6 : 0, 1, new Rect2(310.5f, 185, 76, 30));
             var redrawn = g.Drawings.Calls.Skip(before).Where(c => c.Method == "Begin" && c.Mode == DrawingMode.Drawing).ToList();
             Check(redrawn.Count == 1 && redrawn[0].Position == new Vector2(250, 200) && g.Drawings.Lines.Count == lines + 2,
                 $"erase {round + 1} of the 40%: only the latest copy of the route is redrawn");
@@ -291,8 +300,8 @@ public static partial class McpMod
         var eraser = new List<Vector2> { new(330, 580), new(350, 580) };
         f.Drawings.Lines.Add(eraser);
         f.Drawings.EraserLines.Add(eraser);
-        CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "left", 6, new Rect2(225.5f, 185, 64, 30));
-        CheckNoteErased(EraseNote(f, 0, 1, 40, "left"), 6, 0, new Rect2(225.5f, 185, 64, 30));
+        CheckNoteDrawn(DrawNote(f, 0, 1, 40), 0, 1, 40, "left", 6, new Rect2(213.5f, 185, 76, 30));
+        CheckNoteErased(EraseNote(f, 0, 1, 40, "left"), 6, 0, new Rect2(213.5f, 185, 76, 30));
         Check(ReferenceEquals(f.Drawings.Lines[0], route) && route.Count == 2,
             "the partly erased line is left untouched");
     }
@@ -326,13 +335,13 @@ public static partial class McpMod
         f.Monster.Point.PointType = MapPointType.Unknown;
         RejectNote(f, DrawJson(f, 0, 1, 40), "not a known combat");
         f.Monster.Point.PointType = MapPointType.Elite;
-        CheckNoteDrawn(DrawNote(f, 0, 1, 50), 0, 1, 50, "right", 5, new Rect2(75.5f, 25, 64, 30));
+        CheckNoteDrawn(DrawNote(f, 0, 1, 50), 0, 1, 50, "right", 5, new Rect2(75.5f, 25, 76, 30));
         f.Monster.Point.PointType = MapPointType.Monster;
 
         var final = new MapFixture();
         final.Run.CurrentActIndex = final.Run.Acts.Count - 1;
         RejectNote(final, DrawJson(final, 3, 16, 40), "final-act");
-        CheckNoteDrawn(DrawNote(final, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(75.5f, 25, 64, 30));
+        CheckNoteDrawn(DrawNote(final, 0, 1, 40), 0, 1, 40, "right", 6, new Rect2(75.5f, 25, 76, 30));
 
         var blitz = new MapFixture();
         blitz.Run.GameMode = GameMode.Blitz;
@@ -345,10 +354,10 @@ public static partial class McpMod
         var forced = new MapFixture();
         forced.Run.Players[0].ForcePotion = true;
         RejectNote(forced, DrawJson(forced, 0, 1, 50), "(0,1)", "forced", "100");
-        CheckNoteDrawn(DrawNote(forced, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(75.5f, 25, 86, 30));
+        CheckNoteDrawn(DrawNote(forced, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(75.5f, 25, 104, 30));
         CheckStrokeCalls(forced.Drawings.Calls, ExpectedNote(100, new Vector2(75.5f, 25)), DrawingMode.Drawing);
         var normal = new MapFixture();
-        CheckNoteDrawn(DrawNote(normal, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(75.5f, 25, 86, 30));
+        CheckNoteDrawn(DrawNote(normal, 0, 1, 100), 0, 1, 100, "right", 6, new Rect2(75.5f, 25, 104, 30));
 
         foreach (bool erase in new[] { false, true })
         {

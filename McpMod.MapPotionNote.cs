@@ -28,15 +28,15 @@ public static partial class McpMod
         public const float Height = 30f;
         public const float Middle = 15f;
         public const float PercentWidth = 20f;
-        public const float Spacing = 6f;
+        public const float Spacing = 12f;
         // Horizontal gap between the node's edge and the box.
         public const float NodeGap = 8f;
         // Extra space the eraser sweeps around the box, beyond the pen's half width.
         public const float EraseMargin = 4f;
         // Row spacing of the eraser sweep relative to the eraser's full width (rows overlap).
         public const float EraseRowSpacing = 0.75f;
-        // Slack when matching a stroke to the box: BeginLine adds a second point 1 px below the first,
-        // and saving quantizes points (about 1.4 px horizontally).
+        // Slack for point drift at the edge of the laid-out box. BeginLine adds a point 1 px below
+        // the first, and saving quantizes points (about 1.4 px horizontally).
         public const float StrokeMatchSlack = 2f;
 
         private static readonly Vector2 TL = new(0, 0), TR = new(DigitWidth, 0),
