@@ -386,12 +386,12 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NTreasureRoomRelicHolder.Relic` | entity | McpMod.EventRelicOffers.cs:131, McpMod.EventRelicOffers.cs:154, McpMod.EventRelicOffers.cs:322 … | manual |
 | `Player.Character` | entity | McpMod.Actions.cs:2560, McpMod.Actions.cs:2561, McpMod.Actions.cs:2562 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
-| `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:142, McpMod.CardSelection.cs:156 … | mod-scan |
+| `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:29, McpMod.CardIdentity.cs:158, McpMod.CardSelection.cs:156 … | mod-scan |
 | `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:83, McpMod.Profile.cs:329, McpMod.Wiki.cs:74 | mod-scan |
 | `Player.DiscoveredPotions` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:331 | mod-scan |
 | `Player.DiscoveredRelics` | entity | McpMod.Compendium.cs:84, McpMod.Profile.cs:330, McpMod.Wiki.cs:78 | mod-scan |
 | `Player.MaxEnergy` | entity | McpMod.StateBuilder.cs:1227 | mod-scan |
-| `Player.NetId` | entity | McpMod.BurningPactContinuation.cs:113, McpMod.CardIdentity.cs:148, McpMod.ChoiceAwaitChain.cs:235 … | mod-scan |
+| `Player.NetId` | entity | McpMod.BurningPactContinuation.cs:113, McpMod.CardIdentity.cs:164, McpMod.ChoiceAwaitChain.cs:235 … | mod-scan |
 | `Player.UnlockState` | entity | McpMod.EventCardRewards.cs:169, McpMod.EventRandomInputs.cs:91, McpMod.GenerationPool.cs:41 … | mod-scan |
 | `Player._canUseOrRemovePotions` | entity | McpMod.PotionUsabilityLive.cs:166, McpMod.RewardPotionState.cs:171, McpMod.RewardPotionState.cs:245 | mod-scan |
 | `Player._gold` | entity | McpMod.FakeMerchant.cs:182, McpMod.FakeMerchant.cs:197, McpMod.MultiplayerState.cs:411 … | mod-scan |

@@ -22,6 +22,10 @@ public static partial class McpMod
     /// <summary>
     /// Headless checks replay a rebuilt combat against the original, so both must
     /// label generated cards alike. Null returns to the OS randomness of the real game.
+    /// Pass nonnegative numbers that advance on every call. The source outlives combats and
+    /// headless initialization, so the caller restores null in a finally block.
+    /// Use it only to compare combats, never where moves are chosen: with sequential numbers,
+    /// tied generated cards in the draw pile are displayed in their hidden draw order.
     /// </summary>
     public static void HeadlessSetCardUidNumbers(Func<int>? next)
     {
