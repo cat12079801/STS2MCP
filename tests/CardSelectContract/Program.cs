@@ -440,6 +440,7 @@ namespace STS2_MCP
             CheckShopRemovalRows();
             CheckEnchantSelection();
             CheckDeckEffectSelections();
+            CheckPickupTransform();
             RunBundleSelectChecks();
             RunPandorasBoxViewChecks();
             RunRoomInputChecks();

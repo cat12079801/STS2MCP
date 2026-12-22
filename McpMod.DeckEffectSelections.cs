@@ -15,6 +15,35 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    // The deck selections AfterObtained opens for a relic that an Ancient's own option grants.
+    // Result tells how the picked cards are replaced (McpMod.PickupTransform.cs); null leaves only deck_index.
+    private sealed record AncientPickup(Type Event, string RelicType, string RelicId, PickupTransformResult? Result);
+    private enum PickupTransformResult { Random, RandomUpgraded, Maul }
+
+    private static readonly AncientPickup[] AncientPickups =
+    {
+        new(typeof(Neow), nameof(Pomander), "POMANDER", null),
+        new(typeof(Neow), nameof(NewLeaf), "NEW_LEAF", PickupTransformResult.Random),
+        new(typeof(Darv), nameof(Astrolabe), "ASTROLABE", PickupTransformResult.RandomUpgraded),
+        new(typeof(Tanx), nameof(Claws), "CLAWS", PickupTransformResult.Maul)
+    };
+
+    // The same AfterObtained also runs for a relic taken from a reward list (NeowsBones) or the console.
+    // AncientEventModel.RelicOption awaits RelicCmd.Obtain synchronously up to the selector, so the
+    // opener's recorded frames name it only for the event's own option.
+    private static AncientPickup? MatchAncientPickup(NCardGridSelectionScreen screen, RunState run,
+        Dictionary<string, object?> decision)
+    {
+        if (run.GameMode == GameMode.Blitz || run.CurrentRoom is not EventRoom room
+            || decision.GetValueOrDefault("opener") is not Dictionary<string, object?> opener
+            || opener.GetValueOrDefault("call_stack") is not List<string> frames
+            || !frames.Any(frame => frame is "AncientEventModel.RelicOption" or "AncientEventModel.<RelicOption"))
+            return null;
+        return Array.Find(AncientPickups, pickup => pickup.Event == room.CanonicalEvent.GetType()
+            && (pickup.Result == null ? screen is NDeckUpgradeSelectScreen : screen is NDeckTransformSelectScreen)
+            && IsPickupRelicOpener(opener, pickup.RelicType, pickup.RelicId));
+    }
+
     private static Player? ReadDeckEffectSelectionPlayer(NCardGridSelectionScreen screen, RunState run, Player? player,
         Dictionary<string, object?> decision, out string? unavailable)
     {
@@ -50,7 +79,8 @@ public static partial class McpMod
             && IsPickupRelicOpener(opener, nameof(PaelsTooth), "PAELS_TOOTH");
         bool cookie = canonical is Tezcatara && screen is NDeckUpgradeSelectScreen
             && IsPickupRelicOpener(opener, nameof(YummyCookie), "YUMMY_COOKIE");
-        if (!shop && !smith && !tooth && !cookie && !eventOptions.Any(ScreenMatches))
+        var pickup = MatchAncientPickup(screen, run, decision);
+        if (!shop && !smith && !tooth && !cookie && pickup == null && !eventOptions.Any(ScreenMatches))
             return null;
 
         unavailable = "The screen has no matching local, out-of-combat deck selection context.";
@@ -85,10 +115,11 @@ public static partial class McpMod
                 if (localEvent == null || localEvent.IsFinished || !ReferenceEquals(localEvent.CanonicalInstance, canonical)
                     || !ReferenceEquals(localEvent.Owner, player))
                     return null;
-                if (tooth || cookie)
+                if (tooth || cookie || pickup != null)
                 {
                     if (opener.GetValueOrDefault("method") is not nameof(RelicModel.AfterObtained)
-                        || (tooth ? !RemovalSelector() : decision.GetValueOrDefault("selector") is not upgrade))
+                        || (tooth ? !RemovalSelector()
+                            : !Equals(decision.GetValueOrDefault("selector"), pickup?.Result != null ? transform : upgrade)))
                         return null;
                 }
                 else if (opener.GetValueOrDefault("kind") is not "event"

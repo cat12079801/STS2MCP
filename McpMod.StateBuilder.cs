@@ -3440,6 +3440,9 @@ public static partial class McpMod
         if (deckIndexUnavailable != null)
             RecordInternalStateFailure(state, "deck_index", new InvalidOperationException(deckIndexUnavailable), "card_select");
         state["cards"] = BuildCardSelectCardRows(screen, selection, deckPlayer, enchantSelection, deckEffectSelection);
+        // The set's own enumeration is what CompleteSelection hands to the relic.
+        AttachPickupTransform(state, screen, MatchAncientPickup(screen, runState, decision), deckPlayer,
+            deckIndexUnavailable, selection);
 
         // Counts come from the game's set; all candidates now appear in cards[].
         // required_count is null for a range, described by min_select/max_select.

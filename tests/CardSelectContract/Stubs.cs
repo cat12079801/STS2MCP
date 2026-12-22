@@ -24,6 +24,9 @@ namespace MegaCrit.Sts2.Core.Models
         }
         public bool ExhaustOnNextPlay;
         public bool IsUpgradable = true;
+        public bool IsTransformable = true;
+        public MegaCrit.Sts2.Core.Entities.Cards.CardType Type = MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack;
+        public EnchantmentModel? Enchantment;
         public int CurrentUpgradeLevel;
         public int MaxUpgradeLevel = 1;
         public Player? Owner;
@@ -34,6 +37,7 @@ namespace MegaCrit.Sts2.Core.Models
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
     public enum CardTag { Strike, Defend }
+    public enum CardType { Attack, Curse, Quest }
     public enum PileType { Deck, Draw, Discard, Exhaust, Play }
     public class CardPile(PileType type)
     {

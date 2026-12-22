@@ -510,7 +510,12 @@ public static partial class McpMod
             RecordInternalStateFailure(state, "deck_index", new InvalidOperationException(unavailable), "card_select");
         var chosen = new HashSet<CardModel>(grid.Selected.Select(index => grid.Cards[index]), ReferenceEqualityComparer.Instance);
         _headlessRun!.GridCards = grid.Cards;
-        try { state["cards"] = BuildCardSelectCardRows(screen, chosen, deckPlayer, enchant, deckEffect); }
+        try
+        {
+            state["cards"] = BuildCardSelectCardRows(screen, chosen, deckPlayer, enchant, deckEffect);
+            AttachPickupTransform(state, screen, MatchAncientPickup(screen, run, decision), deckPlayer, unavailable,
+                grid.Selected.Select(index => grid.Cards[index]).ToList());
+        }
         finally { _headlessRun.GridCards = null; }
         state["selected_count"] = chosen.Count;
         state["min_select"] = grid.Min;

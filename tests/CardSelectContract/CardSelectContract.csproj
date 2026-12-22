@@ -11,6 +11,7 @@
     <Compile Include="../../McpMod.HeadlessFlags.cs" Link="HeadlessFlags.cs" />
     <Compile Include="../HeadlessRunViewStub.cs" Link="HeadlessRunViewStub.cs" />
     <Compile Include="../../McpMod.DeckEffectSelections.cs" Link="DeckEffectSelections.cs" />
+    <Compile Include="../../McpMod.PickupTransform.cs" Link="PickupTransform.cs" />
     <Compile Include="../../McpMod.EventDeckOptions.cs" Link="EventDeckOptions.cs" />
     <Compile Include="../AncientDeckTargetsContract/DeckEventModelStubs.cs" Link="DeckEventModelStubs.cs" />
     <Compile Include="../../McpMod.CardSelection.cs" Link="CardSelection.cs" />

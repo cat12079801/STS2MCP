@@ -99,6 +99,7 @@ static class EntropicBrewChecks
         ally.RunState = run;
         RelicSelectionChecks.Run(mod, check, run, owner);
         EventRandomPreviewChecks.Run(mod, check, owner);
+        PickupTransformChecks.Run(mod, check, owner);
         var combat = new CombatState(runState: run);
         owner.Creature.CombatState = combat;
         owner.Creature.CombatId = 1;

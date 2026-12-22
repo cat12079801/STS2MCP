@@ -88,6 +88,8 @@ public static partial class McpMod
             sb.AppendLine();
         }
 
+        FormatPickupTransformMarkdown(sb, cardSelect);
+
         // Combat choose: who listens to what follows a pick (counts only; details in JSON).
         if (cardSelect.GetValueOrDefault("continuation_context") is Dictionary<string, object?> continuation)
         {
@@ -125,6 +127,29 @@ public static partial class McpMod
             else
                 sb.AppendLine($"**Select cards** using `select_card(index)`. Can confirm: {(canConfirm ? "Yes" : "No")} | Can cancel: {(canCancel ? "Yes" : "No")}");
         }
+        sb.AppendLine();
+    }
+
+    private static void FormatPickupTransformMarkdown(StringBuilder sb, Dictionary<string, object?> cardSelect)
+    {
+        if (cardSelect.GetValueOrDefault("pickup_transform") is not Dictionary<string, object?> transform) return;
+        string order = transform["selected_indices"] is List<int> selected ? $"[{string.Join(", ", selected)}]" : "unavailable";
+        sb.AppendLine($"### Transform Results: {transform["source"]} ({(transform["known"] is true ? "known" : "unavailable")})");
+        sb.AppendLine($"Selection order (card indices): {order}");
+        foreach (var row in transform["rows"] as List<Dictionary<string, object?>> ?? [])
+        {
+            string result = row["candidates"] switch
+            {
+                List<Dictionary<string, object?>> { Count: 1 } only =>
+                    $"**{only[0]["name"]}** (level {only[0]["upgrade_level"]})"
+                    + (only[0].GetValueOrDefault("enchantment_id") is string id ? $" with {id} {only[0]["enchantment_amount"]}" : ""),
+                List<Dictionary<string, object?>> many => $"{many.Count} candidates",
+                _ => "unavailable"
+            };
+            sb.AppendLine($"- Deck [{row["deck_index"]}] `{row["card_id"]}` -> {result}");
+        }
+        if (transform["unavailable_reasons"] is Dictionary<string, string> reasons)
+            foreach (var (field, reason) in reasons) sb.AppendLine($"- {field}: unavailable ({reason})");
         sb.AppendLine();
     }
 }

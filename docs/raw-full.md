@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.15.2",      // Contract version (semver) — see below
+  "schema": "3.16.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.15.2"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.16.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.15.2 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.16.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -351,6 +351,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   [部屋へ戻る報酬](#部屋へ戻る報酬return_room--closed_rewardsschema-3150)。
 - **3.15.1** — 画面なしのゲーム本体の[偽商人](#fake_merchant--fake-merchant-event)が、実機と同じ入力の欄を返す。実機の出力は変わらない（`sts2#2225`）。
 - **3.15.2** — 画面なしのゲーム本体の報酬一覧でも、[満杯のポーション報酬](#満杯のポーション報酬と枠の準備)の観測と操作照合を使える。実機の出力は変わらない（`sts2#2135`）。
+- **3.16.0** — ネオー・ダーヴ・タンクスの祝福のレリックで開く選択画面の[デッキ位置](#取得時のデッキ選択の位置schema-350)と、
+  変化の公開結果 [`card_select.pickup_transform`](#エンシェントの祝福で開く変化の選択schema-3160) を加える（`sts2#2245`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4954,6 +4956,14 @@ Combat-pile screens retain their game class name as `screen_type` (e.g. `NCombat
 | 通常店の `DOLLYS_MIRROR` | `NDeckCardSelectScreen` | `FromDeckGeneric` |
 | `PAEL` の `PAELS_TOOTH` | `NDeckCardSelectScreen` | `FromDeckForRemoval` または外側が同メソッドの `FromDeckGeneric` |
 | `TEZCATARA` の `YUMMY_COOKIE` | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
+| `NEOW` の `POMANDER`（schema 3.16.0） | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
+| `NEOW` の `NEW_LEAF`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
+| `DARV` の `ASTROLABE`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
+| `TANX` の `CLAWS`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
+
+schema 3.16.0 の4組は、`opener.call_stack` に `AncientEventModel.RelicOption`（非同期の続きは `AncientEventModel.<RelicOption`）が
+あるときだけ対象になる。ネオーの骨などの報酬一覧（`RelicReward.OnSelect`）と開発コンソール（`RelicConsoleCmd.Process`）から得た
+同じレリックの画面には、位置も `pickup_transform` も出さない。Blitz は対象外。
 
 個体を照合できない行は `deck_index: null` と行の `unavailable_reasons.deck_index` を返す。
 適用対象の画面で文脈を確認できない場合は、画面側の `unavailable_reasons.deck_index` を使う。
@@ -4964,6 +4974,52 @@ v0.115.0 の `CardSelectCmd` では、鏡・歯・クッキーは適格数がそ
 王家の印とパンチダガーは適格数が1枚以下なら自動選択し、2枚以上で1枚を選ぶ。付与量はそれぞれ1と5。
 木札は適格札があると0〜3枚の手動選択を開き、選択した各札に3を付与する。候補がある状態で0枚のまま開いた
 プレビューを確定すると、`NDeckEnchantSelectScreen.ConfirmSelection` が画面を閉じず MOD はエラーを返す。
+
+#### エンシェントの祝福で開く変化の選択（schema 3.16.0）
+
+上の表の若葉・アストロラーベ・かぎ爪の画面は `card_select.pickup_transform` を返す。ほかの画面では欄を省く。
+実機と画面なしのゲーム本体は、同じ生成処理を使う。
+
+```jsonc
+"pickup_transform": {
+  "known": true,                          // unavailable_reasons が空のときだけ true
+  "source": "Astrolabe.AfterObtained",    // NewLeaf.AfterObtained / Claws.AfterObtained
+  "unavailable_reasons": {},              // 常にある。欄の名前 → 理由
+  "rows": [
+    {
+      "deck_index": 3,                    // player.deck[].index
+      "card_id": "STRIKE_IRONCLAD",       // 元の札
+      "enchantment_id": null,             // 元の札の付与
+      "candidates": [
+        { "id": "ANGER", "type": "Attack", "rarity": "Common", "multiplicity": 1,
+          "name": "怒り", "cost": "0", "star_cost": null, "description": "…", "keywords": [],
+          "upgrade_level": 0, "max_upgrade_level": 1, "is_upgradable": true,
+          "upgrade_after": { "name": "怒り+", "upgrade_level": 1, "…": "…" } }
+      ]
+    }
+  ],
+  "selected_indices": [4, 0]              // card_select.cards[].index
+}
+```
+
+- `rows` は、本人の恒久デッキのうち `CardSelectCmd.FromDeckForTransformation` の対象（`Type` が `Quest` でなく `CardModel.IsTransformable`）の全個体を、
+  デッキの順に並べる。画面の候補と参照で一対一に対応しなければ `rows: null` と理由（`rows`、候補を読めないときは `cards`）を返す。
+- `selected_indices` は `NDeckTransformSelectScreen` の選択集合を、`CompleteSelection` がレリックへ渡す列挙の順で並べる。
+  クリックした順とは限らない。画面なしの本体では、ホストが渡す順。空の選択は `[]`、読めなければ `null` と理由。
+  変化した札がデッキの末尾に並ぶ順は、アストロラーベではこの順（1枚ずつ変化させる）、かぎ爪では `CardCmd.Transform` が
+  この順に1枚ずつ外したときのデッキ位置の昇順（`PileIndexSort`）。
+- `candidates` は1個体が変わりうる札の集合。1行の取得に失敗すると、その行だけ `candidates: null` になり、`rows[n].candidates`（`n` は `rows` の位置）に理由が付く。
+  0件も失敗として扱う。
+- 文脈（本人、selector、終わっていないイベント）を確認できなければ `rows` と `selected_indices` は `null` で、理由は `context` に入る。
+
+| レリック | `candidates` | ゲーム側の出典（v0.115.0） |
+|---|---|---|
+| `NEW_LEAF` | 抽選の候補。ID 順、`multiplicity` は同じ ID の件数。強化なし | `NewLeaf.AfterObtained` → `CardCmd.TransformToRandom` → `CardFactory.GetDefaultTransformationOptions` |
+| `ASTROLABE` | 同じ候補。強化できる札は、変化の前に1段強化した表示 `upgrade_after` を持つ | `Astrolabe.AfterObtained` → `CardFactory.CreateRandomCardForTransform` → `CardCmd.Upgrade` → `CardCmd.Transform` |
+| `CLAWS` | 固定先の引き裂き（`MAUL`）1件。元の札が強化済みなら1段強化、付与できるなら元の付与と量を引き継ぐ。`enchantment_id` / `enchantment_amount` を持つ | `Claws.CreateMaulFromOriginal(original, forPreview: true)` |
+
+列挙は乱数を使わず、抽選の結果は返さない。画面が候補を順に見せる `NTransformPreview` の表示も結果ではない。
+値は、デッキに加わる札を変えるほかのレリック（`ModifyCardBeingAddedToDeck` など）を適用する前のもの。該当するレリックを持つかは `player.relics` で確かめる。
 
 #### レリック取得時のカード選択（schema 2.21.0）
 
