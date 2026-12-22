@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.14.0",      // Contract version (semver) — see below
+  "schema": "3.14.1",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.14.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.14.1"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.14.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.14.1 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -344,6 +344,8 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.13.0** — [満杯のポーション報酬](#満杯のポーション報酬と枠の準備)の観測と操作照合を加える（`sts2#2135`）。
 - **3.14.0** — [戦闘中の局面の再構築](#戦闘中の局面の再構築)に、自分で山札の一番上に置いた札 `player.known_draw_top_uids`、
   カードのプレイの行の複製の印 `is_dupe`、恒久札のマッド・サイエンスと罪悪感の札ごとの値を加える（`sts2#2105`）。
+- **3.14.1** — 画面なしのゲーム本体の戦闘中のカード選択 grid（`FromSimpleGrid`）の `card_select.screen_type` を、実機と同じ
+  `simple_select` にする。実機の出力は変わらない（`sts2#2206`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as

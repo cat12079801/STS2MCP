@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -161,7 +162,7 @@ public static partial class McpMod
             var source = BuildChoiceSource(choiceKind, null, run);
             var screen = new Dictionary<string, object?>
             {
-                ["screen_type"] = pile ? "NCombatPileCardSelectScreen" : "NSimpleCardSelectScreen",
+                ["screen_type"] = pile ? nameof(NCombatPileCardSelectScreen) : HeadlessGridType(method!),
                 ["cards"] = rows,
                 ["min_select"] = min,
                 ["max_select"] = max,

@@ -155,7 +155,8 @@ public static partial class McpMod
     /// 3.13.0: Guarded potion preparation, claim and proceed on full rewards (sts2#2135).
     /// 3.14.0: Known top of the draw pile, dupe marks on card plays, and the per-card text values of permanent
     /// Mad Science and Guilty (sts2#2105).
-    public const string StateSchema = "3.14.0";
+    /// 3.14.1: The headless combat grid reports simple_select like the live screen (sts2#2206).
+    public const string StateSchema = "3.14.1";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
