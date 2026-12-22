@@ -1775,6 +1775,7 @@ public static partial class McpMod
 
             // BuildPileCardList applies the pile screen's display order, hiding draw order.
             state["draw_pile"] = BuildPileCardList(combatState.DrawPile.Cards, PileType.Draw, previewDepth);
+            ReadInternalStateValue(state, "known_draw_top_uids", () => BuildKnownDrawTopUids(combatState.DrawPile), "player");
             state["discard_pile"] = BuildPileCardList(combatState.DiscardPile.Cards, PileType.Discard, previewDepth);
             state["exhaust_pile"] = BuildPileCardList(combatState.ExhaustPile.Cards, PileType.Exhaust, previewDepth);
             state["play_pile"] = BuildPileCardList(combatState.PlayPile.Cards, PileType.Play, previewDepth);

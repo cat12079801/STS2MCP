@@ -78,7 +78,7 @@ namespace MegaCrit.Sts2.Core.Models
         public IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> HoverTipsExcludingRelic => [];
         protected virtual IEnumerable<MegaCrit.Sts2.Core.Localization.DynamicVars.DynamicVar> CanonicalVars => [];
     }
-    public sealed class CardModel(string id, CardType type) : AbstractModel
+    public class CardModel(string id, CardType type) : AbstractModel
     {
         public ModelId Id { get; } = new(id);
         public CardType Type { get; } = type;
@@ -208,6 +208,19 @@ namespace MegaCrit.Sts2.Core.Models
     }
 }
 
+namespace MegaCrit.Sts2.Core.Models.Cards
+{
+    // 恒久札の行が読む札ごとの値（この契約では作らない）。
+    public sealed class MadScience() : CardModel("MAD_SCIENCE", MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
+    {
+        public string TinkerTimeRider { get; init; } = "None";
+    }
+    public sealed class Guilty() : CardModel("GUILTY", MegaCrit.Sts2.Core.Entities.Cards.CardType.Curse)
+    {
+        public sealed class Var { public decimal BaseValue; }
+        public Dictionary<string, Var> DynamicVars { get; } = new() { ["Combats"] = new() };
+    }
+}
 namespace MegaCrit.Sts2.Core.Models.Enchantments
 {
     public sealed class Sharp() : EnchantmentModel("SHARP")

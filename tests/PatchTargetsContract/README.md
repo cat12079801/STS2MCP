@@ -14,7 +14,7 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 
 - すべての群が当たったこと（各 `*Error` が null、`CombatLogStore.InstallErrors` が空）
 - クリスタル球の `CrystalSphereMinigame.CellClicked` と報酬の `NRewardsScreen.AfterOverlayOpened` に観測用 postfix が当たること
-- Harmony の ID ごとの patch の数（combat_log 120、damage_input 3、decision_context 9、choice_source 8）
+- Harmony の ID ごとの patch の数（combat_log 123、damage_input 3、decision_context 9、choice_source 8）
 - 履歴の行の出どころ: `CombatHistory` の公開の記録メソッド 19 件のそれぞれに combat_log の prefix・postfix が当たり、各メソッドが *Entry をちょうど 1 つ作り、
   *Entry の型がすべてどれかで作られること（private の `Add` に頼らない）
 - インライン化の危険: patch したメソッドを、IL で呼出し先へ（patch していないゲームのメソッドを通って 3 段まで）たどり、そのメソッドの置き換えが
@@ -73,3 +73,8 @@ v0.114.0 のプレビューは実際の `DamageVar`・`CalculatedDamageVar` で�
 本体の `CombatState.RemoveCreature` と `CreatureEscaped` を使い、死亡したまま場に残る個体、退場の持続と次戦でのリセットも確かめる。
 
 満杯のポーション報酬は `RequestEnqueue`、`GameAction.Execute`、飲用・破棄の `ExecuteAction / CancelAction` のパッチと、報酬画面・ホルダーの読取先を実 DLL で検査する。
+
+`player.known_draw_top_uids` は、パッチを当てた本物の `CardPile`・`CardPileCmd`（`Add`・`Draw`）で札を動かして検査する（`KnownDrawTopChecks.cs`）。
+見えている山から上に置いた札とその順、ドローの後の残り、シャッフル・無作為の挿入・生成札・天賦・山札の中の移動で消えること、
+同じ見た目の札のどちらが抜けても・変わっても同じ値になること、追っていない並べ替え・次の戦闘・先読み中・パッチなしの扱いを確かめる。
+恒久札のマッド・サイエンスと罪悪感の値もここで本物のモデルから読む。

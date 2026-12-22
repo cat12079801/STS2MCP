@@ -374,6 +374,8 @@ public static partial class McpMod
             ["phase"] = phase,
             ["uid"] = GetStableCardUid(play.Card),
             ["is_auto_play"] = play.IsAutoPlay,
+            // CardModel.CreateDupe の複製。HistoryCourse は複製を飛ばして前の手番の最後のアタックを選ぶ。
+            ["is_dupe"] = play.Card.IsDupe,
             ["target"] = target,
             ["play_index"] = play.PlayIndex,
             ["play_count"] = play.PlayCount

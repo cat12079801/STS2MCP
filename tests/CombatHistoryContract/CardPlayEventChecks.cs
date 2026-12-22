@@ -69,6 +69,7 @@ public static partial class McpMod
         Current(new CardPlayStartedEntry(selfTarget)); // started, not finished yet
         var entries = history.Items.ToArray();
 
+        taunt.IsDupe = true;
         var state = BuildCombatHistoryState(owner);
         var events = Events(state);
         string havocUid = GetStableCardUid(havoc), tauntUid = GetStableCardUid(taunt), strikeUid = GetStableCardUid(strike);
@@ -79,6 +80,7 @@ public static partial class McpMod
             $"started:{havocUid}"
         }), "履歴順のまま、他 Player・別手番・プレイ以外を除き、親の完了は子の後、リプレイの同 UID を残す");
         Check(events[0]["is_auto_play"] is false && events[1]["is_auto_play"] is true && events[2]["is_auto_play"] is true, "自動プレイの印は CardPlay.IsAutoPlay");
+        Check(events[0]["is_dupe"] is false && events[1]["is_dupe"] is true && events[2]["is_dupe"] is true, "複製の印は CardPlay.Card.IsDupe");
         Check(events[0]["target"] == null && events[0].ContainsKey("target"), "対象なしは target=null（キーは残す）");
         var deadTarget = (Dictionary<string, object?>)events[1]["target"]!;
         Check(Equals(deadTarget["combat_id"], 12u) && Equals(deadTarget["entity_id"], "WRIGGLER_1"), "戦闘から消えた敵も最初の割当ての entity_id と combat_id");

@@ -772,6 +772,21 @@ public static partial class McpMod
         Check(((string[])deck[0]["combat_uids"]!).SequenceEqual([uid])
             && ((string[])deck[1]["combat_uids"]!).Length == 0 && deck[1]["floor_added_to_deck"] == null,
             "UID lookup retains linked removals and does not guess from IDs");
+        Check(!deck[0].ContainsKey("tinker_time_rider") && !deck[0].ContainsKey("dynamic_vars"),
+            "ordinary permanent cards get no per-card text values");
+        player.Deck.Cards.AddRange([
+            new MegaCrit.Sts2.Core.Models.Cards.MadScience { Type = "Skill", TinkerTimeRider = "Wisdom" },
+            new MegaCrit.Sts2.Core.Models.Cards.Guilty { CombatsSeen = 2 },
+            new MegaCrit.Sts2.Core.Models.Cards.Guilty()]);
+        AddDeckState(state, player, true);
+        deck = (List<Dictionary<string, object?>>)state["deck"]!;
+        Check(Equals(deck[2]["type"], "Skill") && Equals(deck[2]["tinker_time_rider"], "Wisdom"),
+            "permanent Mad Science carries its chosen type and rider");
+        Check(deck[3]["dynamic_vars"] is Dictionary<string, object?> { Count: 1 } vars && Equals(vars["Combats"], 3m),
+            "permanent Guilty carries the combats left");
+        Check(deck[4]["dynamic_vars"] == null
+            && ((Dictionary<string, string>)deck[4]["unavailable_reasons"]!).ContainsKey("dynamic_vars"),
+            "a failed read is null with a reason");
         AddDeckState(state, player, false);
         deck = (List<Dictionary<string, object?>>)state["deck"]!;
         Check(deck[0].ContainsKey("name") && deck[0].ContainsKey("cost") && deck[0].ContainsKey("internal_state")

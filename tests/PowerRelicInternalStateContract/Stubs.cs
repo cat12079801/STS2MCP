@@ -154,6 +154,20 @@ namespace MegaCrit.Sts2.Core.Localization.DynamicVars
     // v0.113.1 StringVar : DynamicVar (a text var such as Barricade's ApplierName; its BaseValue is unused).
     public class StringVar : Models.DynamicVar { }
 }
+namespace MegaCrit.Sts2.Core.Models.Cards
+{
+    public sealed class MadScience() : CardModel("MAD_SCIENCE")
+    {
+        public string Type { get; set; } = "Attack";
+        public string TinkerTimeRider { get; set; } = "None";
+    }
+    // Guilty.CombatsSeen の setter が DynamicVars["Combats"] = 5 - CombatsSeen に写す。
+    public sealed class Guilty() : CardModel("GUILTY")
+    {
+        public DynamicVars DynamicVars { get; } = new();
+        public int CombatsSeen { set => DynamicVars.Vars["Combats"] = new() { Value = 5 - value }; }
+    }
+}
 namespace MegaCrit.Sts2.Core.Models.Powers
 {
     using MegaCrit.Sts2.Core.Entities.Creatures;

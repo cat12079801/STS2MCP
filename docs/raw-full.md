@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.13.0",      // Contract version (semver) — see below
+  "schema": "3.14.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.13.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.14.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.13.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.14.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -342,6 +342,8 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.11.0** — [戦闘中の局面の再構築](#戦闘中の局面の再構築)に恒久デッキ、盗まれた札、焦熱の契約の選択の続き、退場した敵を加える（`sts2#2105`）。
 - **3.12.0** — [偽商人](#fake_merchant--fake-merchant-event)の入力観測と購入・退出ガードを加える（`sts2#2128`）。
 - **3.13.0** — [満杯のポーション報酬](#満杯のポーション報酬と枠の準備)の観測と操作照合を加える（`sts2#2135`）。
+- **3.14.0** — [戦闘中の局面の再構築](#戦闘中の局面の再構築)に、自分で山札の一番上に置いた札 `player.known_draw_top_uids`、
+  カードのプレイの行の複製の印 `is_dupe`、恒久札のマッド・サイエンスと罪悪感の札ごとの値を加える（`sts2#2105`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -1044,6 +1046,7 @@ Always present at the top level (except `menu`). Contains everything about the l
   "exhaust_pile_count": 1,
   "play_pile_count": 0,
   "draw_pile": [ /* Pile Card Objects (Rarity, CardModel.CompareTo, opaque uid) */ ],
+  "known_draw_top_uids": ["STRIKE_IRONCLAD#1"], // 自分で山札の一番上に置いた札。先頭が次に引く札（schema 3.14.0）
   "discard_pile": [ /* Pile Card Objects */ ],
   "exhaust_pile": [ /* Pile Card Objects */ ],
   "play_pile": [ /* Pile Card Objects; temporary, during play resolution */ ],
@@ -1233,25 +1236,25 @@ Markdown はポーションの行の末尾に ` | Use now: yes → ID, …` / ` 
   "card_plays_finished_this_combat": 7,
   "card_plays_finished_this_turn_card_uids": ["THRUMMING_HATCHET#0", "THRUMMING_HATCHET#0"],
   "card_play_events_this_turn": [
-    { "phase": "started", "uid": "HAVOC#10", "is_auto_play": false, "target": null, "play_index": 0, "play_count": 1 },
-    { "phase": "started", "uid": "TAUNT#20", "is_auto_play": true,
+    { "phase": "started", "uid": "HAVOC#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1 },
+    { "phase": "started", "uid": "TAUNT#20", "is_auto_play": true, "is_dupe": false,
       "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1 },
-    { "phase": "finished", "uid": "TAUNT#20", "is_auto_play": true,
+    { "phase": "finished", "uid": "TAUNT#20", "is_auto_play": true, "is_dupe": false,
       "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1 },
-    { "phase": "finished", "uid": "HAVOC#10", "is_auto_play": false, "target": null, "play_index": 0, "play_count": 1 }
+    { "phase": "finished", "uid": "HAVOC#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1 }
   ],
   "card_resolution_events": [
     { "kind": "draw", "uid": "STRIKE_IRONCLAD#1", "from_hand_draw": false },
     { "kind": "generated", "card_id": "BURN", "uid": "BURN#g1182", "creator": null },
     { "kind": "draw", "uid": "CASCADE#10", "from_hand_draw": true },
-    { "kind": "play", "phase": "started", "uid": "CASCADE#10", "is_auto_play": false, "target": null, "play_index": 0, "play_count": 1, "reservation": null },
+    { "kind": "play", "phase": "started", "uid": "CASCADE#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1, "reservation": null },
     { "kind": "auto_play_reservation", "call_id": 1, "parent_call_id": null,
       "parent": { "kind": "card", "model_id": "CASCADE", "uid": "CASCADE#10", "hidden_reason": null },
       "parent_play_started_index": 3, "requested_count": 2, "position": "top", "force_exhaust": false },
     { "kind": "auto_play_reserved", "call_id": 1, "reserve_index": 0, "uid": "TAUNT#20" },
     { "kind": "auto_play_reserved", "call_id": 1, "reserve_index": 1, "uid": "BURN#g1182" },
     { "kind": "auto_play_dispatch", "call_id": 1, "reserve_index": 0, "uid": "TAUNT#20" },
-    { "kind": "play", "phase": "started", "uid": "TAUNT#20", "is_auto_play": true,
+    { "kind": "play", "phase": "started", "uid": "TAUNT#20", "is_auto_play": true, "is_dupe": false,
       "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1,
       "reservation": { "call_id": 1, "reserve_index": 0 } }
   ],
@@ -1299,6 +1302,7 @@ Markdown はポーションの行の末尾に ` | Use now: yes → ID, …` / ` 
 | `phase` | `"started"`（`CardPlayStartedEntry`）/ `"finished"`（`CardPlayFinishedEntry`） |
 | `uid` | `CardPlay.Card` を手札・各パイルと共通の `GetStableCardUid` で変換。山から消えた Power・生成札・同じ札の再プレイも記録する |
 | `is_auto_play` | `CardPlay.IsAutoPlay`（bool）。荒廃・カスケード・騒乱などの自動プレイが true |
+| `is_dupe` | `CardPlay.Card.IsDupe`（bool、schema 3.14.0）。`CardModel.CreateDupe` が作った複製のプレイが true。`HistoryCourse.AfterAutoPrePlayPhaseEntered` は複製を飛ばして、前の手番に最後に完了した自分のアタックを選ぶ。リプレイ（`play_index` が増える同じ個体）は false |
 | `target` | `CardPlay.Target` が null のときだけ `null`。非 null は `{combat_id, entity_id}`。`combat_id` は `Creature.CombatId`、`entity_id` は敵（`Creature.IsEnemy`）なら `battle.enemies[]` と共通の安定 ID（死んで戦闘から消えた敵も最初に割り当てた ID）、敵でなければ `null` |
 | `play_index` / `play_count` | `CardPlay.PlayIndex` / `PlayCount`。リプレイの各回は別の要素（同じ uid で index が増える） |
 
@@ -1439,7 +1443,7 @@ Markdown の History 行には正の集計値と取得失敗を出す。未完�
   |---|---|---|
   | `draw` | `uid` | `CardDrawnEntry.Card` を手札・各パイルと共通の `GetStableCardUid` で変換 |
   | | `from_hand_draw` | `CardDrawnEntry.FromHandDraw`（bool）。手番の初めの通常のドロー（`CombatManager.SetupPlayerTurn` の `fromHandDraw: true`）なら true、札・レリック・パワーが引かせたドローは false |
-  | `play` | `phase` ほか | `card_play_events_this_turn` の要素と同じ `phase`・`uid`・`is_auto_play`・`target`・`play_index`・`play_count`（同じ `BuildCardPlayEvent` で作る） |
+  | `play` | `phase` ほか | `card_play_events_this_turn` の要素と同じ `phase`・`uid`・`is_auto_play`・`is_dupe`・`target`・`play_index`・`play_count`（同じ `BuildCardPlayEvent` で作る） |
   | | `reservation` | schema 1.8.0。このプレイが山札からの自動プレイの予約の消化（`auto_play_dispatch`）から始まったなら `{ call_id, reserve_index }`、それ以外は null。下の「自動プレイの予約」 |
   | `auto_play_reservation` ほか | | schema 1.8.0。下の「自動プレイの予約」 |
   | `generated` | `card_id` | `CardGeneratedEntry.Card.Id.Entry` |
@@ -2238,6 +2242,26 @@ schema 3.11.0。単独・協力プレイのローカル `player` と、進行中
   `combat_uids: string[]` は、元の恒久札を `CardModel.DeckVersion` で参照していた登録済みの戦闘個体の UID を文字列順に並べたもの。
   札の ID や現在のデッキ位置での推測はしない。同名の恒久札は別行になり、プレイ済みパワーなどパイルから消えた戦闘個体への対応も戦闘中は残る。
   `[]` は登録済みの対応がないことを示す。戦闘外の既存のデッキ項目はそのまま使える。戦闘外では新規の直下3項目を省略する。
+- **恒久札の札ごとの値**（schema 3.14.0）。戦闘中の `player.deck[]` と `stolen_card.deck_card` の行に、札の本文に出る値を足す。
+  マッド・サイエンスは `type`（`MadScience.TinkerTimeType`）と `tinker_time_rider`（`TinkerTime.RiderEffect` の名前。戦闘の札の行と同じ形）、
+  罪悪感は `dynamic_vars: {"Combats": n}`（消えるまでの残りの戦闘数。`Guilty.CombatsSeen` の setter が `5 - CombatsSeen` を写す）。
+  ほかの札ではこれらの項目を省略する（`player.deck[].type` は従来どおり全札にある）。
+- **`player.known_draw_top_uids`**（schema 3.14.0、`string[]`）は、自分の操作で山札の一番上に置き、今も一番上から続けて並んでいると
+  人間に分かる札の uid。**先頭が次に引く札**、2 番目がその次。後から置いた札ほど前に来る。分かる札が無ければ `[]`。
+  `draw_pile` と同じく戦闘中だけ出る。シャッフルの結果など、画面で分からない順は出さない。
+  - **入る札**: 手札・捨て札・廃棄札・プレイ中の山から、`CardPileCmd.Add` の `CardPilePosition.Top` で 1 枚だけ山札に動いた札。
+    `Headbutt`・`WahKi`・`CosmicIndifference`・`ThinkingAhead`・`Glimmer`・`PhotonCut` の `OnPlay` で選んだ札と、
+    `ShiningStrike.GetResultLocationForCardPlay`・`ReboundPower` / `NostalgiaPower.ModifyCardPlayResultLocation` で山札の上に行くプレイした札。
+  - **入らない札**: 生成されて上に入る札（`AeonglassDominionPower.BeforeHandDraw`）、山札の中での移動（`KiChant.OnPlay`）、
+    手番 1 の天賦（`CombatManager.SetupPlayerTurn` の `MoveToTopInternal`）、シャッフルの並べ替え（`PerfectFit.ModifyShuffleOrder`）、
+    一度に 2 枚以上置いた札。これらが山札の上に入ると、下の札の記録も `[]` に戻す。
+  - **記録を全部消す場面**: シャッフル、無作為の位置への挿入（`CardPilePosition.Random`）、位置を指定した挿入（`CardCmd.Transform` の置き換え）、
+    `MoveToTopInternal`・`MoveToBottomInternal`・`RandomizeOrderInternal`、実際の山札の先頭との食い違い。次の戦闘と、やり直した戦闘は `[]` から始まる。
+  - **その札だけ消す場面**: ドロー、自動プレイ、廃棄、盗難、山札からの選択などで山札を離れたとき。山札の一番下への追加では変わらない。
+  - **見分けのつかない札**: 札の ID・種類・強化・リプレイ回数・固有のコスト・エンチャント・付与・固有のキーワードが同じ札が山札にほかにもあると、
+    ドロー以外で片方が抜けたとき（`Uproar`・`Catastrophe`・`ThievingHopper` など）と、片方だけが変わったとき（`HiddenGem`）に、
+    上に置いた方かどうかは人間に分からない。その札から下を消す。
+  - 観測用のパッチを入れられなかったときは `null` で、`player.unavailable_reasons.known_draw_top_uids` に理由を出す（`[]` と区別する）。
 - **`status[].stolen_card`** は、泥棒バッタの表示中の `SWIPE_POWER` が保持する `SwipePower.StolenCard`。
   既存の `uid`、`uid_known`、`card_id` に加え、`deck_card` はデッキから除かれた `DeckVersion` の `id`・`upgrade_level`・
   `floor_added_to_deck`・`enchantment`。対応する恒久札がなければ `deck_card: null`。戦闘個体の `combat_card` には同じ `uid` と、
@@ -2258,7 +2282,7 @@ schema 3.11.0。単独・協力プレイのローカル `player` と、進行中
   行動中の死亡で除去が遅れた個体は、一覧から外れた時点で載る。復活待ちなど戦闘に残る個体は引き続き `battle.enemies` 側で扱う。
   退場記録は combat log の表示窓が進んでも同じ試行中は残り、次の戦闘でリセットされる。`[]` は退場なし、`null` は取得不能。
 
-山札順、未提示の盗難候補、次のドローや抽選の結果、乱数はこの契約の公開対象外。構造化された値は JSON で参照する。
+自分で上に置いた札を除く山札順、未提示の盗難候補、次のドローや抽選の結果、乱数はこの契約の公開対象外。構造化された値は JSON で参照する。
 
 ### 戦闘カードの uid とパイル順序
 
@@ -5002,7 +5026,7 @@ choose / grid の札・`FromCombatPile` の `pile`）を記録し、戻り値の
     { "kind": "card", "model_type": "PommelStrike", "model_id": "POMMEL_STRIKE", "uid": "POMMEL_STRIKE#4", "pile": "Play", "context_index": 0 },
     { "kind": "card", "model_type": "PommelStrike", "model_id": "POMMEL_STRIKE", "uid": "POMMEL_STRIKE#4", "pile": "Play", "context_index": 1 }
   ],
-  "card_play": { "phase": "started", "uid": "POMMEL_STRIKE#4", "is_auto_play": false, "target": { "combat_id": 3, "entity_id": "NIBBIT_0" },
+  "card_play": { "phase": "started", "uid": "POMMEL_STRIKE#4", "is_auto_play": false, "is_dupe": false, "target": { "combat_id": 3, "entity_id": "NIBBIT_0" },
                  "play_index": 0, "play_count": 1, "model_index": 1, "player_id": "1" },
   "hook": { "model_index": 0, "declared": ["AfterShuffle"], "name": "AfterShuffle", "name_unavailable_reason": null, "scope": "combat",
             "remaining_listeners": [ { "order": 3, "model_type": "TheAbacus", "model_id": "THE_ABACUS", "declared_by": "TheAbacus", "kind": "relic", "owner_player_id": "1" } ] }

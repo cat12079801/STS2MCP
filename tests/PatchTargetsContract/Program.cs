@@ -193,8 +193,8 @@ int combatLog = Patched("com.sts2mcp.combatlog");
 int decision = Patched("com.sts2mcp.decisioncontext");
 int choice = Patched("com.sts2mcp.choicesource");
 // combat_log: history 19 (CombatHistory's public recording methods; v0.115.0 added MelodiesLost), hooks 53, modify 5 + 1 dry-run guard,
-// piles 6, cards 3, creatures 10, energy 1, potions 3, powers 5, flash 2, phases 12.
-Check(combatLog == 120, $"combat_log patched {combatLog} methods, expected 120");
+// piles 9, cards 3, creatures 10, energy 1, potions 3, powers 5, flash 2, phases 12.
+Check(combatLog == 123, $"combat_log patched {combatLog} methods, expected 123");
 Check(Patched("com.sts2mcp.carddamageinput") == 3, "damage_input patches the card preview and both damage variables");
 
 // Every history entry has an emitting path that cannot be inlined away: each public recording method of CombatHistory

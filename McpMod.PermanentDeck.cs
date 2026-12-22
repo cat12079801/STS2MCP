@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 
 namespace STS2_MCP;
 
@@ -45,6 +46,15 @@ public static partial class McpMod
                 ["amount"] = enchantment.Amount,
                 ["status"] = enchantment.Status.ToString()
             } : null, context);
+        // 札の本文に出る、恒久札ごとに違う値。戦闘の札の行の tinker_time_rider・dynamic_vars と同じ形。
+        if (card is MadScience madScience)
+        {
+            ReadInternalStateValue(row, "type", () => madScience.Type.ToString(), context);
+            ReadInternalStateValue(row, "tinker_time_rider", () => madScience.TinkerTimeRider.ToString(), context);
+        }
+        else if (card is Guilty guilty)
+            ReadInternalStateValue(row, "dynamic_vars", () => new Dictionary<string, object?>
+                { ["Combats"] = guilty.DynamicVars["Combats"].BaseValue }, context);
     }
 
     private static Dictionary<string, object?> BuildStolenDeckCard(CardModel card)

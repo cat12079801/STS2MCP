@@ -89,6 +89,7 @@ namespace MegaCrit.Sts2.Core.Models
         public AfflictionModel? Affliction;
         public ModelId Id = new("TEST");
         public CardModel? DeckVersion;
+        public bool IsDupe;
         public int Rarity => 0;
         public Entities.Cards.CardType Value = type;
         public bool ThrowType;

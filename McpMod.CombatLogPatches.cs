@@ -17,6 +17,7 @@ using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -266,6 +267,14 @@ public static partial class McpMod
                 prefix: M(nameof(CombatLogShuffleStarting)), postfix: M(nameof(CombatLogShuffleReturned)));
             harmony.Patch(Declared(typeof(CardPileCmd), nameof(CardPileCmd.ShuffleIfNecessary), typeof(PlayerChoiceContext), typeof(Player)),
                 prefix: M(nameof(CombatLogShuffleIfNecessaryStarting)), postfix: M(nameof(CombatLogShuffleIfNecessaryReturned)));
+            foreach (var original in new[]
+            {
+                Declared(typeof(CardPile), nameof(CardPile.MoveToTopInternal), typeof(CardModel)),
+                Declared(typeof(CardPile), nameof(CardPile.MoveToBottomInternal), typeof(CardModel)),
+                Declared(typeof(CardPile), nameof(CardPile.RandomizeOrderInternal), typeof(Player), typeof(Rng), typeof(ICombatState))
+            })
+                harmony.Patch(original, prefix: M(nameof(KnownDrawTopReordering)));
+            _knownDrawTopTracking = true;
         });
 
         Group("cards", () =>
@@ -384,6 +393,7 @@ public static partial class McpMod
             }
             return;
         }
+        if (entry is CardDrawnEntry drawn) KnownDrawTopDrawn(drawn.Card);
         LogCombatRow(HistoryLogKind(entry), (row, _) => FillHistoryRow(row, entry));
     }
 
@@ -717,6 +727,7 @@ public static partial class McpMod
     // CardModel.RemoveFromCurrentPile → CardPile.RemoveInternal runs right before CardPile.AddInternal for the same card.
     private static void CombatLogCardRemovedFromPile(CardPile __instance, CardModel card)
     {
+        KnownDrawTopRemoving(__instance, card);
         _lastRemovedCard = card;
         _lastRemovedPile = __instance.Type;
     }
@@ -725,13 +736,14 @@ public static partial class McpMod
     // moves made by CardPileCmd.Add and the manual play's Hand → Play move (CardPileCmd.AddDuringManualCardPlay) are
     // rows: CardCmd.Transform has its own card_change row, and the combat setup / deck adds are not fight events.
     // The index is never published: CardPilePosition.Random's index comes from the shuffle RNG.
-    private static void CombatLogCardAddedToPile(CardPile __instance, CardModel card)
+    private static void CombatLogCardAddedToPile(CardPile __instance, CardModel card, int index)
     {
         PileType? from = ReferenceEquals(_lastRemovedCard, card) ? _lastRemovedPile : null;
         _lastRemovedCard = null;
         var scope = _pileAddScope.Value;
         // A card that is not one of the enclosing Add's cards is landed by another command in one of its listeners.
         if (scope?.Cards != null && !scope.Cards.Contains(card)) scope = null;
+        KnownDrawTopAdding(__instance, card, index, from, scope);
         if (scope == null && __instance.Type != PileType.Play) return;
         if (!__instance.IsCombatPile || !CombatManager.Instance.IsInProgress) return;
         var to = __instance.Type;
