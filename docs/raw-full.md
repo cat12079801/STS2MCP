@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.15.0",      // Contract version (semver) — see below
+  "schema": "3.15.1",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.15.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.15.1"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.15.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.15.1 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -349,6 +349,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.15.0** — イベントか休憩所から開いた報酬一覧の戻り先 `rewards.return_room` / `card_reward.return_room` と、
   閉じた一覧の結果 `event.closed_rewards` / `rest_site.closed_rewards` を加える（`sts2#2136`）。
   [部屋へ戻る報酬](#部屋へ戻る報酬return_room--closed_rewardsschema-3150)。
+- **3.15.1** — 画面なしのゲーム本体の[偽商人](#fake_merchant--fake-merchant-event)が、実機と同じ入力の欄を返す。実機の出力は変わらない（`sts2#2225`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4837,6 +4838,8 @@ A relic-only shop disguised as an event. Uses `shop_purchase` and `proceed` acti
 | `purchase_in_flight` | 本人の購入ロック。読めなければ null と `unavailable_reasons.purchase_in_flight` |
 | `proceed_route` | 閉じた在庫からの `direct`、前面の在庫を戻るボタンで閉じる `close_inventory_then_proceed`。非 ready は `unavailable` |
 | `input_id` | 訪問・座標・本人・幕階・経路・資源と所持レリック・全 6 枠などに紐付く不透明な ID。非 ready は null |
+
+画面なしのゲーム本体も同じ欄を返す。在庫パネルが無いので、`proceed_route` は ready の間は `direct`、それ以外は `unavailable` だけになる。`room_id` は部屋の実体ごとの ID、`standard_solo` は標準モード・非カスタム・1 人の判定になる。
 
 受動 GET（`passive=1`）で観測する。売切時も枠は残り、価格と index を取得できる。従来の `can_proceed` は直接ボタンの可否で、在庫が前面の間は false。戦闘後に `items: []`・`can_proceed: true` が返る経路でもガード用の入力は発行されない。
 

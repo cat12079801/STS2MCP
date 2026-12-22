@@ -10,7 +10,7 @@ namespace STS2_MCP
         private const string Version = "test-mod";
         private const string BuildCommit = "test-mod-commit";
         private const int StateSchemaVersion = 12;
-        private const string StateSchema = "3.15.0";
+        private const string StateSchema = "3.15.1";
         private static readonly List<string> ShopWarnings = [];
         // The live rest site observer is exercised by CardSelectContract.
         private sealed class RoomInputObservation { internal NProceedButton? Proceed => throw new InvalidOperationException(); }
@@ -211,6 +211,7 @@ namespace STS2_MCP
             CheckShopCardState();
             CheckShopTransactions();
             CheckFakeMerchant();
+            CheckHeadlessFakeMerchant();
             CheckShopPickupDeck();
             CheckTreasure();
 

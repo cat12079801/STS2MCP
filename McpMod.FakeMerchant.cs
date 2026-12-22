@@ -165,44 +165,12 @@ public static partial class McpMod
                 route = ShopProceedDirect;
             }
 
-            var all = inventory.AllEntries;
-            var relics = inventory.RelicEntries;
-            if (all.Count != 6 || relics.Count != all.Count || player.Gold < 0 || player.Creature.IsDead)
-                return view.Unavailable("unavailable", "invalid_inventory_or_player_resources");
-            var slots = new FakeMerchantSlot[all.Count];
-            var stockedIds = new HashSet<string>(StringComparer.Ordinal);
-            for (int index = 0; index < slots.Length; index++)
-            {
-                var entry = relics[index];
-                if (!ReferenceEquals(all[index], entry) || entry.Id != (uint)index
-                    || !ReferenceEquals(entry.Player, player))
-                    return view.Unavailable("unavailable", "inventory_index_mismatch");
-                var slot = new FakeMerchantSlot(entry, entry.Model?.Id.Entry,
-                    entry.Cost, entry.IsStocked, entry.EnoughGold);
-                if (slot.Price <= 0 || slot.CanAfford != (slot.Price <= player.Gold)
-                    || (slot.IsStocked ? string.IsNullOrWhiteSpace(slot.RelicId) || !stockedIds.Add(slot.RelicId)
-                        : slot.RelicId != null))
-                    return view.Unavailable("unavailable", "invalid_inventory_entry");
-                slots[index] = slot;
-            }
+            if (ReadFakeMerchantSlots(inventory, player, out var slots) is { } invalid)
+                return view.Unavailable("unavailable", invalid);
+            var contentId = FakeMerchantContentId(state, run, player, merchant, slots);
+            var inputId = FakeMerchantInputId(contentId, route);
 
-            // Digest only visible values. The content digest also lets us recheck an open/close
-            // operation when the route is the only expected difference.
-            view.ContentId = FakeMerchantDigest(new
-            {
-                Room = state["room_id"], Position = state["current_position"], Player = player.NetId,
-                Character = player.Character.Id.Entry, Act = run.CurrentActIndex, Floor = run.TotalFloor,
-                StandardSolo = standardSolo, StartedFight = merchant.StartedFight, InCombat = false,
-                PurchaseInFlight = state[ShopPurchaseInFlightKey],
-                Gold = player.Gold, Hp = player.Creature.CurrentHp, MaxHp = player.Creature.MaxHp,
-                Relics = player.Relics.Select(relic => relic.Id.Entry).ToArray(),
-                Slots = slots.Select((slot, index) => new
-                {
-                    Index = index, slot.RelicId, Category = "relic", slot.Price, slot.IsStocked, slot.CanAfford
-                }).ToArray()
-            });
-            var inputId = FakeMerchantDigest(new { view.ContentId, Route = route });
-
+            view.ContentId = contentId;
             view.Synchronizer = synchronizer;
             view.Inventory = inventory;
             view.Panel = panel;
@@ -218,6 +186,109 @@ public static partial class McpMod
             return view.Unavailable("unavailable", "observation_failed");
         }
     }
+
+    // The headless game has no event UI, foreground, buttons or action queue to observe, and its host only reads
+    // a settled game. Everything else means the same as in ObserveFakeMerchant.
+    private static FakeMerchantObservation ObserveHeadlessFakeMerchant(EventRoom room, IRunState run,
+        string roomId, bool standardSolo)
+    {
+        var view = new FakeMerchantObservation();
+        var state = view.State;
+        try
+        {
+            state["room_id"] = roomId;
+            state["standard_solo"] = standardSolo;
+            if (run.CurrentMapCoord is { } coord)
+                state["current_position"] = new Dictionary<string, object?> { ["col"] = coord.col, ["row"] = coord.row };
+
+            var player = LocalContext.GetMe(run);
+            var merchant = room.LocalMutableEvent as FakeMerchant;
+            var inventory = merchant?.Inventory;
+            ReadInternalStateValue(state, ShopPurchaseInFlightKey, () => ReadShopPurchaseInFlight(inventory),
+                "fake_merchant.shop");
+
+            if (merchant?.StartedFight == true || CombatManager.Instance.IsInProgress || CombatManager.Instance.IsStarting)
+                return view.Unavailable("combat", "combat_started");
+            if (!standardSolo)
+                return view.Unavailable("unavailable", "requires_standard_solo");
+            if (merchant == null || inventory == null || player == null || player.Creature == null)
+                return view.Unavailable("loading", "local_event_or_player_not_ready");
+            if (!ReferenceEquals(player.RunState, run) || !ReferenceEquals(merchant.Owner, player)
+                || !ReferenceEquals(merchant.CanonicalInstance, room.CanonicalEvent))
+                return view.Unavailable("unavailable", "local_event_ownership_mismatch");
+            if (!ReferenceEquals(inventory.Player, player)
+                || !ReferenceEquals(RunManager.Instance.MerchantSynchronizer.GetLocalInventory(), inventory))
+                return view.Unavailable("unavailable", "local_inventory_mismatch");
+            if (state[ShopPurchaseInFlightKey] is true)
+                return view.Unavailable("resolving", "purchase_in_flight");
+            if (state[ShopPurchaseInFlightKey] is not false || state["current_position"] == null)
+                return view.Unavailable("unavailable", "purchase_lock_queue_or_position_unreadable");
+            if (ReadFakeMerchantSlots(inventory, player, out var slots) is { } invalid)
+                return view.Unavailable("unavailable", invalid);
+
+            var contentId = FakeMerchantContentId(state, run, player, merchant, slots);
+            var inputId = FakeMerchantInputId(contentId, ShopProceedDirect);
+            view.ContentId = contentId;
+            view.Slots = slots;
+            state["phase"] = "ready";
+            state["proceed_route"] = ShopProceedDirect;
+            state["input_id"] = inputId;
+            return view;
+        }
+        catch (Exception ex)
+        {
+            Warn("fake_merchant.shop.input", ex);
+            return view.Unavailable("unavailable", "observation_failed");
+        }
+    }
+
+    // Returns the reason when the six slots or the player's resources are not a consistent, purchasable view.
+    private static string? ReadFakeMerchantSlots(MerchantInventory inventory, Player player, out FakeMerchantSlot[] slots)
+    {
+        slots = [];
+        var all = inventory.AllEntries;
+        var relics = inventory.RelicEntries;
+        if (all.Count != 6 || relics.Count != all.Count || player.Gold < 0 || player.Creature.IsDead)
+            return "invalid_inventory_or_player_resources";
+        var read = new FakeMerchantSlot[all.Count];
+        var stockedIds = new HashSet<string>(StringComparer.Ordinal);
+        for (int index = 0; index < read.Length; index++)
+        {
+            var entry = relics[index];
+            if (!ReferenceEquals(all[index], entry) || entry.Id != (uint)index
+                || !ReferenceEquals(entry.Player, player))
+                return "inventory_index_mismatch";
+            var slot = new FakeMerchantSlot(entry, entry.Model?.Id.Entry,
+                entry.Cost, entry.IsStocked, entry.EnoughGold);
+            if (slot.Price <= 0 || slot.CanAfford != (slot.Price <= player.Gold)
+                || (slot.IsStocked ? string.IsNullOrWhiteSpace(slot.RelicId) || !stockedIds.Add(slot.RelicId)
+                    : slot.RelicId != null))
+                return "invalid_inventory_entry";
+            read[index] = slot;
+        }
+        slots = read;
+        return null;
+    }
+
+    // Digest only visible values. The content digest also lets us recheck an open/close
+    // operation when the route is the only expected difference.
+    private static string FakeMerchantContentId(Dictionary<string, object?> state, IRunState run, Player player,
+        FakeMerchant merchant, FakeMerchantSlot[] slots) => FakeMerchantDigest(new
+        {
+            Room = state["room_id"], Position = state["current_position"], Player = player.NetId,
+            Character = player.Character.Id.Entry, Act = run.CurrentActIndex, Floor = run.TotalFloor,
+            StandardSolo = state["standard_solo"], StartedFight = merchant.StartedFight, InCombat = false,
+            PurchaseInFlight = state[ShopPurchaseInFlightKey],
+            Gold = player.Gold, Hp = player.Creature.CurrentHp, MaxHp = player.Creature.MaxHp,
+            Relics = player.Relics.Select(relic => relic.Id.Entry).ToArray(),
+            Slots = slots.Select((slot, index) => new
+            {
+                Index = index, slot.RelicId, Category = "relic", slot.Price, slot.IsStocked, slot.CanAfford
+            }).ToArray()
+        });
+
+    private static string FakeMerchantInputId(string contentId, string route) =>
+        FakeMerchantDigest(new { ContentId = contentId, Route = route });
 
     private static string FakeMerchantDigest<T>(T value) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));

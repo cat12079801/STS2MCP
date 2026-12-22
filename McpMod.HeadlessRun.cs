@@ -338,7 +338,11 @@ public static partial class McpMod
 
     // ------------------------------------------------------------------ treasure
 
-    /// <summary>BuildFakeMerchantState without its node: the shelf comes from the event model.</summary>
+    // The network type is left out: the host only creates single-player runs.
+    private static bool IsHeadlessStandardSolo(RunState run) =>
+        run.GameMode == GameMode.Standard && !run.IsCustomGame && run.Players.Count == 1;
+
+    /// <summary>BuildFakeMerchantState without its node: the shelf and the input come from the event model.</summary>
     public static void AttachHeadlessFakeMerchant(Dictionary<string, object?> state, RunState run)
     {
         var room = (EventRoom)run.CurrentRoom!;
@@ -347,6 +351,8 @@ public static partial class McpMod
             ? new Dictionary<string, object?> { ["items"] = new List<Dictionary<string, object?>>() }
             : BuildFakeMerchantShopItems(merchant.Inventory);
         shop["can_proceed"] = true;
+        foreach (var (key, value) in ObserveHeadlessFakeMerchant(room, run, HeadlessId(room), IsHeadlessStandardSolo(run)).State)
+            shop[key] = value;
         state["fake_merchant"] = new Dictionary<string, object?>
         {
             ["event_id"] = merchant.Id.Entry,
@@ -555,7 +561,7 @@ public static partial class McpMod
             ["reveal_on_action"] = false,
             ["selectable_indices"] = preview ? Array.Empty<int>() : Enumerable.Range(0, bundles.Count).ToArray(),
             ["selected_bundle_index"] = selected,
-            ["standard_solo"] = run.GameMode == GameMode.Standard && !run.IsCustomGame && run.Players.Count == 1,
+            ["standard_solo"] = IsHeadlessStandardSolo(run),
             ["bundles"] = bundles.Select((bundle, index) => new Dictionary<string, object?>
             {
                 ["index"] = index,
