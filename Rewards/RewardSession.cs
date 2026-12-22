@@ -39,6 +39,7 @@ internal sealed class RewardSession
     internal IReadOnlyList<Entry> Claimable => _claimable;
     internal string? SessionId { get; private set; }
     internal string Revision => $"{_epoch}:{_revision}";
+    internal object? Screen => _screen;
     internal bool IsScreen(object screen) => ReferenceEquals(_screen, screen);
     internal bool Contains(Entry entry) => _entries.TryGetValue(entry.Key, out var current) && ReferenceEquals(current, entry);
 

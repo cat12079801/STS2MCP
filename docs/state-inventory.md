@@ -347,8 +347,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:196, McpMod.HeadlessSphere.cs:65 | manual |
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:194, McpMod.HeadlessSphere.cs:131, McpMod.HeadlessSphere.cs:140 … | manual |
 | `EncounterModel.ShouldGiveRewards` | entity | McpMod.BattlePotionRewardContext.cs:42, McpMod.StateBuilder.cs:883 | manual |
-| `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.HeadlessRun.cs:160, McpMod.HeadlessRun.cs:169 … | manual |
-| `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:102, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
+| `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.HeadlessRun.cs:160, McpMod.HeadlessRun.cs:169 … | manual |
+| `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
 | `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:239, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:232 … | manual |
 | `EventOption.IsLocked` | entity | McpMod.Actions.cs:2564, McpMod.Actions.cs:604, McpMod.CrystalSphereEvent.cs:28 … | manual |
 | `EventOption.IsProceed` | entity | McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:67 … | manual |
@@ -377,12 +377,12 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NProceedButton.IsSkip` | entity | McpMod.Treasure.cs:105, McpMod.Treasure.cs:152, McpMod.Treasure.cs:186 | manual |
 | `NRestSiteButton._isUnclickable` | entity | McpMod.RoomInput.cs:221 | manual |
 | `NRestSiteRoom._roomExiting` | entity | McpMod.RoomInput.cs:118 | manual |
-| `NRewardsScreen._isTerminal` | entity | McpMod.BossRewardExit.cs:61 | manual |
+| `NRewardsScreen._isTerminal` | entity | McpMod.BossRewardExit.cs:61, McpMod.RoomRewards.cs:40 | manual |
 | `NTreasureRoom._isRelicCollectionOpen` | entity | McpMod.Treasure.cs:133 | manual |
 | `NTreasureRoomRelicCollection._holdersInUse` | entity | InitializeRelics が提示に使う holder を集め、AnimateRelicAwards が次回の列に更新する。表示中で全件が CurrentRelics と一致する列だけを出す。 | manual |
 | `NTreasureRoomRelicCollection._isEmptyChest` | entity | McpMod.StateAllowlist.Generated.cs:155 | allowlist |
 | `NTreasureRoomRelicCollection._relicPickingCompleteTaskCompletionSource` | entity | RelicPickingFinished の Task の正常完了を通常退出できる条件に使う。 | manual |
-| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3744, McpMod.Treasure.cs:184 … | manual |
+| `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3748, McpMod.Treasure.cs:184 … | manual |
 | `NTreasureRoomRelicHolder.Relic` | entity | McpMod.EventRelicOffers.cs:131, McpMod.EventRelicOffers.cs:154, McpMod.EventRelicOffers.cs:322 … | manual |
 | `Player.Character` | entity | McpMod.Actions.cs:2560, McpMod.Actions.cs:2561, McpMod.Actions.cs:2562 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |

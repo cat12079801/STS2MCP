@@ -64,13 +64,7 @@ public static partial class McpMod
             ? _rewardSession.SessionId : null;
 
     private static string? GetCrystalSphereCardRewardSessionId(NCardRewardSelectionScreen cards, Rewards.RewardSession.Entry? parent)
-    {
-        var overlays = GetLiveOverlayOrder();
-        if (parent == null || !_rewardSession.Contains(parent) || overlays == null || overlays.Count < 2
-            || !ReferenceEquals(overlays[^1], cards) || overlays[^2] is not NRewardsScreen rewards)
-            return null;
-        return GetCrystalSphereRewardSessionId(rewards);
-    }
+        => FindDirectRewardList(cards, parent) is { } rewards ? GetCrystalSphereRewardSessionId(rewards) : null;
 
     private static void AddCrystalSphereRewardState(Dictionary<string, object?> state, NRewardsScreen rewards, IRunState run)
     {

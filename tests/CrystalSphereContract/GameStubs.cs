@@ -110,6 +110,7 @@ namespace MegaCrit.Sts2.Core.Runs
         IReadOnlyList<Player> Players { get; }
         int CurrentActIndex { get; }
         int TotalFloor { get; }
+        Rooms.AbstractRoom? CurrentRoom { get; }
     }
     public sealed class RunState : IRunState
     {
@@ -119,6 +120,7 @@ namespace MegaCrit.Sts2.Core.Runs
         public IReadOnlyList<Player> Players { get; set; } = [new(1234)];
         public int CurrentActIndex { get; set; }
         public int TotalFloor { get; set; }
+        public Rooms.AbstractRoom? CurrentRoom { get; set; }
     }
     public sealed class RunManager
     {
@@ -129,6 +131,24 @@ namespace MegaCrit.Sts2.Core.Runs
         public RunState? Run;
         public RunState? DebugOnlyGetState() => Run;
     }
+}
+namespace MegaCrit.Sts2.Core.Models
+{
+    public sealed record ModelId(string Entry);
+    public class EventModel(string id) { public ModelId Id { get; } = new(id); }
+}
+namespace MegaCrit.Sts2.Core.Models.Events
+{
+    public sealed class CrystalSphere() : EventModel("CRYSTAL_SPHERE");
+    public sealed class FakeMerchant() : EventModel("FAKE_MERCHANT");
+}
+namespace MegaCrit.Sts2.Core.Rooms
+{
+    public abstract class AbstractRoom;
+    public sealed class EventRoom(Models.EventModel model) : AbstractRoom { public Models.EventModel CanonicalEvent { get; } = model; }
+    public sealed class RestSiteRoom : AbstractRoom;
+    public sealed class MerchantRoom : AbstractRoom;
+    public sealed class CombatRoom : AbstractRoom;
 }
 namespace MegaCrit.Sts2.Core.Context
 {
@@ -205,7 +225,12 @@ namespace MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext
 }
 namespace MegaCrit.Sts2.Core.Nodes.Screens
 {
-    public sealed class NRewardsScreen : Control, IOverlayScreen;
+    public sealed class NRewardsScreen(IRunState? run = null, bool isTerminal = false) : Control, IOverlayScreen
+    {
+        private readonly IRunState _runState = run ?? RunManager.Instance.Run!;
+        private readonly bool _isTerminal = isTerminal;
+        public override string ToString() => $"{_runState.TotalFloor}/{_isTerminal}";
+    }
 }
 namespace MegaCrit.Sts2.Core.Nodes.Screens.CardSelection
 {

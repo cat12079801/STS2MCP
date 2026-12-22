@@ -1148,7 +1148,7 @@
  "NRewardsScreen._isTerminal": {
   "class": "exposed",
   "json_key": "rewards.boss_exit.route",
-  "note": "ShowScreen が設定する報酬の終端フラグ。OnProceedButtonPressed の順で退出分岐を判定する材料として型付きで読む。"
+  "note": "ShowScreen が設定する報酬の終端フラグ。OnProceedButtonPressed の順で退出分岐を判定する材料と、部屋へ戻る一覧（return_room）の判定の材料として型付きで読む。"
  },
  "NRewardsScreen._runState": {
   "class": "static/derived",

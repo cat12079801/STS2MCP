@@ -312,6 +312,8 @@ namespace STS2_MCP
         }
         private static RoomInputObservation? ObserveCurrentDarvInput() => null;
         private static RoomInputObservation? ObserveRoomInput(RunState run, EventRoom room, Player? player) => null;
+        // Exercised by CrystalSphereContract.
+        private static void AttachClosedRoomRewards(Dictionary<string, object?> state, EventRoom room, RunState run) { }
         private static Dictionary<string, object?> RoomInputUnavailable(RoomInputObservation observation) =>
             throw new InvalidOperationException();
 

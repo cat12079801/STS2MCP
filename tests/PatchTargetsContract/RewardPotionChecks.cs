@@ -43,8 +43,9 @@ internal static class RewardPotionChecks
 
         check(typeof(NPotionHolder).GetField("_isUsable", privateInstance)?.FieldType == typeof(bool)
             && typeof(NPotionHolder).GetField("_disabledUntilPotionRemoved", privateInstance)?.FieldType == typeof(bool)
-            && typeof(NRewardsScreen).GetField("_runState", privateInstance)?.FieldType == typeof(IRunState),
-            "potion holder flags and the rewards screen run match the live readers");
+            && typeof(NRewardsScreen).GetField("_runState", privateInstance)?.FieldType == typeof(IRunState)
+            && typeof(NRewardsScreen).GetField("_isTerminal", privateInstance)?.FieldType == typeof(bool),
+            "potion holder flags and the rewards screen run and terminal flag match the live readers");
     }
 
     internal static void CheckReplacedSlot(Type mod, Action<bool, string> check, Player player, List<PotionModel?> belt)

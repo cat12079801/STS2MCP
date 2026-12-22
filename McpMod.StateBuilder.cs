@@ -2516,6 +2516,7 @@ public static partial class McpMod
             AttachHeadlessRoomInput(state, eventRoom, options);
         else if (ObserveRoomInput(runState, eventRoom, localPlayer) is { } input)
             state["room_input"] = input.ToState();
+        AttachClosedRoomRewards(state, eventRoom, runState);
 
         return state;
     }
@@ -2655,6 +2656,7 @@ public static partial class McpMod
             AttachHeadlessRoomInput(state, restSiteRoom, options);
         else if (ObserveRoomInput(runState, restSiteRoom, LocalContext.GetMe(runState)) is { } input)
             state["room_input"] = input.ToState();
+        AttachClosedRoomRewards(state, restSiteRoom, runState);
 
         return state;
     }
@@ -3235,6 +3237,7 @@ public static partial class McpMod
         // Reward items
         state["screen_revision"] = _rewardSession.Revision;
         AddCrystalSphereRewardState(state, rewardsScreen, runState);
+        AttachRoomRewardReturn(state, rewardsScreen, runState);
         if (!_rewardTrackingAvailable) Warn("rewards.selection_state", "UI tracking unavailable; missing observations are unknown");
         var items = new List<Dictionary<string, object?>>();
         int index = 0;
@@ -3284,6 +3287,7 @@ public static partial class McpMod
         state["selection_state"] = parent?.SelectionState ?? "unknown";
         if (GetCrystalSphereCardRewardSessionId(cardScreen, parent) is { } sessionId)
             state["reward_session_id"] = sessionId;
+        AttachRoomRewardReturn(state, FindDirectRewardList(cardScreen, parent), RunManager.Instance.DebugOnlyGetState());
 
         var cardHolders = FindAllSortedByPosition<NCardHolder>(cardScreen);
         var cards = new List<Dictionary<string, object?>>();

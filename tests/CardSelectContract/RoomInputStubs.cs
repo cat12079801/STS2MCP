@@ -168,6 +168,8 @@ namespace STS2_MCP
     {
         private static List<NEventOptionButton> HeadlessEventButtons(EventRoom room) =>
             throw new InvalidOperationException("Headless event buttons are unavailable in this contract");
+        // Exercised by CrystalSphereContract.
+        private static void AttachClosedRoomRewards(Dictionary<string, object?> state, AbstractRoom room, RunState run) { }
         private static void AttachHeadlessRoomInput(Dictionary<string, object?> state, AbstractRoom room,
             List<Dictionary<string, object?>> options) =>
             throw new InvalidOperationException("Headless room input is unavailable in this contract");

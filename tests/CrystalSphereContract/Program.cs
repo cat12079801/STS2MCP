@@ -19,6 +19,7 @@ using MegaCrit.Sts2.Core.Runs;
 using static STS2_MCP.McpMod;
 
 await CheckCrystalSphereContract();
+await CheckRoomRewards();
 
 namespace STS2_MCP
 {

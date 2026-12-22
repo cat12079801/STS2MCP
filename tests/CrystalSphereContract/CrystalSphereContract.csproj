@@ -10,6 +10,7 @@
     <Compile Include="../../McpMod.CrystalSphereStandardSolo.cs" Link="CrystalSphereStandardSolo.cs" />
     <Compile Include="../../McpMod.CrystalSphereRewards.cs" Link="CrystalSphereRewards.cs" />
     <Compile Include="../../McpMod.Rewards.cs" Link="Rewards.cs" />
+    <Compile Include="../../McpMod.RoomRewards.cs" Link="RoomRewards.cs" />
     <Compile Include="../../Rewards/RewardSession.cs" Link="RewardSession.cs" />
     <Compile Include="../../McpMod.InternalState.cs" Link="InternalState.cs" />
   </ItemGroup>
@@ -21,6 +22,19 @@
     <WriteLinesToFile File="$(IntermediateOutputPath)CrystalSphereFormatting.g.cs" Lines="#nullable enable;using System.Text%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;$([MSBuild]::Escape($(_SphereFormatting)));}" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)CrystalSphereFormatting.g.cs" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <None Include="../../McpMod.StateBuilder.cs;../../McpMod.HeadlessRun.cs" Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="IncludeStandardSolo" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_RoomInputSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.RoomInput.cs'))</_RoomInputSource>
+      <_StandardSolo>$([System.Text.RegularExpressions.Regex]::Match($(_RoomInputSource), '(?ms)^    private static bool IsStandardSoloRoomInput\(.*?%3B').Value)</_StandardSolo>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)StandardSolo.g.cs" Lines="#nullable enable;using MegaCrit.Sts2.Core.Multiplayer.Game%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;$([MSBuild]::Escape($(_StandardSolo)));}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)StandardSolo.g.cs" />
     </ItemGroup>
   </Target>
 </Project>

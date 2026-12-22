@@ -216,7 +216,6 @@ public static partial class McpMod
         _rewardSession.Sync(set.Rewards.Where(reward => !reward.SuccessfullySelected));
     }
 
-    public static void HeadlessRewardsClose() => _rewardSession.Clear();
     public static void HeadlessRewardBegin(Reward reward) { if (_rewardSession.Find(reward) is { } entry) _rewardSession.Begin(entry); }
     public static void HeadlessRewardAwait(Reward reward) { if (_rewardSession.Find(reward) is { } entry) _rewardSession.AwaitChoice(entry); }
     public static void HeadlessRewardChoice(Reward reward, string kind, string? option)
@@ -226,8 +225,10 @@ public static partial class McpMod
 
     public static void AttachHeadlessRewards(Dictionary<string, object?> state, RewardsSet set, RunState run, bool terminal)
     {
+        BindHeadlessRoomRewards(set, run, terminal);
         HeadlessRewardsOpen(set);
         var section = new Dictionary<string, object?> { ["screen_revision"] = _rewardSession.Revision };
+        AttachRoomRewardReturn(section, set, run);
         var items = new List<Dictionary<string, object?>>();
         foreach (var reward in set.Rewards.Where(reward => !reward.SuccessfullySelected))
         {
@@ -323,7 +324,7 @@ public static partial class McpMod
             ["title"] = SafeGetText(() => option.Title),
             ["enabled"] = true
         }).ToList();
-        state["card_reward"] = new Dictionary<string, object?>
+        var section = new Dictionary<string, object?>
         {
             ["parent_reward_id"] = entry?.Id,
             ["selection_state"] = entry?.SelectionState ?? "unknown",
@@ -331,6 +332,8 @@ public static partial class McpMod
             ["alternatives"] = options,
             ["can_skip"] = alternatives.Any(option => option.OptionId.Equals("Skip", StringComparison.OrdinalIgnoreCase))
         };
+        if (entry != null) AttachRoomRewardReturn(section, _rewardSession.Screen, RunManager.Instance.DebugOnlyGetState());
+        state["card_reward"] = section;
     }
 
     // ------------------------------------------------------------------ treasure
