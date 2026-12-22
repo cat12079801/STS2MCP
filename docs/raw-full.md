@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.15.1",      // Contract version (semver) — see below
+  "schema": "3.15.2",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.15.1"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.15.2"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.15.1 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.15.2 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -350,6 +350,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   閉じた一覧の結果 `event.closed_rewards` / `rest_site.closed_rewards` を加える（`sts2#2136`）。
   [部屋へ戻る報酬](#部屋へ戻る報酬return_room--closed_rewardsschema-3150)。
 - **3.15.1** — 画面なしのゲーム本体の[偽商人](#fake_merchant--fake-merchant-event)が、実機と同じ入力の欄を返す。実機の出力は変わらない（`sts2#2225`）。
+- **3.15.2** — 画面なしのゲーム本体の報酬一覧でも、[満杯のポーション報酬](#満杯のポーション報酬と枠の準備)の観測と操作照合を使える。実機の出力は変わらない（`sts2#2135`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -3913,6 +3914,11 @@ Appears after combat ends or when triggered by events (e.g. TheFutureOfPotions, 
 同じ一覧では `potion_exchange.input_id` も `null` のままになる。その一覧から進む場合は
 `expected_input_id` を省いた `proceed` を使う。別の報酬を取得して一覧を更新することもできる。
 準備処理は報酬の選択履歴を書き換えない。
+
+画面なしのゲーム本体も同じ欄を返し、同じ操作を同じ照合で受け付ける。ホルダー・ボタン・画面の重なりが無いので、
+スロットは本人のベルトの実体だけから判定し、ホルダー由来の理由（`holder_unusable`・`holder_disabled`）は出ない。
+読めないスロットの理由は `unobserved:slot` になる。一覧が前面かどうかはホストの入力待ちで決まり、前面でなければ `reason: "covered"` を返す。
+準備が `pending` の間は `is_resolving: true` で、`resolving_reasons` は実機と同じ `reward_potion_preparation_pending`。
 
 出典（v0.115.0、`sts2-370a9fc5`）は `NPotionHolder.OnRelease / OpenPotionPopup`、
 `NPotionPopup._Ready / RefreshButtons / OnDiscardButtonPressed`、`PotionModel.EnqueueManualUse`、

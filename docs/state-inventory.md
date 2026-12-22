@@ -337,7 +337,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Creature.Side` | entity | McpMod.CombatLogPatches.cs:862, McpMod.PotionUsabilityLive.cs:177, McpMod.PotionUsabilityLive.cs:299 | mod-scan |
 | `Creature.SlotName` | entity | McpMod.EnemyMoveContext.cs:106, McpMod.EnemyMoveContext.cs:94 | mod-scan |
 | `Creature._block` | entity | McpMod.CombatLogPatches.cs:911, McpMod.MultiplayerState.cs:416, McpMod.PetsState.cs:106 … | mod-scan |
-| `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:866, McpMod.CombatLogPatches.cs:909, McpMod.FakeMerchant.cs:282 … | mod-scan |
+| `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:866, McpMod.CombatLogPatches.cs:909, McpMod.FakeMerchant.cs:283 … | mod-scan |
 | `Creature._maxHp` | entity | McpMod.CombatLogPatches.cs:867, McpMod.CombatLogPatches.cs:910, McpMod.EventRandomInputs.cs:58 … | mod-scan |
 | `Creature._powers` | entity | McpMod.StateAllowlist.Generated.cs:137 | allowlist |
 | `CrystalSphereCell.X` | entity | McpMod.CrystalSphere.cs:134, McpMod.CrystalSphere.cs:146, McpMod.CrystalSphere.cs:206 … | manual |
@@ -347,7 +347,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereMinigame.CrystalSphereTool` | entity | McpMod.CrystalSphere.cs:196, McpMod.HeadlessSphere.cs:65 | manual |
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:194, McpMod.HeadlessSphere.cs:131, McpMod.HeadlessSphere.cs:140 … | manual |
 | `EncounterModel.ShouldGiveRewards` | entity | McpMod.BattlePotionRewardContext.cs:42, McpMod.StateBuilder.cs:883 | manual |
-| `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.HeadlessRun.cs:160, McpMod.HeadlessRun.cs:169 … | manual |
+| `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.HeadlessRun.cs:169, McpMod.HeadlessRun.cs:178 … | manual |
 | `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
 | `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:239, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:232 … | manual |
 | `EventOption.IsLocked` | entity | McpMod.Actions.cs:2564, McpMod.Actions.cs:604, McpMod.CrystalSphereEvent.cs:28 … | manual |
@@ -357,11 +357,11 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `EventOption.Title` | entity | McpMod.Actions.cs:1212, McpMod.Actions.cs:1497, McpMod.Actions.cs:2562 … | manual |
 | `EventOption.WasChosen` | entity | McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:177 … | manual |
 | `ExtraPlayerFields.CardShopRemovalsUsed` | entity | McpMod.StateAllowlist.Generated.cs:46 | allowlist |
-| `MapPoint.Children` | entity | McpMod.HeadlessRun.cs:200, McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224 … | manual |
-| `MapPoint.PointType` | entity | McpMod.HeadlessRun.cs:197, McpMod.HeadlessRun.cs:202, McpMod.MapPotionNote.cs:137 … | manual |
+| `MapPoint.Children` | entity | McpMod.HeadlessRun.cs:209, McpMod.MapPotionRewardContext.cs:223, McpMod.MapPotionRewardContext.cs:224 … | manual |
+| `MapPoint.PointType` | entity | McpMod.HeadlessRun.cs:206, McpMod.HeadlessRun.cs:211, McpMod.MapPotionNote.cs:137 … | manual |
 | `MapPoint.coord` | entity | 幕地図上の座標。ボス報酬では第1ボスから退出する場合の第2ボス座標を公開する。分岐の現在地照合には点の参照を使う。 | manual |
 | `MerchantInventory._purchaseInFlight` | entity | McpMod.StateAllowlist.Generated.cs:147 | allowlist |
-| `MerchantRelicEntry.Model` | entity | McpMod.AsyncChain.cs:382, McpMod.FakeMerchant.cs:261, McpMod.PotionUsabilityLive.cs:114 … | manual |
+| `MerchantRelicEntry.Model` | entity | McpMod.AsyncChain.cs:382, McpMod.FakeMerchant.cs:262, McpMod.PotionUsabilityLive.cs:114 … | manual |
 | `MonsterMoveStateMachine.StateLog` | entity | McpMod.EnemyMoveState.cs:103, McpMod.EnemyMoveState.cs:45 | mod-scan |
 | `MonsterMoveStateMachine.States` | entity | McpMod.EnemyMoveState.cs:72 | mod-scan |
 | `MonsterMoveStateMachine._currentState` | entity | McpMod.EnemyMoveState.cs:71 | mod-scan |
@@ -393,8 +393,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Player.MaxEnergy` | entity | McpMod.StateBuilder.cs:1227 | mod-scan |
 | `Player.NetId` | entity | McpMod.BurningPactContinuation.cs:113, McpMod.CardIdentity.cs:164, McpMod.ChoiceAwaitChain.cs:235 … | mod-scan |
 | `Player.UnlockState` | entity | McpMod.EventCardRewards.cs:169, McpMod.EventRandomInputs.cs:91, McpMod.GenerationPool.cs:41 … | mod-scan |
-| `Player._canUseOrRemovePotions` | entity | McpMod.PotionUsabilityLive.cs:166, McpMod.RewardPotionState.cs:171, McpMod.RewardPotionState.cs:245 | mod-scan |
-| `Player._gold` | entity | McpMod.FakeMerchant.cs:263, McpMod.FakeMerchant.cs:282, McpMod.MultiplayerState.cs:411 … | mod-scan |
+| `Player._canUseOrRemovePotions` | entity | McpMod.PotionUsabilityLive.cs:166, McpMod.RewardPotionState.cs:199, McpMod.RewardPotionState.cs:279 | mod-scan |
+| `Player._gold` | entity | McpMod.FakeMerchant.cs:264, McpMod.FakeMerchant.cs:283, McpMod.MultiplayerState.cs:411 … | mod-scan |
 | `Player._potionSlots` | entity | McpMod.StateAllowlist.Generated.cs:159 | allowlist |
 | `Player._relics` | entity | player.relics（McpMod.StateBuilder.cs:1743） | manual |
 | `Player._runPiles` | entity | player.deck（McpMod.StateBuilder.cs:1794） | manual |
@@ -416,7 +416,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RelicTrader._ownedRelics` | entity | McpMod.EventRelicOffers.cs:248 | manual |
 | `RunManager.IsChangingRooms` | entity | McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72, McpMod.CrystalSphere.cs:124 … | manual |
 | `RunState.Acts` | entity | McpMod.StateAllowlist.Generated.cs:167 | allowlist |
-| `RunState.CurrentMapCoord` | entity | McpMod.BattlePotionRewardContext.cs:48, McpMod.FakeMerchant.cs:201, McpMod.FakeMerchant.cs:91 | manual |
+| `RunState.CurrentMapCoord` | entity | McpMod.BattlePotionRewardContext.cs:48, McpMod.FakeMerchant.cs:202, McpMod.FakeMerchant.cs:91 | manual |
 | `RunState.GameMode` | entity | McpMod.Actions.cs:1101, McpMod.AncientDialogueScenario.cs:108, McpMod.ArchitectInput.cs:20 … | manual |
 | `RunState.Modifiers` | entity | McpMod.StateAllowlist.Generated.cs:103 | allowlist |
 | `RunState._currentActIndex` | entity | McpMod.AncientDialogueScenario.cs:76, McpMod.BossRewardExit.cs:75, McpMod.CrystalSphere.cs:166 … | manual |

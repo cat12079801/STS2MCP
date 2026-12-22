@@ -112,6 +112,15 @@ static class EntropicBrewChecks
         RewardPotionChecks.CheckReplacedSlot(mod, check, owner, belt);
         RewardPotionChecks.CheckSlotReservations(mod, check, owner, belt);
         RewardPotionChecks.CheckMissingOfferEntry(mod, check, owner);
+        var solo = NewPlayer(1);
+        var soloRng = new RunRngSet("headless-rewards");
+        var soloRun = (RunState)runConstructor.Invoke(new object?[] { new Player[] { solo }, Array.Empty<ActModel>(),
+            Array.Empty<ModifierModel>(), GameMode.Standard, false, 0, soloRng, new RunOddsSet(soloRng.UnknownMapPoint),
+            new RelicGrabBag(), 0 });
+        solo.RunState = soloRun;
+        typeof(RunState).GetProperty(nameof(RunState.BadgeModels))!.SetValue(soloRun, Array.Empty<BadgeModel>());
+        typeof(RunState).GetProperty(nameof(RunState.RunModels))!.SetValue(soloRun, Array.Empty<RunModel>());
+        HeadlessRewardPotionChecks.Run(mod, check, solo, soloRun);
         var brew = ModelDb.Potion<EntropicBrew>().ToMutable();
         brew.Owner = owner;
         belt[1] = brew;

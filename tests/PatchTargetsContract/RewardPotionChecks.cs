@@ -8,7 +8,6 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Nodes.Potions;
-using MegaCrit.Sts2.Core.Nodes.Rewards;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
@@ -68,7 +67,7 @@ internal static class RewardPotionChecks
             queuedProperty.SetValue(replacement, true);
             var request = Activator.CreateInstance(requestType,
                 ["use", "input", "reward", "rev", "FRUIT_JUICE", 0, "BLOOD_POTION", "player:17", null]);
-            var slot = Activator.CreateInstance(slotType, [original, null, true, null, null, null]);
+            var slot = Activator.CreateInstance(slotType, [original, null, true, true, null, null, null]);
 
             object Bind(UsePotionAction action)
             {
@@ -106,7 +105,7 @@ internal static class RewardPotionChecks
             object Stamp(params object[] potions) => Activator.CreateInstance(stampType,
                 [player.RunState, room, player, screen, "list", Array.Empty<object>(), "decision", potions])!;
             var input = Activator.CreateInstance(inputType,
-                [null, player.RunState, player, true, 2, null, null, null, null, Stamp(original, other), null]);
+                [screen, player.RunState, player, true, 2, null, null, true, null, null, Stamp(original, other), null]);
             var refill = Activator.CreateInstance(preparationType, [request, input, slot]);
             var complete = preparationType.GetMethod("TryComplete", BindingFlags.Instance | nested)!;
             var describe = preparationType.GetMethod("Describe", BindingFlags.Instance | nested)!;
@@ -159,7 +158,7 @@ internal static class RewardPotionChecks
             _testHolder = holder;
             harmony.Patch(mod.GetMethod("GetPotionHolder", statics),
                 prefix: new HarmonyMethod(typeof(RewardPotionChecks), nameof(SupplyTestHolder)));
-            object Read(object? executing) => readSlot.Invoke(null, [player, 0, potion, executing])!;
+            object Read(object? executing) => readSlot.Invoke(null, [player, 0, potion, executing, false])!;
             JsonElement Decision(object slot) => JsonSerializer.SerializeToElement(slot.GetType().GetProperty("Decision")!.GetValue(slot));
             var observed = Read(null);
             var before = Decision(observed);
@@ -196,11 +195,8 @@ internal static class RewardPotionChecks
     internal static void CheckMissingOfferEntry(Type mod, Action<bool, string> check, Player player)
     {
         var potion = ModelDb.Potion<FruitJuice>().ToMutable();
-        var button = (NRewardButton)RuntimeHelpers.GetUninitializedObject(typeof(NRewardButton));
-        GC.SuppressFinalize(button);
-        typeof(NRewardButton).GetProperty(nameof(NRewardButton.Reward))!.SetValue(button, new PotionReward(potion, player));
         var offer = mod.GetMethod("ReadRewardPotionOffer", BindingFlags.NonPublic | BindingFlags.Static)!
-            .Invoke(null, [player, button])!;
+            .Invoke(null, [player, new PotionReward(potion, player), null])!;
         var row = (Dictionary<string, object?>)offer.GetType().GetMethod("Describe", BindingFlags.NonPublic | BindingFlags.Instance)!
             .Invoke(offer, null)!;
         check(row["reward_id"] == null && Equals(row["potion_id"], potion.Id.Entry)

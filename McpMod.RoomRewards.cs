@@ -109,6 +109,7 @@ public static partial class McpMod
     public static void HeadlessRewardsClose()
     {
         if (_rewardSession.Screen is { } list) SaveClosedRoomRewards(list, RunManager.Instance.DebugOnlyGetState());
+        ClearRewardPotionState();
         _rewardSession.Clear();
     }
 }

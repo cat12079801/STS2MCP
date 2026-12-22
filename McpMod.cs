@@ -158,7 +158,8 @@ public static partial class McpMod
     /// 3.14.1: The headless combat grid reports simple_select like the live screen (sts2#2206).
     /// 3.15.0: Return room of the reward lists opened by events and rest sites, and the outcome of the closed list (sts2#2136).
     /// 3.15.1: The headless fake merchant reports the same input fields as the live screen (sts2#2225).
-    public const string StateSchema = "3.15.1";
+    /// 3.15.2: Headless reward lists report and accept the full-belt potion preparation of 3.13.0 (sts2#2135).
+    public const string StateSchema = "3.15.2";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

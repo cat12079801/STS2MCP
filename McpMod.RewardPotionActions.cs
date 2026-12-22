@@ -25,7 +25,8 @@ public static partial class McpMod
         internal RewardPotionRequest Request { get; } = request;
         internal RewardPotionInput Input { get; } = input;
         internal PotionModel Potion { get; } = slot.Potion!;
-        internal NPotionHolder Holder { get; } = slot.Holder!;
+        /// <summary>Null when the game runs without screens.</summary>
+        internal NPotionHolder? Holder { get; } = slot.Holder;
         internal string Id { get; } = Guid.NewGuid().ToString("N");
         internal bool IsUse => Request.Mode == "use";
         internal string Stage { get; private set; } = "pending";
@@ -147,7 +148,7 @@ public static partial class McpMod
             }
             else
             {
-                slot.Holder!.DisableUntilPotionRemoved();
+                slot.Holder?.DisableUntilPotionRemoved();
                 var action = new DiscardPotionGameAction(player, (uint)request.Slot, isCombatInProgress: false);
                 BindRewardPotionAction(action, preparation);
                 using (Recorder.CombatRecorder.ExpectApiAction(typeof(DiscardPotionGameAction)))
@@ -225,11 +226,29 @@ public static partial class McpMod
 
     private static Dictionary<string, object?> ExecuteRewardPotionProceed(Dictionary<string, JsonElement> data)
     {
+        if (CheckRewardPotionProceed(data, out var input, out var expected) is { } error) return error;
+        var response = TryProceedFromCrystalSphereRewards(data);
+        if (response == null)
+        {
+            input!.Proceed!.ForceClick(); // CanProceed means that the live button was found.
+            response = new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Proceeding from rewards" };
+        }
+        if (response.GetValueOrDefault("status") as string == "ok")
+            response["input_id"] = expected;
+        return response;
+    }
+
+    // Accepting the input spends it: the same id cannot leave the list twice.
+    private static Dictionary<string, object?>? CheckRewardPotionProceed(Dictionary<string, JsonElement> data,
+        out RewardPotionInput? input, out string? expected)
+    {
+        input = null;
+        expected = null;
         if (data.ContainsKey(FakeMerchantGuard) || data.ContainsKey("expected_treasure_input"))
             return Error("Provide only one expected input for proceed");
-        var input = ReadCurrentRewardPotionInput();
-        var expected = RewardPotionRequest.ReadString(data, RewardPotionRequest.InputKey);
-        if (input is not { Full: true, Block: null, Proceed: { } button }
+        input = ReadCurrentRewardPotionInput();
+        expected = RewardPotionRequest.ReadString(data, RewardPotionRequest.InputKey);
+        if (input is not { Full: true, Block: null, CanProceed: true }
             || _rewardPotionPreparation is { Stage: "pending" }
             || _rewardPotionExchangeInput?.Matches(expected, input.Stamp) != true
             || !input.MatchesSession(RewardPotionRequest.ReadString(data, RewardPotionRequest.SessionKey))
@@ -237,15 +256,7 @@ public static partial class McpMod
             return RewardPotionInputError(input);
 
         _rewardPotionExchangeInput = null;
-        var response = TryProceedFromCrystalSphereRewards(data);
-        if (response == null)
-        {
-            button.ForceClick();
-            response = new Dictionary<string, object?> { ["status"] = "ok", ["message"] = "Proceeding from rewards" };
-        }
-        if (response.GetValueOrDefault("status") as string == "ok")
-            response["input_id"] = expected;
-        return response;
+        return null;
     }
 
     private static void InstallRewardPotionTracking()
@@ -265,8 +276,10 @@ public static partial class McpMod
             }
             harmony.Patch(AccessTools.DeclaredMethod(typeof(GameAction), nameof(GameAction.Execute), Type.EmptyTypes),
                 postfix: PatchMethod(nameof(ObserveRewardPotionExecution)));
-            harmony.Patch(AccessTools.DeclaredMethod(typeof(NRewardsScreen), nameof(NRewardsScreen.AfterOverlayHidden)),
-                prefix: PatchMethod(nameof(RewardPotionScreenHidden)));
+            // Without screens, HeadlessRunView.RewardInput says whether something covers the list.
+            if (_headlessRun == null)
+                harmony.Patch(AccessTools.DeclaredMethod(typeof(NRewardsScreen), nameof(NRewardsScreen.AfterOverlayHidden)),
+                    prefix: PatchMethod(nameof(RewardPotionScreenHidden)));
             _rewardPotionHooksAvailable = true;
         }
         catch (Exception ex)
@@ -343,9 +356,9 @@ public static partial class McpMod
         try
         {
             if (preparation.IsUse) preparation.Potion.AfterUsageCanceled();
-            else if (GodotObject.IsInstanceValid(preparation.Holder)
-                && ReferenceEquals(preparation.Holder.Potion?.Model, preparation.Potion))
-                preparation.Holder.CancelPotionUseOrDiscard();
+            else if (preparation.Holder is { } holder && GodotObject.IsInstanceValid(holder)
+                && ReferenceEquals(holder.Potion?.Model, preparation.Potion))
+                holder.CancelPotionUseOrDiscard();
         }
         catch (Exception ex) { Warn("rewards.potion_preparation.release", ex); }
     }

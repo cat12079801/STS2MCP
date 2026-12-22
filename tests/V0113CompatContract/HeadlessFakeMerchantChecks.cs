@@ -64,6 +64,12 @@ public static partial class McpMod
         Blocked("loading", "local_event_or_player_not_ready", () => merchant.Inventory = null, () => merchant.Inventory = inventory);
         Blocked("loading", "local_event_or_player_not_ready", () => run.LocalPlayer = null, () => run.LocalPlayer = player);
         Blocked("unavailable", "local_event_ownership_mismatch", () => merchant.Owner = new Player(run), () => merchant.Owner = player);
+        Blocked("unavailable", "local_event_ownership_mismatch",
+            () => merchant.CanonicalInstance = new FakeMerchant(), () => merchant.CanonicalInstance = canonical);
+        var other = new Player(new RunState()) { Gold = 50 };
+        Blocked("unavailable", "local_event_ownership_mismatch",
+            () => { run.LocalPlayer = other; merchant.Owner = other; }, () => { run.LocalPlayer = player; merchant.Owner = player; });
+        Blocked("unavailable", "local_inventory_mismatch", () => inventory.Player = other, () => inventory.Player = player);
         Blocked("unavailable", "local_inventory_mismatch", () => sync.Inventory = new([], [], [], null), () => sync.Inventory = inventory);
         Blocked("unavailable", "observation_failed", () => sync.FailRead = true, () => sync.FailRead = false);
         Blocked("resolving", "purchase_in_flight", () => inventory.PurchaseActive = true, () => inventory.PurchaseActive = false);

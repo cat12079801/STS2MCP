@@ -16,6 +16,7 @@ using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Rewards;
 using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
@@ -23,6 +24,7 @@ using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.Rewards;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
@@ -43,6 +45,9 @@ public sealed class HeadlessRunView
     /// <summary>The open selection's own prompt, with its variables.</summary>
     public LocString? Prompt;
     public IReadOnlyList<CardModel>? GridCards;
+    /// <summary>The reward list that takes input now, or null when none is open or something covers it. IsTerminal is
+    /// the list of a finished fight, IsSphere a list opened by the Crystal Sphere.</summary>
+    public Func<(RewardsSet Set, bool IsTerminal, bool IsSphere)?>? RewardInput { get; init; }
 
     public HeadlessRunView() => GC.SuppressFinalize(EventUi);
 }
@@ -64,6 +69,7 @@ public static partial class McpMod
         InitializeHeadlessCombat(dispatch);
         _headlessRun = view;
         _rewardTrackingAvailable = true; // The host reports every stage below instead of the UI patches.
+        InstallRewardPotionTracking();
     }
 
     private static T HeadlessNode<T>() where T : class
@@ -117,7 +123,10 @@ public static partial class McpMod
             state["event"] = BuildEventState((EventRoom)run.CurrentRoom!, run, player, playerState);
         if (screen == "shop")
             AttachShopPickupDeck((Dictionary<string, object?>)state["shop"]!, pickups, player, playerState);
-        state["is_resolving"] = false; // The host only reads a settled game.
+        // The host only reads a settled game. A potion preparation can still be pending there, with the live reason.
+        bool preparing = screen == "rewards" && HeadlessRewardPotionPending;
+        state["is_resolving"] = preparing;
+        if (preparing) state["resolving_reasons"] = new List<string> { "reward_potion_preparation_pending" };
         EndStateWarnings(state);
         return state;
     }
@@ -211,29 +220,49 @@ public static partial class McpMod
 
     public static void HeadlessRewardsOpen(RewardsSet set)
     {
+        if (!_rewardSession.IsScreen(set)) ClearRewardPotionState();
         _rewardSession.Open(set, RunManager.Instance.DebugOnlyGetState());
         foreach (var reward in set.Rewards) _rewardSession.Register(reward, fresh: true);
         _rewardSession.Sync(set.Rewards.Where(reward => !reward.SuccessfullySelected));
     }
 
-    public static void HeadlessRewardBegin(Reward reward) { if (_rewardSession.Find(reward) is { } entry) _rewardSession.Begin(entry); }
+    public static void HeadlessRewardBegin(Reward reward)
+    {
+        if (_rewardSession.Find(reward) is not { } entry) return;
+        ClearRewardPotionState(); // As RewardStarted does.
+        _rewardSession.Begin(entry);
+    }
     public static void HeadlessRewardAwait(Reward reward) { if (_rewardSession.Find(reward) is { } entry) _rewardSession.AwaitChoice(entry); }
     public static void HeadlessRewardChoice(Reward reward, string kind, string? option)
     { if (_rewardSession.Find(reward) is { } entry) _rewardSession.Choice(entry, kind, option); }
     public static void HeadlessRewardComplete(Reward reward, bool consumed)
     { if (_rewardSession.Find(reward) is { } entry) _rewardSession.Complete(entry, consumed); }
 
-    public static void AttachHeadlessRewards(Dictionary<string, object?> state, RewardsSet set, RunState run, bool terminal)
+    /// <summary>Fills the rewards section. <paramref name="sphere"/> puts the sphere's session into the potion input,
+    /// so that its operations require expected_reward_session_id.</summary>
+    public static void AttachHeadlessRewards(Dictionary<string, object?> state, RewardsSet set, RunState run,
+        bool terminal, bool sphere = false)
+    {
+        var section = BuildHeadlessRewardListState(set, run, terminal, sphere, out var rewards);
+        AttachRewardPotionState(section, set, run, rewards.Any(reward => reward is PotionReward),
+            () => ReadHeadlessRewardPotionInput(set, run, section, rewards));
+        state["rewards"] = section;
+    }
+
+    private static Dictionary<string, object?> BuildHeadlessRewardListState(RewardsSet set, RunState run,
+        bool terminal, bool sphere, out List<Reward> rewards)
     {
         BindHeadlessRoomRewards(set, run, terminal);
         HeadlessRewardsOpen(set);
         var section = new Dictionary<string, object?> { ["screen_revision"] = _rewardSession.Revision };
         AttachRoomRewardReturn(section, set, run);
         var items = new List<Dictionary<string, object?>>();
+        rewards = [];
         foreach (var reward in set.Rewards.Where(reward => !reward.SuccessfullySelected))
         {
             var entry = _rewardSession.Find(reward)!;
             if (entry.SelectionState == "claimed") continue;
+            rewards.Add(reward);
             var item = entry.Describe(claimable: true);
             item["index"] = items.Count;
             item["type"] = GetRewardTypeName(reward);
@@ -253,8 +282,39 @@ public static partial class McpMod
         section["can_proceed"] = !set.DisallowSkipping || items.Count == 0;
         if (run.CurrentRoom is CombatRoom { RoomType: RoomType.Boss })
             section["boss_exit"] = HeadlessBossExit(run, terminal);
-        state["rewards"] = section;
+        if (sphere) section["reward_session_id"] = _rewardSession.SessionId;
+        return section;
     }
+
+    /// <summary>Rebuilds the list the way the next state read would, so that both compare the same input.</summary>
+    private static RewardPotionInput? ReadCurrentHeadlessRewardPotionInput(RunState run,
+        RewardPotionPreparation? executing, GameAction? finishing)
+    {
+        if (_headlessRun?.RewardInput?.Invoke() is not { } input) return null;
+        var section = BuildHeadlessRewardListState(input.Set, run, input.IsTerminal, input.IsSphere, out var rewards);
+        return ReadHeadlessRewardPotionInput(input.Set, run, section, rewards, executing, finishing);
+    }
+
+    private static RewardPotionInput? ReadHeadlessRewardPotionInput(RewardsSet set, RunState run,
+        Dictionary<string, object?> section, List<Reward> rewards, RewardPotionPreparation? executing = null,
+        GameAction? finishing = null) =>
+        ReadRewardPotionInput(set, run, section, rewards,
+            rewards.OfType<PotionReward>().Select(reward => (reward, (NRewardButton?)null)),
+            proceed: null, section["can_proceed"] is true, executing, finishing);
+
+    /// <summary>A submitted preparation has not finished; the host accepts no other action until it has.</summary>
+    public static bool HeadlessRewardPotionPending => _rewardPotionPreparation is { Stage: "pending" };
+
+    public static Dictionary<string, object?> HeadlessPrepareRewardPotion(RunState run, Dictionary<string, JsonElement> data) =>
+        ExecutePrepareRewardPotion(run.Players[0], data);
+
+    /// <summary>The error of a claim_reward with expected_input_id, or null when the host may claim.</summary>
+    public static Dictionary<string, object?>? HeadlessCheckPreparedPotionClaim(Dictionary<string, JsonElement> data, Reward reward) =>
+        _rewardSession.Find(reward) is { } entry ? CheckPreparedPotionClaim(data, entry) : RewardPotionInputError(null);
+
+    /// <summary>The error of a proceed with expected_input_id, or null when the host may leave the list.</summary>
+    public static Dictionary<string, object?>? HeadlessCheckRewardPotionProceed(Dictionary<string, JsonElement> data,
+        out string? expected) => CheckRewardPotionProceed(data, out _, out expected);
 
     // The routes of AttachBossRewardExit, without the screen checks.
     private static Dictionary<string, object?> HeadlessBossExit(RunState run, bool terminal)

@@ -73,6 +73,10 @@ v0.114.0 のプレビューは実際の `DamageVar`・`CalculatedDamageVar` で�
 本体の `CombatState.RemoveCreature` と `CreatureEscaped` を使い、死亡したまま場に残る個体、退場の持続と次戦でのリセットも確かめる。
 
 満杯のポーション報酬は `RequestEnqueue`、`GameAction.Execute`、飲用・破棄の `ExecuteAction / CancelAction` のパッチと、報酬画面・ホルダーの読取先を実 DLL で検査する。
+画面なしの経路（`HeadlessRewardPotionChecks.cs`）は、UI のノードを作らずに本物のラン・報酬・行動の待ち行列で満杯の一覧を組み立てる。
+入力 ID の発行と維持、前面でない一覧・止まった待ち行列・球のセッション・違う枠や ID の拒否、破棄と飲用で指定の枠だけが空くこと、
+準備した報酬だけを新しい ID で取得できること、別の取得・一覧を閉じる・枠の変化での失効を検査する。
+ゲームのログが native の Godot と翻訳を読む 3 か所だけ、試験の中で置き換える。
 
 `player.known_draw_top_uids` は、パッチを当てた本物の `CardPile`・`CardPileCmd`（`Add`・`Draw`）で札を動かして検査する（`KnownDrawTopChecks.cs`）。
 見えている山から上に置いた札とその順、ドローの後の残り、シャッフル・無作為の挿入・生成札・天賦・山札の中の移動で消えること、

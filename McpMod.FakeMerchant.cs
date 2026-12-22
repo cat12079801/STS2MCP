@@ -187,8 +187,9 @@ public static partial class McpMod
         }
     }
 
-    // The headless game has no event UI, foreground, buttons or action queue to observe, and its host only reads
-    // a settled game. Everything else means the same as in ObserveFakeMerchant.
+    // The headless game has no event UI, foreground or buttons to observe. The action queue, room changes, the run in
+    // progress and the player's combat state do exist, but are not read: the host runs the game until it has settled
+    // before it reads. Ownership and the six slots are checked as in ObserveFakeMerchant.
     private static FakeMerchantObservation ObserveHeadlessFakeMerchant(EventRoom room, IRunState run,
         string roomId, bool standardSolo)
     {
