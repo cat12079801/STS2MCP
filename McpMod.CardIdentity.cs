@@ -15,7 +15,19 @@ public static partial class McpMod
     // Deck positions survive reloads without depending on hidden draw order.
     // Cards created in combat use OS randomness, independent of the game's RNG.
     private static readonly CardUidRegistry _cardUidRegistry = new(
-        () => RandomNumberGenerator.GetInt32(int.MaxValue));
+        () => _headlessCardUidNumbers?.Invoke() ?? RandomNumberGenerator.GetInt32(int.MaxValue));
+
+    private static Func<int>? _headlessCardUidNumbers;
+
+    /// <summary>
+    /// Headless checks replay a rebuilt combat against the original, so both must
+    /// label generated cards alike. Null returns to the OS randomness of the real game.
+    /// </summary>
+    public static void HeadlessSetCardUidNumbers(Func<int>? next)
+    {
+        if (!_headlessCombat) throw new InvalidOperationException("Headless combat is not initialized");
+        _headlessCardUidNumbers = next;
+    }
 
     /// <summary>
     /// Returns an instance's combat-stable uid. DeckVersion identifies its public
@@ -67,7 +79,7 @@ public static partial class McpMod
     }
 
     // The number source is a boundary so collision handling can be tested with
-    // fixed values; production always uses the OS cryptographic RNG above.
+    // fixed values; the real game always uses the OS cryptographic RNG above.
     private sealed class CardUidRegistry(Func<int> nextNumber)
     {
         private readonly ConditionalWeakTable<CardModel, string> _uids = new();

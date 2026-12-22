@@ -175,6 +175,24 @@ public static partial class McpMod
         using (var json = JsonDocument.Parse(snapshot))
             Check(json.RootElement.GetProperty("uid").GetString() == uid, "previous snapshot detached from registry reset");
 
+        // Headless-only number source: refused in the real game, still skips a label
+        // that is already issued, and null returns to OS randomness.
+        bool refused = false;
+        try { HeadlessSetCardUidNumbers(() => 1); } catch (InvalidOperationException) { refused = true; }
+        Check(refused, "number source is refused outside headless combat");
+        _headlessCombat = true;
+        try
+        {
+            var headlessNumbers = new Queue<int>(new[] { 7, 7, 8 });
+            HeadlessSetCardUidNumbers(headlessNumbers.Dequeue);
+            RefreshCardUidRegistry(new CombatState());
+            Check(GetStableCardUid(new CardModel("STRIKE")) == "STRIKE#g7", "headless number source labels a generated card");
+            Check(GetStableCardUid(new CardModel("STRIKE")) == "STRIKE#g8" && headlessNumbers.Count == 0, "headless number source retries an issued label");
+            HeadlessSetCardUidNumbers(null);
+            Check(GetStableCardUid(new CardModel("STRIKE")).StartsWith("STRIKE#g", StringComparison.Ordinal), "null number source returns to OS randomness");
+        }
+        finally { _headlessCombat = false; }
+
         string sources = Path.Combine(AppContext.BaseDirectory, "Sources");
         string builder = File.ReadAllText(Path.Combine(sources, "McpMod.StateBuilder.cs"));
         foreach (string pile in new[] { "Draw", "Discard", "Exhaust", "Play" })
