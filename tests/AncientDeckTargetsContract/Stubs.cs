@@ -192,6 +192,10 @@ namespace MegaCrit.Sts2.Core.Models
     public static class ModelDb
     {
         public static bool FailLookup { get; set; }
+        public static CardModel? CardOverride { get; set; }
+        public static ModelId GetId(Type type) => ((CardModel)Activator.CreateInstance(type)!).Id;
+        public static T GetById<T>(ModelId id) where T : CardModel => FailLookup || id.Entry != "DOUBT"
+            ? throw new InvalidOperationException("Card lookup failed.") : (T)(CardOverride ?? new Cards.Doubt());
         public static T CardPool<T>() where T : CardPoolModel, new() => new();
         public static T Relic<T>() where T : RelicModel, new() => RelicTemplate<T>.Model;
         public static T Enchantment<T>() where T : EnchantmentModel, new()
@@ -210,6 +214,8 @@ namespace MegaCrit.Sts2.Core.Models
 
 namespace MegaCrit.Sts2.Core.Models.Cards
 {
+    public sealed class Doubt() : CardModel("DOUBT", MegaCrit.Sts2.Core.Entities.Cards.CardType.Curse);
+
     // 恒久札の行が読む札ごとの値（この契約では作らない）。
     public sealed class MadScience() : CardModel("MAD_SCIENCE", MegaCrit.Sts2.Core.Entities.Cards.CardType.Attack)
     {

@@ -81,7 +81,7 @@ public static partial class McpMod
         }
 
         void Targets((JsonElement Options, JsonElement State, string Markdown) snapshot, int option, string effect,
-            int? count, int[] indices, string? result = null, string? failedPath = null)
+            int? count, int[] indices, string? result = null, string? failedPath = null, bool pending = false)
         {
             var effects = snapshot.Options[option].GetProperty("deck_effect_targets");
             Check(effects.GetProperty("effect").GetString() == effect, $"effect {effect}");
@@ -100,6 +100,7 @@ public static partial class McpMod
                 && row.EnumerateObject().Count() == 2), $"{effect}: same-response join");
             Check(result == null ? !effects.TryGetProperty("result_card_id", out _)
                 : effects.GetProperty("result_card_id").GetString() == result, $"{effect}: fixed result only");
+            Check(effects.TryGetProperty("pending_additions", out _) == pending, $"{effect}: pending additions only on the innocent verdict");
             if (failedPath != null)
                 Check(snapshot.State.GetProperty("warnings").EnumerateArray()
                     .Any(warning => warning.GetString()!.Contains($".deck_effect_targets.{failedPath}:")), $"{effect}: failure warning");
@@ -173,9 +174,52 @@ public static partial class McpMod
         Check(Read().Options.EnumerateArray().All(option => !option.TryGetProperty("deck_effect_targets", out _)),
             "Trial ACCEPT exposes no future candidates");
         Show(new Trial(), "MERCHANT.options.GUILTY", "MERCHANT.options.INNOCENT");
-        Targets(Read(), 1, "upgrade", 2, [], failedPath: "rows");
+        var merchant = Read();
+        Targets(merchant, 1, "upgrade", 2, [], failedPath: "rows");
+        Check(!merchant.Options[0].TryGetProperty("deck_effect_targets", out _)
+            && merchant.Options[1].GetProperty("deck_effect_targets").GetProperty("unavailable_reasons").GetProperty("rows").GetString()
+                == "InvalidOperationException: The deck changes before selection opens.", "merchant verdict keeps its undetermined upgrade targets");
         Show(new Trial(), "NONDESCRIPT.options.GUILTY", "NONDESCRIPT.options.INNOCENT");
-        Targets(Read(), 1, "transform", 2, [], failedPath: "rows");
+        void Pending((JsonElement Options, JsonElement State, string Markdown) read, bool eligible)
+        {
+            Targets(read, 1, "transform", 2, transformable, pending: true);
+            var added = read.Options[1].GetProperty("deck_effect_targets").GetProperty("pending_additions");
+            Check(added.GetArrayLength() == 1 && added[0].EnumerateObject().Count() == 3
+                && added[0].GetProperty("card_id").GetString() == "DOUBT"
+                && added[0].GetProperty("deck_index").GetInt32() == cards.Length
+                && added[0].GetProperty("eligible").GetBoolean() == eligible, "Doubt goes after the current deck");
+            Check(!read.Options[0].TryGetProperty("deck_effect_targets", out _), "guilty has no deck selector");
+        }
+        foreach (bool multiplayer in new[] { false, true })
+        {
+            var verdict = Read(multiplayer: multiplayer);
+            Pending(verdict, eligible: true);
+            Check(verdict.Markdown.Contains("Added before selection: [10] `DOUBT` (selectable)")
+                && player.Deck!.Cards.Count == cards.Length && local.CurrentOptions.All(opt => !opt.WasChosen),
+                "reading the verdict adds no card");
+        }
+        Check(local.Rng.Next() == new Random(EventModel.RngSeed).Next(), "reading the verdict twice leaves the event RNG alone");
+        ModelDb.CardOverride = new("DOUBT", CardType.Curse) { Eternal = true };
+        var eternal = Read();
+        Pending(eternal, eligible: false);
+        Check(eternal.Markdown.Contains("[10] `DOUBT` (not selectable)"), "an Eternal addition stays out of the list");
+        ModelDb.CardOverride = new("DOUBT", CardType.Quest);
+        Pending(Read(), eligible: false);
+        ModelDb.CardOverride = new("DOUBT", CardType.Curse) { FailRemovalRead = true };
+        void PendingFailed((JsonElement Options, JsonElement State, string Markdown) read, string path)
+        {
+            Targets(read, 1, "transform", 2, [], failedPath: path, pending: true);
+            Check(read.Options[1].GetProperty("deck_effect_targets").GetProperty("pending_additions").ValueKind == JsonValueKind.Null
+                && !read.Options[1].GetProperty("random_effect_inputs").GetProperty("known").GetBoolean(),
+                $"{path}: neither the addition nor the transformations are known");
+        }
+        PendingFailed(Read(), "pending_additions");
+        ModelDb.CardOverride = null;
+        ModelDb.FailLookup = true;
+        PendingFailed(Read(), "pending_additions");
+        ModelDb.FailLookup = false;
+        PendingFailed(Read(state => state["deck_count"] = 0), "player.deck_count");
+        Pending(Read(), eligible: true);
         Show(new EndlessConveyor(), "ALL.options.CAVIAR", "GRAB_SOMETHING_OFF_THE_BELT.options.LEAVE");
         Check(Read().Options.EnumerateArray().All(option => !option.TryGetProperty("deck_effect_targets", out _)),
             "Conveyor publishes no future dish");

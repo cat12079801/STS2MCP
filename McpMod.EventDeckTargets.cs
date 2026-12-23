@@ -91,6 +91,7 @@ public static partial class McpMod
         foreach (var (index, definition, localEvent, optionPath, optionError) in active)
         {
             var rows = new List<Dictionary<string, object?>>();
+            List<Dictionary<string, object?>>? pending = null;
             var reasons = new Dictionary<string, string>();
             void Fail(string path, Exception error)
             {
@@ -132,6 +133,11 @@ public static partial class McpMod
                             if (IsEligibleEventDeckCard(definition, deck.Cards[i], deck.Rows[i], i, ref path))
                                 rows.Add(new() { ["deck_index"] = i, ["card_id"] = deck.Rows[i]["id"] });
                         }
+                        if (definition.PendingAddition != null)
+                        {
+                            path = EventPendingAdditionsKey;
+                            pending = [ReadEventPendingAddition(definition.PendingAddition, player!, deck.Cards.Count)];
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -153,6 +159,8 @@ public static partial class McpMod
             };
             if (optionError == null && definition.ResultCardId != null)
                 targets["result_card_id"] = definition.ResultCardId;
+            if (definition.PendingAddition != null)
+                targets[EventPendingAdditionsKey] = pending;
             options[index]["deck_effect_targets"] = targets;
         }
 
@@ -218,6 +226,24 @@ public static partial class McpMod
         return card.Type != CardType.Quest;
     }
 
+    private const string EventPendingAdditionsKey = "pending_additions";
+
+    // CardPileCmd.AddCursesToDeck creates the card for its owner (RunState.CreateCard) and appends it to the deck.
+    // Read a separate copy; no card joins the run. Deck addition hooks are reported by random_effect_inputs.
+    // FromDeckForTransformation lists Type != Quest && IsTransformable, and CardModel.IsTransformable equals
+    // IsRemovable for a card in the deck. It is always true for this copy, which is in no pile.
+    private static Dictionary<string, object?> ReadEventPendingAddition(Type cardType, Player player, int deckIndex)
+    {
+        var card = ModelDb.GetById<CardModel>(ModelDb.GetId(cardType)).ToMutable();
+        card.Owner = player;
+        return new()
+        {
+            ["card_id"] = card.Id.Entry,
+            ["deck_index"] = deckIndex,
+            ["eligible"] = card.Type != CardType.Quest && card.IsRemovable
+        };
+    }
+
     private static void FormatEventDeckOptionMarkdown(StringBuilder sb, Dictionary<string, object?> option)
     {
         if (option.GetValueOrDefault("deck_effect_targets") is not Dictionary<string, object?> targets)
@@ -230,6 +256,9 @@ public static partial class McpMod
         {
             var cards = rows.Select(row => $"[{row["deck_index"]}] `{row["card_id"]}`");
             sb.AppendLine($"  - Targets: {(rows.Count == 0 ? "0 eligible cards" : string.Join(", ", cards))}");
+            if (targets.GetValueOrDefault(EventPendingAdditionsKey) is List<Dictionary<string, object?>> pending)
+                sb.AppendLine("  - Added before selection: " + string.Join(", ", pending.Select(row =>
+                    $"[{row["deck_index"]}] `{row["card_id"]}` ({(row["eligible"] is true ? "selectable" : "not selectable")})")));
         }
         else if (targets["unavailable_reasons"] is Dictionary<string, string> reasons)
             sb.AppendLine($"  - Targets: unavailable ({string.Join(", ", reasons.Select(reason => $"{reason.Key}: {reason.Value}"))})");

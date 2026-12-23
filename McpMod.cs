@@ -162,7 +162,9 @@ public static partial class McpMod
     /// 3.16.0: Deck positions on the selections opened by the relics of Neow, Darv and Tanx, and the public results
     /// of their transform screens in card_select.pickup_transform (sts2#2245).
     /// 3.16.1: The headless single-card enchant preview prints the enchanted numbers like the live screen (sts2#2307).
-    public const string StateSchema = "3.16.1";
+    /// 3.17.0: Trial's nondescript innocent option lists the current deck's transform targets and their options,
+    /// and the Doubt added before the selector opens in deck_effect_targets.pending_additions (sts2#2335).
+    public const string StateSchema = "3.17.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

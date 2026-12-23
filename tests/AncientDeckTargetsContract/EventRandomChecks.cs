@@ -295,6 +295,34 @@ public static partial class McpMod
         run.Dominion = null;
         Check(Known(Inputs(Read().Options)), "ordinary transformations recover after a listener leaves");
 
+        var trial = new Trial();
+        Show(trial, new Trial { CanonicalInstance = trial }, "NONDESCRIPT.options.GUILTY", "NONDESCRIPT.options.INNOCENT");
+        var verdict = Read();
+        var innocent = Inputs(verdict.Options, 1);
+        var sources = innocent.GetProperty("transformations");
+        Check(Missing(verdict.Options) && Known(innocent)
+            && innocent.EnumerateObject().Select(field => field.Name).ToHashSet().SetEquals(
+                new[] { "source", "unavailable_reasons", "transformations", "known" })
+            && innocent.GetProperty("source").GetString() == "Trial.NondescriptInnocent"
+            && sources.EnumerateArray().Select(row => (row.GetProperty("deck_index").GetInt32(), row.GetProperty("card_id").GetString()))
+                .SequenceEqual(verdict.Options[1].GetProperty("deck_effect_targets").GetProperty("rows").EnumerateArray()
+                    .Select(row => (row.GetProperty("deck_index").GetInt32(), row.GetProperty("card_id").GetString())))
+            && sources.GetArrayLength() == 2
+            && sources[0].GetProperty("candidates")[1].GetProperty("multiplicity").GetInt32() == 2
+            && sources[1].GetProperty("candidates")[0].GetProperty("id").GetString() == "OTHER",
+            "the innocent verdict lists options for the current deck only, without the added Doubt");
+        player.Relics = [bingBong];
+        var verdictWithBing = Read().Options[1];
+        Check(HookUncertain(Inputs(Read().Options, 1), "transformations.hooks")
+            && verdictWithBing.GetProperty("deck_effect_targets").GetProperty("known").GetBoolean()
+            && verdictWithBing.GetProperty("deck_effect_targets").GetProperty("pending_additions").GetArrayLength() == 1,
+            "BingBong can also duplicate the added Doubt");
+        player.Relics = [];
+        Show(trial, new Trial { CanonicalInstance = trial }, "MERCHANT.options.GUILTY", "MERCHANT.options.INNOCENT");
+        var merchantVerdict = Read();
+        Check(Reason(Inputs(merchantVerdict.Options), "effect") && Missing(merchantVerdict.Options, 1),
+            "the merchant verdict keeps its random inputs");
+
         player.Relics = [bingBong];
         Show(heap, new TrashHeap { CanonicalInstance = heap }, "INITIAL.options.GRAB", "INITIAL.options.DIVE_IN");
         var heapWithBing = Read();

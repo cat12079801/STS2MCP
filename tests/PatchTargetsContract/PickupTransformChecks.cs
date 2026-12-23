@@ -138,6 +138,16 @@ static class PickupTransformChecks
                         ? row["upgrade_after"] is Dictionary<string, object?> after && Equals(after["upgrade_level"], 1)
                         : !row.ContainsKey("upgrade_after")), "Astrolabe adds one upgrade to every upgradable option");
             }
+            // Trial.NondescriptInnocent's Doubt, read from the real canonical card without joining the run.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Dictionary<string, object?> Pending(Type card) => (Dictionary<string, object?>)mod
+                    .GetMethod("ReadEventPendingAddition", Static)!.Invoke(null, [card, owner, owner.Deck.Cards.Count])!;
+                var doubt = Pending(typeof(Doubt));
+                check(Equals(doubt["card_id"], "DOUBT") && Equals(doubt["deck_index"], 2) && Equals(doubt["eligible"], true)
+                    && doubt.Count == 3, "the real Doubt goes last and can be transformed");
+                check(Equals(Pending(typeof(AscendersBane))["eligible"], false), "an Eternal card in no pile is still not eligible");
+            }
             check(FieldsOfAll().SequenceEqual(fields), "reading leaves every field of the deck cards, enchantment and relic alone");
             check(Snapshot() == before && events == 0 && ReferenceEquals(strong.Enchantment, enchantment)
                 && ReferenceEquals(enchantment.Card, strong) && owner.Deck.Cards.SequenceEqual([plain, strong]),

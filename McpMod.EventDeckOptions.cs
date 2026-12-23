@@ -2,18 +2,23 @@ using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Events;
 
 namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    // DeckChangesFirst rows report no candidates. PendingAddition instead names the one card that the
+    // callback puts at the end of the deck before the selector opens; the current deck still gives the rows.
     private sealed record EventDeckOption(string TextKey, string Method, string Effect, int? Count = 1,
-        CardTag? BasicTag = null, string? ResultCardId = null, bool DeckChangesFirst = false);
+        CardTag? BasicTag = null, string? ResultCardId = null, bool DeckChangesFirst = false,
+        Type? PendingAddition = null);
 
     // EventOption.TextKey and the callback that opens the selector in sts2-ae309f85.
     // ZenWeaver opens removal from a shared method. Conveyor opens transformation
     // from JellyLiver only, after the shown dish's callback has started.
+    // Trial.NondescriptInnocent (sts2-370a9fc5) awaits AddCurseToDeck<Doubt>, then FromDeckForTransformation(2).
     private static readonly Dictionary<Type, EventDeckOption[]> EventDeckOptions = new()
     {
         [typeof(DoorsOfLightAndDark)] =
@@ -53,7 +58,7 @@ public static partial class McpMod
         [typeof(Trial)] =
         [
             new("TRIAL.pages.MERCHANT.options.INNOCENT", "MerchantInnocent", "upgrade", 2, DeckChangesFirst: true),
-            new("TRIAL.pages.NONDESCRIPT.options.INNOCENT", "NondescriptInnocent", "transform", 2, DeckChangesFirst: true)
+            new("TRIAL.pages.NONDESCRIPT.options.INNOCENT", "NondescriptInnocent", "transform", 2, PendingAddition: typeof(Doubt))
         ]
     };
 }

@@ -34,6 +34,11 @@ namespace MegaCrit.Sts2.Core.Models
     }
 }
 
+namespace MegaCrit.Sts2.Core.Models.Cards
+{
+    public sealed class Doubt() : CardModel("DOUBT");
+}
+
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
     public enum CardTag { Strike, Defend }

@@ -60,8 +60,7 @@ public static partial class McpMod
         ],
         [typeof(Trial)] =
         [
-            new("NONDESCRIPT.options.INNOCENT", "Trial.NondescriptInnocent", EventRandomKind.Unavailable,
-                "The deck changes before the transformation selector opens."),
+            new("NONDESCRIPT.options.INNOCENT", "Trial.NondescriptInnocent", EventRandomKind.Transform),
             new("MERCHANT.options.GUILTY", "Trial.MerchantGuilty", EventRandomKind.Unavailable, RelicBagUnavailable)
         ],
         [typeof(MuseumOfTorture)] = [new("DISPLAY.options.TAKE", "MuseumOfTorture.TakeRelic", EventRandomKind.Curse)],

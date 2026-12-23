@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.16.1",      // Contract version (semver) — see below
+  "schema": "3.17.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.16.1"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.17.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.16.1 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.17.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -354,6 +354,8 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.16.0** — ネオー・ダーヴ・タンクスの祝福のレリックで開く選択画面の[デッキ位置](#取得時のデッキ選択の位置schema-350)と、
   変化の公開結果 [`card_select.pickup_transform`](#エンシェントの祝福で開く変化の選択schema-3160) を加える（`sts2#2245`）。
 - **3.16.1** — 画面なしのゲーム本体の、札 1 枚の付与のプレビューで、付与後の行の本文が付与の増分を含む数値になる。実機の出力は変わらない（`sts2#2307`）。
+- **3.17.0** — 裁判の `NONDESCRIPT` の無罪の行の[デッキ効果対象](#通常イベントのデッキ効果対象schema-2190)に、今のデッキの変化元と
+  `pending_additions`（選択の前に足される札）を、[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)に `transformations` を加える（`sts2#2335`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4425,8 +4427,14 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
   `known: false, rows: []` とし、`unavailable_reasons` と応答の `warnings` に欄と理由を返す。
   読めた枚数は保持し、枚数が読めなければ3つとも `null`。デッキの枚数・位置・ID・所有者・パイルを全件照合し、重複参照は失敗とする。
 - `result_card_id` は表の固定変化先だけに付く。ランダム変化の行は変化元だけを返す。
-  `Trial` の対象判決はゲームがデッキを変えてから開くので、選択前は要求2枚と `known: false, rows: []`、
+  `Trial` の対象判決はゲームがデッキに呪いを足してから開く。`MERCHANT` の行は、選択前は要求2枚と `known: false, rows: []`、
   `unavailable_reasons.rows` を返す。開いた一覧の位置は追加後のデッキを参照する。
+- `pending_additions`（schema 3.17.0）は `TRIAL.pages.NONDESCRIPT.options.INNOCENT` の行だけに付く。選択の前にデッキへ足される札の配列で、
+  いまは疑念の1件 `[{"card_id": "DOUBT", "deck_index": 23, "eligible": true}]`。`deck_index` は足された後の位置（今のデッキの枚数）、
+  `eligible` は選択の条件（`Type != Quest` かつデッキの中で `IsTransformable`）を満たし、一覧に加わるか。
+  この行の `rows` は足される前のデッキの変化元で、足される札を含まない。`rows` と `eligible` の札の合計が要求枚数以下なら、
+  `FromDeckForTransformation` は一覧を開かずに全部を返す。足される札の条件かデッキを読めなければ `known: false, rows: []`、`pending_additions: null` と理由。
+  札が入るときのフックの適用前の値で、フックを持つリスナーがあるときの欠測は `random_effect_inputs` の `transformations.hooks` に出る。
 - 現在の部屋と `EventRoom.LocalMutableEvent.CanonicalInstance/Owner` を照合し、`NEventOptionButton.Event/Option` と
   `EventModel._currentOptions[index]` の参照を検査する。枚数の可変値は初期化済みの `EventModel._dynamicVars` を読む。
   イベント処理、セレクタ、変化先の生成、抽選はゲームの操作経路に属する。
@@ -4454,7 +4462,7 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
 | `SYMBIOTE` | INITIAL / KILL_WITH_FIRE | 変化、`Cards.IntValue` | `Symbiote.KillWithFire` |
 | `WOOD_CARVINGS` | INITIAL / BIRD、TORUS | 各変化1 | `WoodCarvings.Bird/Torus` は `FromDeckGeneric` に `IsTransformable && Rarity == Basic` を渡す。変化先は `PECK`、`TORIC_TOUGHNESS` |
 | `ENDLESS_CONVEYOR` | ALL / JELLY_LIVER | 変化1 | `EndlessConveyor.GenerateGrabSomethingOffTheBeltOption/GrabSomethingOffTheBelt/JellyLiver` が表示済みの料理を解決する |
-| `TRIAL` | MERCHANT / INNOCENT、NONDESCRIPT / INNOCENT | 強化2、変化2 | `Trial.Accept` が判決ページを提示し、`MerchantInnocent/NondescriptInnocent` が Shame／Doubt を追加してから選択を開く |
+| `TRIAL` | MERCHANT / INNOCENT、NONDESCRIPT / INNOCENT | 強化2、変化2 | `Trial.Accept` が判決ページを提示し、`MerchantInnocent/NondescriptInnocent` が Shame／Doubt を追加してから選択を開く。変化の行は `pending_additions` を持つ |
 
 #### 選択前のデッキ表示（schema 2.19.0）
 
@@ -4504,7 +4512,7 @@ Markdown は選択肢のキー・要求数と候補位置または取得失敗�
 | `TabletOfTruth.Decipher/LoseMaxHpAndUpgrade/GetDecipherCost` | `decipher_count` は操作前の 0〜4。初期化済み `DynamicVars["DecipherMaxHpLoss"].BaseValue` を `max_hp_loss` に出す。最後は `upgrade_count: "all"`、それ以前は `1`。致死分岐の `upgrade_deck_indices` は空 |
 | `SlipperyBridge.Overcome/GetNewRandomCard`（schema 2.24.0） | 乗り越える行（どのページでもキーは `INITIAL.options.OVERCOME`）に、`SlipperyBridge._randomCardToLose` の公開デッキでの同一参照の位置 `removal_deck_index` と、その行の `id` の `removal_card_id` を出す。行のホバーの `CardHoverTip.Card` が同じ個体で、`DynamicVars["RandomCard"]` の文字列がその札の `Title` と一致し、`CardModel.IsRemovable` が真のときだけ `known: true`。デッキに無い・ホバーかタイトルが別の札・除去不能なら両方 `null` と理由（`removal_deck_index`、`removal_card.hover_tip`、`removal_card.title`、`player.deck[i].is_removable`）。デッキ行に `tags` と `is_removable` が付く。次の札（`SkippedRemovals` と同型の除外、`Rng.NextItem`）は出さない |
 | `Reflections.TouchAMirror`、`WelcomeToWongos.Leave` | `downgrade_deck_indices` は `IsUpgraded` の個体。鏡は `downgrade_count: 2` と `upgrade_count: 4`、ウォンゴズは `downgrade_count: 1`。鏡の `upgrade_deck_indices` は降格前の集合。降格した個体の後段の適格性はその個体のプレビューから読む |
-| `AromaOfChaos.LetGo`、`MorphicGrove.Group`、`Symbiote.KillWithFire`、`WhisperingHollow.Hug`、`EndlessConveyor.JellyLiver` | `transformations[]` は `deck_effect_targets.rows` の各 `deck_index/card_id` に、`CardFactory.GetDefaultTransformationOptions(original, false)` の `candidates` を結ぶ。候補は ID 順で `id/multiplicity` と札表示。元0枚は空。個々の元に対して本体の列挙が例外を返す場合はその `candidates: null` と理由。`Trial.NondescriptInnocent` は呪い追加後に元を選ぶため、選択前の候補表は得られない |
+| `AromaOfChaos.LetGo`、`MorphicGrove.Group`、`Symbiote.KillWithFire`、`WhisperingHollow.Hug`、`EndlessConveyor.JellyLiver`、`Trial.NondescriptInnocent`（schema 3.17.0） | `transformations[]` は `deck_effect_targets.rows` の各 `deck_index/card_id` に、`CardFactory.GetDefaultTransformationOptions(original, false)` の `candidates` を結ぶ。候補は ID 順で `id/multiplicity` と札表示。元0枚は空。個々の元に対して本体の列挙が例外を返す場合はその `candidates: null` と理由。`Trial.NondescriptInnocent` は今のデッキの元だけを返し、選択の前に足される疑念（`pending_additions`）の候補は含まない |
 | `PotionCourier.Ransack`、`Wellspring.Bottle`、`WuppyInTrouble.Ignore`、`TheLegendsWereTrue.SlowlyFindAnExit`、`EndlessConveyor.SuspiciousCondiment` | 本人の `player.potion_generation_pool` から `potion_candidates[]`（`id/rarity/multiplicity`）を作る。 `potion_draw_rule: "uniform"`、`potion_draw_count: 1`。運び屋だけ `Uncommon` |
 | `WhisperingHollow.Gold`、`WarHistorianRepy.UnlockChest` | `potion_draw_rule: "independent_reward_rarity_rolls"`、`potion_draw_count: 2`。各 `PotionReward.Populate` は `PotionFactory.CreateRandomPotions` のレア度分岐の後に同レア度から1本。 `potion_rarity_thresholds` は `rare_at_most: 0.1` と `uncommon_at_most: 0.35`（Rare を先に照合し、残りは Common）。歴史家の宝箱のレリックには別途欠測理由を返す |
 | `MuseumOfTorture.TakeRelic`、`TrashHeap.Grab/DiveIn`、`DollRoom.ChooseRandom/TakeSomeTime/Examine` | `card_candidates` または `relic_candidates`。博物館は解放済み `CurseCardPool` にマルチ制約と `CanBeGeneratedByModifiers` を適用する。ガラクタは `TrashHeap.Cards/Relics` の固定集合。人形は `DollRoom._dolls` の固定集合で、`draw_count` は順に 1・2・3、後者2行は `choose_from_draw: true` |

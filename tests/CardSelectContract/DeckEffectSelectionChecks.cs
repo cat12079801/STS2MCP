@@ -154,6 +154,17 @@ public static partial class McpMod
         Match(Read(transform), 2, 1);
         ShowEvent(new Trial(), "FromDeckForTransformation", "NondescriptInnocent");
         Match(Read(transform), 2, 1); // Doubt is already in the deck when the list opens.
+        // The option published deck_index = old deck size for this Doubt (pending_additions). The old one keeps its own index.
+        var addedDoubt = new CardModel("DOUBT") { Owner = player };
+        void SetDeck(IReadOnlyList<CardModel> cards)
+        {
+            player.Deck = new(PileType.Deck) { Cards = cards };
+            foreach (var card in cards) card.Pile = player.Deck;
+        }
+        SetDeck([.. modelDeck, addedDoubt]);
+        var trialList = new NDeckTransformSelectScreen(new NCardGrid(new CardModel[] { curse, addedDoubt, upgraded, strike }));
+        Match(Read(trialList), 2, modelDeck.Length, 0, 1);
+        SetDeck(modelDeck);
         ShowEvent(new EndlessConveyor(), "FromDeckForTransformation", "JellyLiver");
         Match(Read(transform), 2, 1);
         ShowEvent(new WoodCarvings(), "FromDeckGeneric", "Bird");
