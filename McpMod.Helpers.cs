@@ -48,6 +48,8 @@ public static partial class McpMod
 
     private static string? SafeGetCardDescription(CardModel card, PileType pile = PileType.Hand)
     {
+        try { RefreshEnchantedCardDisplay(card); }
+        catch (Exception ex) { Warn("card.display_refresh", ex); }
         try { return StripRichTextTags(card.GetDescriptionForPile(pile)).Replace("\n", " "); }
         catch (Exception ex)
         {

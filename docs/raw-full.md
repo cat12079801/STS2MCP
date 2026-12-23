@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.18.0",      // Contract version (semver) — see below
+  "schema": "3.18.1",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.18.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.18.1"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.18.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.18.1 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -358,6 +358,9 @@ and changing the meaning or shape of an existing field is MAJOR.
   `pending_additions`（選択の前に足される札）を、[無作為効果の入力](#通常イベントの無作為効果の入力schema-2200)に `transformations` を加える（`sts2#2335`）。
 - **3.18.0** — `player.combat_history.card_resolution_events` の全行に記録した手番 `turn_number`・`round`・`side`（[札の解決の通し列](#札の解決の通し列card_resolution_eventsschema-160)）、
   悪夢の行に選んだ札 [`status[].selected_card`](#戦闘中の局面の再構築)、`player.combat_history` にこの戦闘で作ったオーブの種類ごとの数 `orbs_channeled_this_combat` を加える（`sts2#2379`）。
+- **3.18.1** — 戦闘の山に無い付与済みの札の本文（`player.deck[]`・選択画面・報酬・通常店）と、その強化・降格の表示
+  （`upgrade_preview`・`upgrade_after`・`downgrade_preview`・`reupgrade_after`）に、[付与の増分を含む数値](#札の本文の数値と付与)を出す。
+  付与で数値が変わった札を持つと鏡の反射などの `random_effect_inputs` の候補が `null` になる不具合も直る。付与の無い札の出力は変わらない（`sts2#2392`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4500,6 +4503,16 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
 行の `unavailable_reasons`（例 `upgrade_preview.description`）、応答の `warnings` を返す。本文は整形に成功した表示を要する。
 候補集合の `known` は、プレビューの取得結果とは独立する。
 Markdown は選択肢のキー・要求数と候補位置または取得失敗、該当するデッキの個体ごとの表示を出す。
+
+##### 札の本文の数値と付与
+
+ゲームは札を描くとき（`NCard.UpdateVisuals`）に `CardModel.UpdateDynamicVarPreview` で付与の増分（鋭利・身軽など）を表示用の値に入れる。
+複製（`DynamicVar.Clone`）・強化（`DynamicVar.UpgradeValueBy`）・降格（`CardModel.DowngradeInternal`）は、表示用の値を付与の前に戻す。
+MOD は、付与があって戦闘の山に無い札（`CardModel.CombatState` が null）の本文を読む前に同じ更新を行う。
+描かれない複製の `upgrade_preview`・`upgrade_after`・`downgrade_preview`・`reupgrade_after` も同じ数値の作り方になる。
+例: 鋭利 2 のストライクの行は 8、強化後は 11。更新は表示用の値（`PreviewValue`・`EnchantedValue`）だけを書き、札の効果の計算には使われない。
+更新に失敗すると、行は付与の前の数値のまま `warnings` に `card.display_refresh` が付き、強化・降格の表示は `description` の取得失敗になる。
+戦闘中の `hand_select` の `upgrade_preview` も付与の増分を含むが、筋力などのパワーは含まない。
 
 #### 通常イベントの無作為効果の入力（schema 2.20.0）
 

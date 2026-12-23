@@ -270,9 +270,9 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CardModel._currentTarget` | base | McpMod.StateAllowlist.Generated.cs:19 | allowlist |
 | `CardModel._currentUpgradeLevel` | base | McpMod.CombatUpgradePreview.cs:137, McpMod.CombatUpgradePreview.cs:188, McpMod.CombatUpgradePreview.cs:292 … | mod-scan |
 | `CardModel._deckVersion` | base | McpMod.StateAllowlist.Generated.cs:22 | allowlist |
-| `CardModel._dynamicVars` | base | McpMod.CardDetails.cs:72, McpMod.HeadlessCombat.cs:74, McpMod.HeadlessCombat.cs:75 … | mod-scan |
+| `CardModel._dynamicVars` | base | McpMod.CardDetails.cs:72, McpMod.HeadlessCombat.cs:75, McpMod.HeadlessCombat.cs:76 … | mod-scan |
 | `CardModel._energyCost` | base | McpMod.AbundanceObservationContext.cs:43, McpMod.AbundanceObservationContext.cs:52, McpMod.CardEnergyCost.cs:36 … | mod-scan |
-| `CardModel._exhaustOnNextPlay` | base | McpMod.CardSelection.cs:223, McpMod.ChooseCardSelection.cs:43, McpMod.HeadlessCombat.cs:164 … | mod-scan |
+| `CardModel._exhaustOnNextPlay` | base | McpMod.CardSelection.cs:223, McpMod.ChooseCardSelection.cs:43, McpMod.HeadlessCombat.cs:165 … | mod-scan |
 | `CardModel._extraReplayThisTurn` | base | McpMod.CardDetails.cs:111, McpMod.KnownDrawTop.cs:127 | mod-scan |
 | `CardModel._floorAddedToDeck` | base | McpMod.StateAllowlist.Generated.cs:25 | allowlist |
 | `CardModel._hasSingleTurnRetain` | base | McpMod.CardDetails.cs:106 | mod-scan |
@@ -311,7 +311,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Adroit.DynamicVars.Block` | enchantment | McpMod.CardDetails.cs:130（DynamicVars を丸ごと出す） | mod-scan |
 | `EnchantmentModel._amount` | base | McpMod.StateAllowlist.Generated.cs:141 | allowlist |
 | `EnchantmentModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:238 | mod-scan |
-| `EnchantmentModel._dynamicVars` | base | McpMod.CardDetails.cs:130, McpMod.HeadlessCombat.cs:77, McpMod.HeadlessCombat.cs:78 … | mod-scan |
+| `EnchantmentModel._dynamicVars` | base | McpMod.CardDetails.cs:130, McpMod.HeadlessCombat.cs:78, McpMod.HeadlessCombat.cs:79 … | mod-scan |
 | `EnchantmentModel._status` | base | McpMod.ArrowState.cs:28, McpMod.CardDetails.cs:140, McpMod.PermanentDeck.cs:47 | mod-scan |
 | `Momentum._extraDamage` | enchantment | McpMod.CardDetails.cs:162 | mod-scan |
 | `CardEnergyCost.Canonical` | entity | McpMod.CardEnergyCost.cs:47 | mod-scan |
@@ -498,7 +498,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `PowerModel._amountOnTurnStart` | base | McpMod.StateAllowlist.Generated.cs:79 | allowlist |
 | `PowerModel._applier` | base | McpMod.StateAllowlist.Generated.cs:82 | allowlist |
 | `PowerModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:238 | mod-scan |
-| `PowerModel._dynamicVars` | base | McpMod.HeadlessCombat.cs:77, McpMod.HeadlessCombat.cs:78, McpMod.HeadlessRun.cs:173 … | mod-scan |
+| `PowerModel._dynamicVars` | base | McpMod.HeadlessCombat.cs:78, McpMod.HeadlessCombat.cs:79, McpMod.HeadlessRun.cs:173 … | mod-scan |
 | `PowerModel._internalData` | base | McpMod.PowerInternalState.cs:425[only AdaptablePower,AutomationPower,CalamityPower,ChainsOfBindingPower,CurlUpPower,DampenPower,DarkEmbracePower,GigantificationPower,HardenedShellPower,HellraiserPower,IllusionPower,JugglingPower,NightmarePower,PanachePower,PossessSpeedPower,PossessStrengthPower,ReattachPower,RupturePower,SkittishPower,StranglePower,VigorPower] | partial-resolved |
 | `PowerModel._skipNextDurationTick` | base | McpMod.CombatLogPatches.cs:1010, McpMod.PowerInternalState.cs:246 | mod-scan |
 | `PowerModel._target` | base | McpMod.StateAllowlist.Generated.cs:85 | allowlist |

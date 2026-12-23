@@ -336,6 +336,11 @@ namespace STS2_MCP
             typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance |
                 System.Reflection.BindingFlags.NonPublic)!;
         private static CardModel CreateIsolatedMutableClone(CardModel card) => card.ToMutable();
+        // The numbers it writes are checked against the real cards by PatchTargetsContract.
+        private static void HeadlessRefreshCardPreview(CardModel card)
+        {
+            if (card.FailDisplayRefresh) throw new InvalidOperationException("cannot refresh the display");
+        }
         private static string GetCostDisplay(CardModel card) => card.ReadCost();
         private static string? GetStarCostDisplay(CardModel card) => card.StarCost;
         private static void AttachAllowlistedState(Dictionary<string, object?> row, string section, CardModel card, string context) { }

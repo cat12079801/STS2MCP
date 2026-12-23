@@ -67,7 +67,8 @@ public static partial class McpMod
     /// <summary>
     /// Refreshes the numbers a card's text prints, as NCard.UpdateVisuals does when the game draws the card.
     /// Without the UI nothing draws it, so the text would keep the values from before an enchantment or a power.
-    /// The host calls this where the game would draw a card (sts2#2307).
+    /// The host calls this where the game would draw a card (sts2#2307). RefreshEnchantedCardDisplay also uses it in the
+    /// full game, for enchanted cards outside the combat piles and the copies that are never drawn (sts2#2392).
     /// </summary>
     public static void HeadlessRefreshCardPreview(CardModel card)
     {

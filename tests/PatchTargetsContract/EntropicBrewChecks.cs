@@ -71,7 +71,7 @@ static class EntropicBrewChecks
         ModelDb.Init(potionTypes.Concat(new[] { typeof(IroncladPotionPool), typeof(SharedPotionPool),
             typeof(ReptileTrinket), typeof(BeltBuckle), typeof(Sozu), typeof(SurroundedPower),
             typeof(RocketPunch), typeof(Stomp), typeof(RingingPower), typeof(JackOfAllTrades),
-            typeof(IroncladCardPool), typeof(DefendIronclad), typeof(Sharp), typeof(Nibbit), typeof(StrikeIronclad), typeof(BodySlam),
+            typeof(IroncladCardPool), typeof(DefendIronclad), typeof(Sharp), typeof(Nimble), typeof(Instinct), typeof(Nibbit), typeof(StrikeIronclad), typeof(BodySlam),
             typeof(HardToKillPower), typeof(SlipperyPower), typeof(HardenedShellPower), typeof(TheBoot),
             typeof(Bully), typeof(IntangiblePower), typeof(VulnerablePower), typeof(Osty),
             typeof(Abundance), typeof(Discovery), typeof(BurningPact), typeof(SlothPower), typeof(MadScience), typeof(Guilty),

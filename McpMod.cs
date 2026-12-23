@@ -166,7 +166,9 @@ public static partial class McpMod
     /// and the Doubt added before the selector opens in deck_effect_targets.pending_additions (sts2#2335).
     /// 3.18.0: The turn each card_resolution_events row was recorded in (turn_number, round, side), the card chosen by
     /// Nightmare (status[].selected_card), and orbs_channeled_this_combat in player.combat_history (sts2#2379).
-    public const string StateSchema = "3.18.0";
+    /// 3.18.1: Enchanted cards outside the combat piles, and their upgraded and downgraded previews, print the enchanted
+    /// numbers whether or not the game has drawn them; the Mirror's candidates no longer go missing (sts2#2392).
+    public const string StateSchema = "3.18.1";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

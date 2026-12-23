@@ -105,10 +105,24 @@ public static partial class McpMod
         Read("star_cost", () => GetStarCostDisplay(card));
         // SafeGetCardDescription falls back to the base localization on failure.
         // The fallback cannot establish what the upgraded card actually displays.
-        Read("description", () => RequiredPreviewText(
-            StripRichTextTags(card.GetDescriptionForPile(pile)).Replace("\n", " ")));
+        Read("description", () =>
+        {
+            RefreshEnchantedCardDisplay(card);
+            return RequiredPreviewText(StripRichTextTags(card.GetDescriptionForPile(pile)).Replace("\n", " "));
+        });
         Read("keywords", () => BuildHoverTips(card.HoverTips, strict));
         return complete ? display : null;
+    }
+
+    /// <summary>
+    /// Puts the enchantment into the numbers the card's text prints, as NCard.UpdateVisuals does when the game draws the
+    /// card. Cloning, upgrading and downgrading a card all reset them (DynamicVar.ResetToBase), and nothing draws the
+    /// copies read here nor, without the UI, any card. Only the display values (PreviewValue, EnchantedValue) are written.
+    /// Cards in a combat pile are left alone: their numbers also carry powers and targets, and other readers own them.
+    /// </summary>
+    private static void RefreshEnchantedCardDisplay(CardModel card)
+    {
+        if (card.Enchantment != null && card.CombatState == null) HeadlessRefreshCardPreview(card);
     }
 
     private static string RequiredPreviewText(string? text) => !string.IsNullOrWhiteSpace(text)

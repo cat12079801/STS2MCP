@@ -143,6 +143,8 @@ namespace MegaCrit.Sts2.Core.Models
         public bool ExternalExhaust { get; init; }
         public int? FloorAddedToDeck { get; set; }
         public EnchantmentModel? Attached { get; set; }
+        public object? CombatState => null;
+        public bool FailDisplayRefresh { get; init; }
         public bool FailEnchantmentRead { get; set; }
         public bool FailTagsRead { get; set; }
         public int EnchantmentReadFailuresRemaining { get; set; }

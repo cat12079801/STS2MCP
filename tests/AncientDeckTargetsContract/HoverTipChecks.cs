@@ -52,6 +52,16 @@ public static partial class McpMod
         Check(fallback.Count == 1 && Equals(fallback[0]["description"], brokenCard.Description) &&
             !fallback[0].ContainsKey("relic_id"), "non-strict card tip formatting still uses its existing fallback");
 
+        // sts2#2392: a failed refresh must not pass off the numbers from before the enchantment as an upgraded display.
+        var unrefreshed = new CardModel("TEST", CardType.Skill) { FailDisplayRefresh = true, Attached = new("SHARP") };
+        errors.Clear();
+        Check(ReadDeckDecisionDisplay(unrefreshed, PileType.Hand, (path, _) => errors.Add(path)) == null &&
+            errors.SequenceEqual(new[] { "description" }), "a failed enchantment refresh fails the strict description");
+        Check(SafeGetCardDescription(unrefreshed) == "Next level 0", "a failed enchantment refresh keeps the row's text");
+        var plain = new CardModel("TEST", CardType.Skill) { FailDisplayRefresh = true };
+        Check(ReadDeckDecisionDisplay(plain, PileType.Hand, (path, _) => errors.Add(path)) != null && errors.Count == 1,
+            "a card without an enchantment is not refreshed");
+
         Console.WriteLine($"Hover tips: {_checks - initialChecks} checks passed.");
     }
 }

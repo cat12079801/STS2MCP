@@ -158,6 +158,21 @@ static class V0114PreviewChecks
             check(Equals(capped["damage"], 1) && intangible.Amount == 1, "Intangible caps damage before Block");
             enemy.RemovePowerInternal(intangible);
 
+            // sts2#2392: the refresh for enchanted cards outside combat leaves the numbers of a hand card alone.
+            var sharpStrike = ModelDb.Card<StrikeIronclad>().ToMutable();
+            combat.AddCard(sharpStrike, player);
+            sharpStrike.EnchantInternal(ModelDb.Enchantment<MegaCrit.Sts2.Core.Models.Enchantments.Sharp>().ToMutable(), 2m);
+            var refresh = mod.GetMethod("RefreshEnchantedCardDisplay", BindingFlags.Static | BindingFlags.NonPublic)!;
+            refresh.Invoke(null, [sharpStrike]);
+            check(sharpStrike.DynamicVars.Damage.PreviewValue == 8m && sharpStrike.DynamicVars.Damage.BaseValue == 6m,
+                "the refresh puts Sharp into the printed number of a card outside the piles and keeps its base");
+            player.PlayerCombatState.Hand.AddInternal(sharpStrike, silent: true);
+            sharpStrike.DynamicVars.Damage.PreviewValue = 13m;
+            refresh.Invoke(null, [sharpStrike]);
+            check(sharpStrike.DynamicVars.Damage.PreviewValue == 13m, "the refresh leaves the previewed number of a hand card");
+            player.PlayerCombatState.Hand.RemoveInternal(sharpStrike, silent: true);
+            combat.RemoveCard(sharpStrike);
+
             var bully = ModelDb.Card<Bully>().ToMutable();
             var mixedVars = new DynamicVarSet(bully.DynamicVars.Values.Concat([new DamageVar(37m, ValueProp.Move), new HitCountVar(2)]));
             SetTestVars(bully, mixedVars);
