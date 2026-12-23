@@ -565,6 +565,7 @@ public static partial class McpMod
             card.EnchantInternal(enchantment, grid.EnchantmentAmount ?? 1);
             card.IsEnchantmentPreview = true;
             enchantment.ModifyCard();
+            HeadlessRefreshCardPreview(card); // NEnchantPreview.Init draws the clone; the original keeps its values.
             Add(card);
         }
         else

@@ -64,6 +64,20 @@ public static partial class McpMod
         };
     }
 
+    /// <summary>
+    /// Refreshes the numbers a card's text prints, as NCard.UpdateVisuals does when the game draws the card.
+    /// Without the UI nothing draws it, so the text would keep the values from before an enchantment or a power.
+    /// The host calls this where the game would draw a card (sts2#2307).
+    /// </summary>
+    public static void HeadlessRefreshCardPreview(CardModel card)
+    {
+        card.DynamicVars.ClearPreview();
+        card.UpdateDynamicVarPreview(CardPreviewMode.Normal, card.CurrentTarget, card.DynamicVars);
+        if (card.Enchantment is not { } enchantment) return;
+        enchantment.DynamicVars.ClearPreview();
+        card.UpdateDynamicVarPreview(CardPreviewMode.Normal, card.CurrentTarget, enchantment.DynamicVars);
+    }
+
     public static Dictionary<string, object?> ReadHeadlessCombat(RunState run, string version, string commit,
         bool? victory, string? selectionMethod, string? promptTable, string? promptKey, IReadOnlyList<CardModel>? options,
         IReadOnlyList<int> selected, int min, int max, bool cancelable)
@@ -73,15 +87,8 @@ public static partial class McpMod
         var state = NewStateResult();
         var room = (CombatRoom)run.CurrentRoom!;
         var player = run.Players[0];
-        // NCard.UpdateVisuals refreshes every hand card's preview values; without the UI the text would keep stale ones.
         foreach (var card in player.PlayerCombatState?.Hand.Cards.ToList() ?? new List<CardModel>())
-        {
-            card.DynamicVars.ClearPreview();
-            card.UpdateDynamicVarPreview(CardPreviewMode.Normal, card.CurrentTarget, card.DynamicVars);
-            if (card.Enchantment is not { } enchantment) continue;
-            enchantment.DynamicVars.ClearPreview();
-            card.UpdateDynamicVarPreview(CardPreviewMode.Normal, card.CurrentTarget, enchantment.DynamicVars);
-        }
+            HeadlessRefreshCardPreview(card);
         state["game_version"] = version;
         state["game_commit"] = commit;
         state["run"] = BuildRunState(run);
