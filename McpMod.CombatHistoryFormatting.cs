@@ -41,6 +41,11 @@ public static partial class McpMod
                         .GroupBy(e => e.GetValueOrDefault("kind") as string ?? "?")
                         .Select(g => $"{g.Key}:{g.Count()}"))})");
             }
+            else if (key == "orbs_channeled_this_combat" && value is Dictionary<string, int> orbs)
+            {
+                if (orbs.Count > 0)
+                    parts.Add($"orbs channeled (combat)={string.Join(", ", orbs.Select(p => $"{p.Key}:{p.Value}"))}");
+            }
             else if (value is List<Dictionary<string, object?>> events && events.Count > 0)
                 parts.Add($"play events=[{string.Join(", ", events.Select(FormatCardPlayEvent))}]");
             else if (value is List<string> uids && uids.Count > 0)

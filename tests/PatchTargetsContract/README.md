@@ -82,3 +82,8 @@ v0.114.0 のプレビューは実際の `DamageVar`・`CalculatedDamageVar` で�
 見えている山から上に置いた札とその順、ドローの後の残り、シャッフル・無作為の挿入・生成札・天賦・山札の中の移動で消えること、
 同じ見た目の札のどちらが抜けても・変わっても同じ値になること、追っていない並べ替え・次の戦闘・先読み中・パッチなしの扱いを確かめる。
 恒久札のマッド・サイエンスと罪悪感の値もここで本物のモデルから読む。
+
+行の手番・悪夢の選んだ札・作ったオーブの数（schema 3.18.0）は、本物の `CombatHistory`・`NightmarePower`・`Voltaic` と突き合わせる（`TurnNightmareOrbChecks.cs`）。
+手番・敵の側・次の手番・追加の手番ごとに、行から選んだ「この手番」が本体の `CombatHistoryEntry.HappenedThisTurn` と一致し、
+`LIGHTNING_ORB` の数が `CalculatedChannels` と一致し、2 つの悪夢がそれぞれの札を持ち、元の札を後から変えても `copy` が変わらないことを確かめる。
+翻訳の表が無いので `CardModel.Title` だけを差し替える。

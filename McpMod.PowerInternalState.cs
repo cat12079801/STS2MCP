@@ -191,6 +191,29 @@ public static partial class McpMod
                 // True only while AfterBlockGained hands half the Block to teammates (stops a loop).
                 Read("has_already_been_given_block", () => ReadDeclaredStateField<bool>(power, typeof(BeaconOfHopePower), "_hasAlreadyBeenGivenBlock"));
                 break;
+            case NightmarePower:
+                // v0.115.0 (sts2-370a9fc5): Instanced, one row per play. SetSelectedCard keeps its own copy of the hand
+                // card (CreateClone, no affliction, EndOfTurnCleanup) and BeforeHandDraw adds Amount clones of that
+                // copy, so later changes to the hand card do not count. uid names the hand card (CloneOf); the copy
+                // is in no pile and gets no uid. Null only between PowerCmd.Apply and SetSelectedCard.
+                state["selected_card_readable"] = false;
+                Read(NightmareSelectedCardKey, () =>
+                {
+                    var copy = ReadPowerDataCard(power, "selectedCard");
+                    Dictionary<string, object?>? row = null;
+                    if (copy != null)
+                    {
+                        row = BuildRegisteredCardRow(copy.CloneOf
+                            ?? throw new InvalidOperationException("NightmarePower.Data.selectedCard is not a clone"),
+                            $"{context}.selected_card");
+                        var values = BuildDetachedCandidateValues(copy);
+                        AttachAllowlistedState(values, "card", copy, $"{context}.selected_card.copy");
+                        row["copy"] = values;
+                    }
+                    state["selected_card_readable"] = true;
+                    return row;
+                });
+                break;
             case SwipePower swipe:
                 // The visible power holds the combat card after removal. Its DeckVersion is the
                 // separate permanent card used by BeforeDeath for the return reward.
@@ -406,6 +429,9 @@ public static partial class McpMod
     }
 
     private static string? ReadPowerDataCardUid(PowerModel power, string name)
+        => ReadPowerDataCard(power, name) is { } card ? GetStableCardUid(card) : null;
+
+    private static CardModel? ReadPowerDataCard(PowerModel power, string name)
     {
         object data = ReadPowerData(power);
         var field = data.GetType().GetField(name,
@@ -416,7 +442,7 @@ public static partial class McpMod
         // A readable null means no reference (Juggling: no pending clone; CurlUp: no
         // tracked attack). Never initialize Data or derive the reference from counts
         // or history. Reuse the hand/pile/history registry.
-        return field.GetValue(data) is CardModel card ? GetStableCardUid(card) : null;
+        return (CardModel?)field.GetValue(data);
     }
 
     // Creature.CombatId of each Data.casters entry, the same id as enemies[].combat_id, in

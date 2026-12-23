@@ -153,6 +153,8 @@ public static partial class McpMod
     private const string CardSelectEnchantmentAmountKey = "enchantment_amount";
     // NTreasureRoomRelicCollection._isEmptyChest（InitializeRelics が立てる空箱の印。開封演出で画面に現れた後と選択完了後に treasure.empty_chest へ出す。）
     private const string TreasureEmptyChestKey = "empty_chest";
+    // NightmarePower.Data.selectedCard（悪夢で人間が手札から選んだ札の複製（SetSelectedCard が作り、BeforeHandDraw が Amount 枚に増やして手札に入れる）。複製はどの山にも無く uid を持たないので、許可リストの CardUid では出せない。status[].selected_card に、選んだ手札の札（CloneOf）の uid と、複製の中身 copy を出す）
+    private const string NightmareSelectedCardKey = "selected_card";
     // Player.PlayerOdds.PotionReward.CurrentValue（map と現在室の進行中の戦闘（monster・elite・boss、その battle が付く選択画面）で、単人・マルチとも本人の player.potion_reward_base_odds に有限な float の生値を JSON number（1 = 100%）で出す。PotionRewardOdds.Roll が部屋補正の前に読む AbstractOdds.CurrentValue（sts2#1835・#1921）。）
     private const string PotionRewardBaseOddsKey = "potion_reward_base_odds";
     // Player._potionSlots（所持行は player.potions。安定した戦闘入力で三択瓶に既存の介入源があるときは同じ物理 slot を choice_potion_context に出す。PotionModel.RemoveBeforeUse で消える個体だけを通知の列から除く（sts2#1353）。）

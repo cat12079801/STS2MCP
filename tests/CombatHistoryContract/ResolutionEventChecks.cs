@@ -106,13 +106,13 @@ public static partial class McpMod
         Check(Events(state).Select(e => $"{e["phase"]}:{e["uid"]}").SequenceEqual(new[]
             { $"started:{s1}", $"finished:{s1}", $"started:{s2}" }), "既存の card_play_events_this_turn は今の手番だけのまま");
         var play = events[1];
-        Check(play.Keys.SequenceEqual(new[] { "kind", "phase", "uid", "is_auto_play", "is_dupe", "target", "play_index", "play_count", "reservation" }),
-            "play の行は card_play_events_this_turn の要素に kind と reservation を足した形");
+        Check(play.Keys.SequenceEqual(new[] { "kind", "phase", "uid", "is_auto_play", "is_dupe", "target", "play_index", "play_count", "reservation",
+            "turn_number", "round", "side" }), "play の行は card_play_events_this_turn の要素に kind・reservation・手番を足した形");
         Check(play["reservation"] == null, "予約から出ていないプレイの reservation は null");
         var target = (Dictionary<string, object?>)play["target"]!;
         Check(Equals(target["combat_id"], 21u) && Equals(target["entity_id"], "INKLET_0"), "対象は combat_id と安定 entity_id");
-        Check(events[0].Keys.SequenceEqual(new[] { "kind", "uid", "from_hand_draw" })
-            && events[3].Keys.SequenceEqual(new[] { "kind", "card_id", "uid", "creator" }), "draw・generated の行のキー");
+        Check(events[0].Keys.SequenceEqual(new[] { "kind", "uid", "from_hand_draw", "turn_number", "round", "side" })
+            && events[3].Keys.SequenceEqual(new[] { "kind", "card_id", "uid", "creator", "turn_number", "round", "side" }), "draw・generated の行のキー");
         Check(history.Items.SequenceEqual(entries) && Reasons(state).Count == 0 && _stateWarnings.Count == 0, "履歴を変えず、警告なし");
 
         using (var json = JsonDocument.Parse(JsonSerializer.Serialize(state, WireOptions)))

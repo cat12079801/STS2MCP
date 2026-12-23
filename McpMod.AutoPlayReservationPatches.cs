@@ -93,7 +93,15 @@ public static partial class McpMod
         }
     }
 
-    private static int HistoryPosition() => CombatManager.Instance.History.Entries.Count();
+    // CombatHistory's recorders pass combatState.RoundNumber / CurrentSide / Players to every entry; a reservation
+    // row keeps the same values at the time it is recorded.
+    private static HistoryPoint CurrentHistoryPoint(Player owner)
+    {
+        var combat = owner.Creature.CombatState ?? throw new InvalidOperationException("owner has no CombatState");
+        var playerCombat = owner.PlayerCombatState ?? throw new InvalidOperationException("owner has no PlayerCombatState");
+        return new HistoryPoint(CombatManager.Instance.History.Entries.Count(), playerCombat.TurnNumber,
+            combat.RoundNumber, FormatCombatSide(combat.CurrentSide));
+    }
 
     // CardPileCmd.AutoPlayFromDrawPile (6 arguments) returns at once while CombatManager.IsOverOrEnding.
     // Otherwise the call is recorded with the model that made it: PlayerChoiceContext.LastInvolvedModel is the
@@ -128,7 +136,7 @@ public static partial class McpMod
                 RelicModel => "relic",
                 _ => "other"
             };
-            var call = AutoPlayReservations.Begin(HistoryPosition(), player, choiceContext, kind, model?.Id.Entry,
+            var call = AutoPlayReservations.Begin(CurrentHistoryPoint(player), player, choiceContext, kind, model?.Id.Entry,
                 parentCard, parentCard?.Pile?.Type == PileType.Draw, parentPlay, count,
                 position.ToString().ToLowerInvariant(), forceExhaust);
             var original = cardModification;
@@ -161,7 +169,7 @@ public static partial class McpMod
         try
         {
             if (__instance.Type != PileType.Play || card.Owner is not { } owner) return;
-            AutoPlayReservations.EnteredPlayPile(HistoryPosition(), owner, card);
+            AutoPlayReservations.EnteredPlayPile(CurrentHistoryPoint(owner), owner, card);
         }
         catch (Exception ex) { ReservationTrackingFailed("CardPile.AddInternal", ex); }
     }
@@ -175,7 +183,8 @@ public static partial class McpMod
         try
         {
             bool proceeds = !CombatManager.Instance.IsOverOrEnding && !card.Owner.Creature.IsDead;
-            __state = AutoPlayReservations.AutoPlayBegan(HistoryPosition(), choiceContext, card, target != null, proceeds);
+            __state = AutoPlayReservations.AutoPlayBegan(proceeds ? CurrentHistoryPoint(card.Owner) : default, choiceContext, card,
+                target != null, proceeds);
         }
         catch (Exception ex) { ReservationTrackingFailed("CardCmd.AutoPlay", ex); }
     }

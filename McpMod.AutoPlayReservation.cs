@@ -38,10 +38,17 @@ internal sealed class AutoPlayReservationCall
     public bool Completed { get; set; }
 }
 
+/// <summary>
+/// When a row was recorded: the number of History entries before it, and the turn (the owner's
+/// <c>PlayerCombatState.TurnNumber</c>, the round, the side in lower case) as a History entry made then would keep it.
+/// </summary>
+internal readonly record struct HistoryPoint(int Position, int TurnNumber, int Round, string Side);
+
 /// <summary>One row the MOD adds to card_resolution_events, placed after the first <c>Position</c> History entries.</summary>
 internal sealed class AutoPlayReservationRow
 {
-    public required int Position { get; init; }
+    public required HistoryPoint Point { get; init; }
+    public int Position => Point.Position;
     public required string Kind { get; init; }
     public required AutoPlayReservationCall Call { get; init; }
     public int? ReserveIndex { get; init; }
@@ -112,7 +119,7 @@ internal static class AutoPlayReservations
     }
 
     /// <summary>The game passed its <c>IsOverOrEnding</c> check and starts reserving: one reservation row.</summary>
-    internal static AutoPlayReservationCall Begin(int position, Player owner, object context, string? parentKind,
+    internal static AutoPlayReservationCall Begin(HistoryPoint point, Player owner, object context, string? parentKind,
         string? parentModelId, CardModel? parentCard, bool parentInDrawPile, CardPlay? parentPlay,
         int requestedCount, string reservePosition, bool forceExhaust)
     {
@@ -134,7 +141,7 @@ internal static class AutoPlayReservations
                 ForceExhaust = forceExhaust
             };
             Calls.Add(call);
-            Rows.Add(new AutoPlayReservationRow { Position = position, Kind = KindReservation, Call = call });
+            Rows.Add(new AutoPlayReservationRow { Point = point, Kind = KindReservation, Call = call });
             return call;
         }
     }
@@ -152,7 +159,7 @@ internal static class AutoPlayReservations
     }
 
     /// <summary>A card entered <paramref name="owner"/>'s Play pile: a reserved row when it is a call's pending card.</summary>
-    internal static void EnteredPlayPile(int position, Player owner, CardModel card)
+    internal static void EnteredPlayPile(HistoryPoint point, Player owner, CardModel card)
     {
         lock (Gate)
         {
@@ -162,7 +169,7 @@ internal static class AutoPlayReservations
                 if (call.Completed || !ReferenceEquals(call.Owner, owner) || !ReferenceEquals(call.PendingMove, card)) continue;
                 Rows.Add(new AutoPlayReservationRow
                 {
-                    Position = position, Kind = KindReserved, Call = call, ReserveIndex = call.PendingIndex, Card = card
+                    Point = point, Kind = KindReserved, Call = call, ReserveIndex = call.PendingIndex, Card = card
                 });
                 call.PendingMove = null;
                 call.PendingIndex = -1;
@@ -175,9 +182,9 @@ internal static class AutoPlayReservations
     /// <summary>
     /// <c>CardCmd.AutoPlay(context, card, null)</c> began. When it is the next card of a call's own loop, the
     /// call moves on; <paramref name="proceeds"/> is false when AutoPlay returns at once (the fight is over or
-    /// the owner is dead), and then no row is made. Returns the dispatch to close when AutoPlay finishes.
+    /// the owner is dead), and then no row is made and <paramref name="point"/> is not read. Returns the dispatch to close when AutoPlay finishes.
     /// </summary>
-    internal static AutoPlayDispatch? AutoPlayBegan(int position, object context, CardModel card, bool targetGiven, bool proceeds)
+    internal static AutoPlayDispatch? AutoPlayBegan(HistoryPoint point, object context, CardModel card, bool targetGiven, bool proceeds)
     {
         if (targetGiven) return null;
         lock (Gate)
@@ -192,7 +199,7 @@ internal static class AutoPlayReservations
                 var dispatch = new AutoPlayDispatch { Call = call, ReserveIndex = index, Card = card };
                 Rows.Add(new AutoPlayReservationRow
                 {
-                    Position = position, Kind = KindDispatch, Call = call, ReserveIndex = index, Card = card
+                    Point = point, Kind = KindDispatch, Call = call, ReserveIndex = index, Card = card
                 });
                 OpenDispatches.Add(dispatch);
                 return dispatch;

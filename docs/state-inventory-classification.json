@@ -1198,9 +1198,14 @@
  },
  "NightmarePower.Data.selectedCard": {
   "class": "public",
-  "note": "選んだカード（SetSelectedCard）。BeforeHandDraw で複製する。選んだのは人間",
-  "json_key": "selected_card_uid",
-  "effect": "BeforeHandDraw"
+  "json_key": "selected_card",
+  "reader_key": "NightmareSelectedCardKey",
+  "type_full": "MegaCrit.Sts2.Core.Models.Powers.NightmarePower+Data",
+  "cs_type": "CardModel?",
+  "kind": "data_field",
+  "written": "NightmarePower.SetSelectedCard",
+  "effect": "NightmarePower.BeforeHandDraw",
+  "note": "悪夢で人間が手札から選んだ札の複製（SetSelectedCard が作り、BeforeHandDraw が Amount 枚に増やして手札に入れる）。複製はどの山にも無く uid を持たないので、許可リストの CardUid では出せない。status[].selected_card に、選んだ手札の札（CloneOf）の uid と、複製の中身 copy を出す"
  },
  "Nunchaku._isActivating": {
   "class": "cosmetic",

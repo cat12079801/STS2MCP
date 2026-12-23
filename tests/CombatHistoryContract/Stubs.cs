@@ -13,6 +13,7 @@ namespace MegaCrit.Sts2.Core.Combat
         public List<Entities.Creatures.Creature> EnemyList = new();
         public IReadOnlyList<Entities.Creatures.Creature> Enemies => EnemyList;
     }
+    public enum CombatSide { None, Player, Enemy }
     public class CombatManager
     {
         public static CombatManager Instance { get; } = new();
@@ -98,6 +99,7 @@ namespace MegaCrit.Sts2.Core.Models
         public Entities.Cards.CardType Type => ThrowType ? throw new MissingMemberException("Type renamed") : Value;
     }
     public class AfflictionModel { }
+    public class OrbModel(string id) { public ModelId Id { get; } = new(id); }
     public class PotionModel(string id) { public ModelId Id { get; } = new(id); }
     public class MonsterModel(string id) { public ModelId Id = new(id); }
 }
@@ -121,6 +123,12 @@ namespace MegaCrit.Sts2.Core.Combat.History
         public Entities.Creatures.Creature? Actor;
         public Func<ICombatState?, bool> ThisTurn = _ => false;
         public Func<Entities.Players.Player, bool> LastTurn = _ => false;
+        // v0.115.0 CombatHistoryEntry keeps the turn in private members, set by the constructor.
+        private Dictionary<ulong, int> _playerTurnNumbers = new() { [0] = 1 };
+        private int RoundNumber { get; set; } = 1;
+        private CombatSide CurrentSide { get; set; } = CombatSide.Player;
+        public void Recorded(int round, CombatSide side, params (ulong NetId, int TurnNumber)[] players) =>
+            (RoundNumber, CurrentSide, _playerTurnNumbers) = (round, side, players.ToDictionary(p => p.NetId, p => p.TurnNumber));
         public bool HappenedThisTurn(ICombatState? state) => ThisTurn(state);
         public bool HappenedLastPlayerTurn(Entities.Players.Player player) => LastTurn(player);
     }
@@ -174,6 +182,12 @@ namespace MegaCrit.Sts2.Core.Combat.History.Entries
             => (Actor, DamageResults) = (actor, results);
     }
     public class CardExhaustedEntry : CombatHistoryEntry { }
+    // Actor is orb.Owner.Creature in the real constructor.
+    public class OrbChanneledEntry : CombatHistoryEntry
+    {
+        public Models.OrbModel Orb { get; }
+        public OrbChanneledEntry(Models.OrbModel orb, Entities.Players.Player owner) => (Orb, Actor) = (orb, owner.Creature);
+    }
     public class PotionUsedEntry : CombatHistoryEntry
     {
         public Models.PotionModel Potion { get; }

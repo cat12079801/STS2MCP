@@ -216,15 +216,15 @@ public static partial class McpMod
         history.ThrowFinished = false;
         history.ThrowEntries = true;
         var failedEntries = BuildCombatHistoryState(owner);
-        Check(Reasons(failedEntries).Count == 22 && failedEntries["card_plays_finished_this_combat"] == null && failedEntries[boundKey] == null && failedEntries["any_manual_cards_played_this_turn"] == null && Equals(failedEntries["turn_number"], 3), "all history failures preserve player turn number including unavailable Bound count");
+        Check(Reasons(failedEntries).Count == 23 && failedEntries["card_plays_finished_this_combat"] == null && failedEntries[boundKey] == null && failedEntries["any_manual_cards_played_this_turn"] == null && Equals(failedEntries["turn_number"], 3), "all history failures preserve player turn number including unavailable Bound count");
         history.ThrowEntries = false;
         CombatManager.Instance.ThrowHistory = true;
         var failedHistory = BuildCombatHistoryState(owner);
-        Check(Reasons(failedHistory).Count == 22 && failedHistory[boundKey] == null && failedHistory["block_gains_this_turn"] == null
+        Check(Reasons(failedHistory).Count == 23 && failedHistory[boundKey] == null && failedHistory["block_gains_this_turn"] == null
             && failedHistory["card_plays_with_block_gains_this_turn"] == null, "missing History getter does not fabricate zero");
         CombatManager.Instance.ThrowHistory = false;
         CombatManager.Instance.Value = null;
-        Check(Reasons(BuildCombatHistoryState(owner)).Count == 22, "null history is unavailable");
+        Check(Reasons(BuildCombatHistoryState(owner)).Count == 23, "null history is unavailable");
         CombatManager.Instance.Value = history;
         owner.Creature.CombatState = null;
         var failedCombat = BuildCombatHistoryState(owner);
@@ -257,6 +257,8 @@ public static partial class McpMod
         CheckCardPlayEvents();
         CheckCardResolutionEvents();
         CheckAutoPlayReservations();
+        CheckResolutionTurns();
+        CheckOrbsChanneled();
         CheckPotionUseHistory();
         CheckThumbscrewHistory();
 

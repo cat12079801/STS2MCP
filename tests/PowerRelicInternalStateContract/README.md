@@ -122,3 +122,6 @@ JSON の本番設定でも null と理由が残ること、Markdown の空・通
 player の呪術の行の `applier_combat_id` がそのナイトの `enemies[].combat_id` と一致すること、
 騎士が複数いる局面で別の騎士を倒しても呪術と付与元が残り、付与元のナイトを倒すと呪術の行と札の `HEXED` が消えることを照合する
 （`HexPower.AfterDeath` / `AfterRemoved`）。呪術の無い戦闘では行ごと無いことも確かめる。
+
+悪夢（`NIGHTMARE_POWER`）の `selected_card` は、札を入れる前の読めた null、選んだ手札の札の uid と複製の中身の区別、複製に uid を振らないこと、
+2 つの悪夢がそれぞれの札を持つこと、複製元の無い札と Data の欠落での `selected_card_readable=false` と理由を確かめる。

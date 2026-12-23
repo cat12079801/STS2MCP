@@ -51,7 +51,7 @@ public static partial class McpMod
             history.Items.Add(entry);
             return entry;
         }
-        int Pos() => history.Items.Count;
+        HistoryPoint Pos() => new(history.Items.Count, 3, 2, "player");
         CardPlay Start(CardModel card, bool auto, Player? player = null)
         {
             var play = new CardPlay(card, player ?? owner) { AutoPlay = auto };
@@ -154,10 +154,13 @@ public static partial class McpMod
             "確保の途中の snapshot も後の列の接頭部");
         Check(events.Count(e => Equals(e["kind"], "auto_play_reserved")) == 5 && events.Count(e => Equals(e["kind"], "auto_play_dispatch")) == 4,
             "終戦で残った予約（BASH）は確保の行だけで消化の行が無い");
-        Check(events[1].Keys.SequenceEqual(new[] { "kind", "call_id", "parent_call_id", "parent", "parent_play_started_index", "requested_count", "position", "force_exhaust" })
+        Check(events[1].Keys.SequenceEqual(new[] { "kind", "call_id", "parent_call_id", "parent", "parent_play_started_index", "requested_count", "position", "force_exhaust",
+                "turn_number", "round", "side" })
             && ((Dictionary<string, object?>)events[1]["parent"]!).Keys.SequenceEqual(new[] { "kind", "model_id", "uid", "hidden_reason" })
-            && events[2].Keys.SequenceEqual(new[] { "kind", "call_id", "reserve_index", "uid" })
-            && events[6].Keys.SequenceEqual(new[] { "kind", "call_id", "reserve_index", "uid" }), "予約の各行のキー");
+            && events[2].Keys.SequenceEqual(new[] { "kind", "call_id", "reserve_index", "uid", "turn_number", "round", "side" })
+            && events[6].Keys.SequenceEqual(new[] { "kind", "call_id", "reserve_index", "uid", "turn_number", "round", "side" }), "予約の各行のキー");
+        Check(events.Where(e => ((string)e["kind"]!).StartsWith("auto_play_"))
+            .All(e => e["turn_number"] is 3 && e["round"] is 2 && Equals(e["side"], "player")), "予約の行の手番は記録した時点の値");
         Check(Markdown(state).Contains("auto_play_reservation:2") && Markdown(state).Contains("auto_play_reserved:5")
             && Markdown(state).Contains("auto_play_dispatch:4"), "Markdown は種類ごとの件数");
         using (var json = JsonDocument.Parse(JsonSerializer.Serialize(state, WireOptions)))

@@ -148,6 +148,13 @@ public static partial class McpMod
         });
         Read("ethereal_plays_finished_this_combat", () =>
             CombatManager.Instance.History.CardPlaysFinished.Count(e => e.CardPlay.Player == owner && e.WasEthereal));
+        // Voltaic.CanonicalVars: Count(e => e.Actor.Player == card.Owner && e.Orb is LightningOrb), whole combat.
+        // OrbCmd.Channel records the entry once the orb is in the queue. Every orb type, so {} is a known none.
+        Read("orbs_channeled_this_combat", () => CombatManager.Instance.History.Entries.OfType<OrbChanneledEntry>()
+            .Where(e => e.Actor?.Player == owner)
+            .GroupBy(e => e.Orb.Id.Entry, StringComparer.Ordinal)
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count()));
         Read("osty_attacks_this_turn", () =>
         {
             var combat = CurrentCombat();
@@ -232,7 +239,7 @@ public static partial class McpMod
     // The whole combat's draw / play / generated entries in History order, across the end of a turn, the
     // enemy turn and the next turn's start (sts2#1088), with the owner's auto-play reservations
     // (AutoPlayReservations) placed after the History entries that existed when each was recorded. Every
-    // row is fixed once recorded (entry, CardPlay, reservation record and the combat's uid / entity id
+    // row is fixed once recorded (entry with its turn, CardPlay, reservation record and the combat's uid / entity id
     // registries never change), so a later snapshot's array starts with an earlier one's. Never re-sort,
     // dedupe or summarize. Any unreadable row throws so the caller reports the whole array as unknown.
     internal static List<Dictionary<string, object?>> BuildCardResolutionEvents(Player owner, ICombatState combat)
@@ -250,10 +257,15 @@ public static partial class McpMod
         for (int i = 0; i <= entries.Count; i++)
         {
             for (; next < reservations.Count && reservations[next].Position == i; next++)
-                events.Add(BuildReservationEvent(reservations[next], startedRow));
+            {
+                var reservation = BuildReservationEvent(reservations[next], startedRow);
+                AttachRowTurn(reservation, reservations[next].Point);
+                events.Add(reservation);
+            }
             if (i == entries.Count) break;
             var row = BuildCardResolutionEvent(entries[i], owner);
             if (row == null) continue;
+            AttachEntryTurn(row, entries[i], owner);
             if (entries[i] is CardPlayStartedEntry started) startedRow[started.CardPlay] = events.Count;
             events.Add(row);
         }
@@ -261,6 +273,29 @@ public static partial class McpMod
             throw new InvalidOperationException("auto-play reservations are not in History order");
         return events;
     }
+
+    // The turn the row was recorded in, as CombatHistoryEntry keeps it: HappenedThisTurn compares exactly the round,
+    // the side and every player's TurnNumber with the current ones (DeathMarch, IterationPower). The entry's own
+    // members are private and never change; the round alone does not tell an extra turn apart.
+    private static void AttachEntryTurn(Dictionary<string, object?> row, CombatHistoryEntry entry, Player owner)
+    {
+        var turnNumbers = ReadDeclaredStateField<Dictionary<ulong, int>>(entry, typeof(CombatHistoryEntry), "_playerTurnNumbers");
+        if (!turnNumbers.TryGetValue(owner.NetId, out int turnNumber))
+            throw new InvalidOperationException($"{entry.GetType().Name} has no turn number of the owner");
+        AttachRowTurn(row, new HistoryPoint(0, turnNumber,
+            ReadDeclaredStateProperty<int>(entry, typeof(CombatHistoryEntry), "RoundNumber"),
+            FormatCombatSide(ReadDeclaredStateProperty<CombatSide>(entry, typeof(CombatHistoryEntry), "CurrentSide"))));
+    }
+
+    private static void AttachRowTurn(Dictionary<string, object?> row, HistoryPoint point)
+    {
+        row["turn_number"] = point.TurnNumber;
+        row["round"] = point.Round;
+        row["side"] = point.Side;
+    }
+
+    // Same spelling as battle.turn and combat_log[].side.
+    private static string FormatCombatSide(CombatSide side) => side.ToString().ToLowerInvariant();
 
     // One reservation row: the call (auto_play_reservation), a card the call moved from the draw pile to
     // the Play pile (auto_play_reserved), or the call's loop handing a reserved card to CardCmd.AutoPlay

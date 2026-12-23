@@ -223,6 +223,8 @@ async def get_game_state(format: str = "markdown") -> str:
     parent_play_started_index・requested_count・position・force_exhaust〕、Play に移して表で見せた札の
     auto_play_reserved〔reserve_index・uid〕、CardCmd.AutoPlay に渡した札の auto_play_dispatch）と、
     play の行の reservation（{call_id, reserve_index} か null）を足した。まだ移していない山札の札は出さない。
+    schema 3.18.0 で、その列の全行に記録した時点の turn_number（所有者）・round・side を、
+    player.combat_history に orbs_channeled_this_combat（この戦闘で作ったオーブの {ID: 数}）を足した。
     schema 1.9.0 で、choice_source.await_chain（選択を待っている async の呼出しを内側から外へ並べた frames。
     Hook.AfterPlayerTurnStart / AfterShuffle の走っている段〔awaiting〕と後の段〔following〕、その段が始まったときの
     列での位置と後ろでいま走る listener〔山札にあった札は order: null〕、シャッフル・ドローの残り〔remaining_draws・
@@ -305,7 +307,8 @@ async def get_game_state(format: str = "markdown") -> str:
     auto_playing_cards、オートメーション cards_left、闇の抱擁 ethereal_count、巨大化
     has_command_to_modify、硬い殻 damage_received_this_turn、適応・再結合・幻影 is_reviving、
     幻影 follow_up_state_id、ネメシス should_apply_intangible、怠惰・軟化 cards_played_this_turn、
-    希望の道標 has_already_been_given_block、盗む stolen_card）。札は既存の uid registry の uid で、
+    希望の道標 has_already_been_given_block、盗む stolen_card、悪夢 selected_card〔uid は選んだ手札の札、copy は次の手番に
+    手札へ入る複製の中身〕）。札は既存の uid registry の uid で、
     無い札は uid_known=false。
     The state_type field indicates the current screen (combat, map, event, shop,
     fake_merchant, etc.).

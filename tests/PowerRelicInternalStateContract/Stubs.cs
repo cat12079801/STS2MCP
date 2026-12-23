@@ -49,6 +49,7 @@ namespace MegaCrit.Sts2.Core.Models
     {
         public ModelId Id { get; } = new(id);
         public CardModel? DeckVersion;
+        public CardModel? CloneOf { get; set; }
         public int CurrentUpgradeLevel { get; set; }
         public int? FloorAddedToDeck { get; set; }
         public EnchantmentModel? Enchantment { get; set; }
@@ -436,6 +437,13 @@ namespace MegaCrit.Sts2.Core.Models.Powers
     public class SlothPower : PowerModel { private int _cardsPlayedThisTurn; }
     public class TenderPower : PowerModel { private int _cardsPlayedThisTurn; }
     public class BeaconOfHopePower : PowerModel { private bool _hasAlreadyBeenGivenBlock; }
+    // v0.115.0 NightmarePower.Data.selectedCard: public field of a private nested class.
+    public class NightmarePower : PowerModel
+    {
+        private class Data { public CardModel? selectedCard; }
+        public NightmarePower() => SetData(new Data());
+        public void Set(CardModel? card) => ((Data)PeekData()!).selectedCard = card;
+    }
     public class SwipePower : PowerModel { public CardModel? StolenCard { get; set; } }
     public class MissingDataPower : JugglingPower { }
     public class MissingCloneFieldPower : JugglingPower

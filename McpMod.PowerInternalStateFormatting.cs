@@ -15,7 +15,8 @@ public static partial class McpMod
         ["played_card_uid"] = "played_card_readable",
         ["applier_combat_id"] = "applier_readable",
         ["follow_up_state_id"] = "follow_up_state_readable",
-        ["stolen_card"] = "stolen_card_readable"
+        ["stolen_card"] = "stolen_card_readable",
+        ["selected_card"] = "selected_card_readable"
     };
 
     private static string FormatPowerInternalState(Dictionary<string, object?> state)
@@ -35,7 +36,7 @@ public static partial class McpMod
             "damage", "self_damage", "cards_left", "already_applied",
             "infinite_auto_plays_this_turn", "ethereal_count", "has_command_to_modify", "damage_received_this_turn",
             "is_reviving", "follow_up_state_id", "follow_up_state_readable", "should_apply_intangible",
-            "cards_played_this_turn", "has_already_been_given_block", "stolen_card_readable" })
+            "cards_played_this_turn", "has_already_been_given_block", "stolen_card_readable", "selected_card_readable" })
         {
             if (!state.TryGetValue(key, out var value)) continue;
             if ((key == "skip_next_duration_tick" || key == "is_temporary_power") && value is false) continue;
@@ -75,10 +76,13 @@ public static partial class McpMod
                     + (valueKey == null ? "" : "=" + Convert.ToString(row.GetValueOrDefault(valueKey), CultureInfo.InvariantCulture)))))
                 : $"null ({reasons?.GetValueOrDefault(key) ?? "unavailable"})"));
         }
-        if (state.TryGetValue("stolen_card", out var stolen))
-            parts.Add("stolen card: " + (stolen is Dictionary<string, object?> stolenRow ? FormatRegisteredCardRow(stolenRow)
-                : state.GetValueOrDefault("stolen_card_readable") is true ? "none"
-                : $"null ({reasons?.GetValueOrDefault("stolen_card") ?? "unavailable"})"));
+        foreach (string key in new[] { "stolen_card", "selected_card" })
+        {
+            if (!state.TryGetValue(key, out var held)) continue;
+            parts.Add(key.Replace('_', ' ') + ": " + (held is Dictionary<string, object?> heldRow ? FormatRegisteredCardRow(heldRow)
+                : state.GetValueOrDefault(ReferenceReadableKeys[key]) is true ? "none"
+                : $"null ({reasons?.GetValueOrDefault(key) ?? "unavailable"})"));
+        }
         // sts2#1020: "vars: SelfDamage=2, Decrement=1". An empty set (most powers) is JSON-only;
         // a failed set or var shows null and its reason.
         if (state.TryGetValue("dynamic_vars", out var dynamicVars))

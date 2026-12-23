@@ -1475,7 +1475,7 @@
   },
   "history:OrbChanneledEntry": {
    "class": "out_of_scope",
-   "reason": "他キャラの仕組み（オーブ・矢・星・召喚）"
+   "reason": "オーブを作るごとの通知列は範囲外。この戦闘で所有者が作った種類ごとの数は player.combat_history.orbs_channeled_this_combat（schema 3.18.0）"
   },
   "history:PotionUsedEntry": {
    "class": "exposed",

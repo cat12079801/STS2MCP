@@ -14,6 +14,7 @@ namespace STS2_MCP;
 public static partial class McpMod
 {
     private const string SwipeStolenCardKey = "stolen_card";
+    private const string NightmareSelectedCardKey = "selected_card";
     private static int Checks;
     private static void Check(bool condition, string message)
     {
@@ -533,6 +534,49 @@ public static partial class McpMod
             && TryGetRegisteredCardUid(unseen, out string unveiledUid) && Equals(visibleRow["uid"], unveiledUid),
             "Swipe: the visible card can be published for the first time");
         Check(!Power(new ToricToughnessPower()).ContainsKey("stolen_card") && !Power(new PanachePower()).ContainsKey("played_cards"), "other powers carry none of these keys");
+    }
+
+    // sts2#2379: NightmarePower keeps a pileless copy; the row names the hand card and shows the copy's own values.
+    private static void RunNightmareContract()
+    {
+        BeginStateWarnings();
+        var original = new CardModel("BASH") { CurrentUpgradeLevel = 0, LocalCost = 2 };
+        RefreshCardUidRegistry(new CombatState());
+        string uid = GetStableCardUid(original);
+        var first = new NightmarePower();
+        var applied = Power(first);
+        Check(applied["selected_card"] == null && applied["selected_card_readable"] is true
+            && FormatPowerInternalState(applied).Contains("selected card: none"), "Nightmare: null before SetSelectedCard is a readable null");
+
+        var copy = new CardModel("BASH") { CloneOf = original, CurrentUpgradeLevel = 0, LocalCost = 1 };
+        first.Set(copy);
+        original.CurrentUpgradeLevel = 1; // the hand card changes later
+        var state = Power(first);
+        var row = (Dictionary<string, object?>)state["selected_card"]!;
+        var values = (Dictionary<string, object?>)row["copy"]!;
+        Check(Equals(row["uid"], uid) && row["uid_known"] is true && Equals(row["card_id"], "BASH")
+            && state["selected_card_readable"] is true, "Nightmare: uid is the chosen hand card");
+        Check(Equals(values["upgrade_level"], 0) && ((Dictionary<string, object?>)values["energy_cost"]!)["local"] is 1
+            && values.ContainsKey("internal_state") && !values.ContainsKey("uid"),
+            "Nightmare: copy holds the values kept by the power, not the hand card's current ones");
+        Check(!TryGetRegisteredCardUid(copy, out _), "Nightmare: the copy gets no uid");
+        Check(FormatPowerInternalState(state).Contains($"selected card: {uid}") && _stateWarnings.Count == 0, "Nightmare markdown");
+
+        var otherCard = new CardModel("DEFEND");
+        string otherUid = GetStableCardUid(otherCard);
+        var second = new NightmarePower();
+        second.Set(new CardModel("DEFEND") { CloneOf = otherCard });
+        Check(Equals(((Dictionary<string, object?>)Power(second)["selected_card"]!)["uid"], otherUid)
+            && Equals(((Dictionary<string, object?>)Power(first)["selected_card"]!)["uid"], uid), "Nightmare: each instance has its own card");
+
+        second.Set(new CardModel("DEFEND"));
+        var broken = Power(second);
+        Check(broken["selected_card"] == null && broken["selected_card_readable"] is false
+            && ((Dictionary<string, string>)broken["unavailable_reasons"]!).ContainsKey("selected_card"),
+            "Nightmare: a card without its source is a failed read");
+        first.SetData(null);
+        Check(Power(first)["selected_card_readable"] is false, "Nightmare: Data is not initialized by the read");
+        Check(!Power(new PanachePower()).ContainsKey("selected_card"), "other powers carry no selected_card");
     }
 
     // sts2#1034: Rend counts a power when TypeForCurrentAmount == Debuff && !(power is ITemporaryPower).
@@ -1326,6 +1370,7 @@ public static partial class McpMod
         RunRelicCounterContract();
         RunDampenContract();
         RunRendInputContract();
+        RunNightmareContract();
         var response = new Dictionary<string, object?>();
         EndStateWarnings(response);
         Check(response.ContainsKey("warnings"), "warnings attached to surviving response");
