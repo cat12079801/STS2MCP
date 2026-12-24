@@ -132,6 +132,18 @@ internal sealed class OpenCardSelection
             reasons.Add("no observed UID for the offered card instance");
         return null;
     }
+
+    // Grid cards use the shared registry without the choose screen's observation marker.
+    internal string? RegisteredGridUid(object card, Func<object, string?> registeredUid, List<string> reasons)
+    {
+        if (Candidates?.Any(candidate => ReferenceEquals(candidate, card)) != true)
+            reasons.Add("card was not among the offered instances");
+        else if (registeredUid(card) is { } uid)
+            return uid;
+        else
+            reasons.Add("no registered UID for the offered card instance");
+        return null;
+    }
 }
 
 internal static class OpenCardSelections

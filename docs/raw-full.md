@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.19.0",      // Contract version (semver) — see below
+  "schema": "3.20.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.19.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.20.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.19.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.20.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -363,6 +363,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   付与で数値が変わった札を持つと鏡の反射などの `random_effect_inputs` の候補が `null` になる不具合も直る。付与の無い札の出力は変わらない（`sts2#2392`）。
 - **3.19.0** — ダーヴの空っぽの檻の祝福に [`deck_targets`](#エンシェントのデッキ対象deck_targetsschema-1170)、
   その祝福から開く削除一覧に [`cards[].deck_index`](#取得時のデッキ選択の位置schema-350) を加える（`sts2#2425`）。
+- **3.20.0** — [戦闘の格子選択の確定行](#戦闘の格子選択の-uidschema-3200)の `offered[]`・`chosen[]` に
+  登録済みの `uid` を出す。対応を確認できない札は `uid: null` と行に欠測理由を出す（`sts2#2477`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -1684,6 +1686,7 @@ Markdown の History 行には正の集計値と取得失敗を出す。未完�
 戦闘中 choose の `selection` 行に付く `choice_identity`・`chooser_player_id`・`screen_observed` と UID の契約は
 [戦闘の試行と choose の識別](#戦闘の試行と-choose-の識別schema-1140) を参照。
 schema 1.14.0 から、`FromChooseACardScreen` の確定行の `offered` / `chosen` に `uid` が入るのは、画面で照合した呼出しの候補実体について登録済みの UID を確認できた場合に限る。
+戦闘中の `FromSimpleGrid` の UID は [戦闘の格子選択の UID](#戦闘の格子選択の-uidschema-3200) を参照。
 
 行にならないもの・順の注:
 
@@ -1715,6 +1718,19 @@ listener は AbstractModel の何もしない既定を走る）。ゲームは�
 Markdown は `battle` の末尾に `### Combat Log (last 15 of seq A-B)` と 1 行ずつの要約（詳細は JSON）。
 
 契約試験は [`tests/CombatLogContract`](../tests/CombatLogContract/README.md)。行が実機の順で出るか・patch が当たるかは実機で確かめる。
+
+#### 戦闘の格子選択の UID（schema 3.20.0）
+
+`battle.combat_log.rows[]` の `kind: "selection"`、`selector: "FromSimpleGrid"` の行は、
+`offered[]` と `chosen[]` の各札に `{card_id, pile, uid}` を出す。候補の引数と同じ参照で、
+戦闘の UID 登録簿に載っている札には、`card_select.cards[]` と同じ UID を出す。`pile` は行を作る時点の
+`CardModel.Pile` を読み、山に属さない札では `null` になる。照合は参照で行うため、同名の札や画面と候補引数の並び順の違いを扱える。
+
+候補外の札と未登録の札は `uid: null` になり、行の `unavailable_reasons`（文字列の配列）に理由が付く。
+候補が無い場合にも行に理由が付く。結果が空なら `chosen: []` と `skipped: true` を返す。`skipped` は結果の件数だけを表す。
+
+出典は v0.115.0 のデコンパイル `sts2-370a9fc5` の `CardSelectCmd.FromSimpleGrid`、
+`NSimpleCardSelectScreen.Create` / `CompleteSelection`、`CardModel.Pile` / `CombatState`。
 
 ### レリックの数値変数（追加、schema 3）
 

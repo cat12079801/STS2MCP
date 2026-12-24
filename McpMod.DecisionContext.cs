@@ -285,15 +285,21 @@ public static partial class McpMod
             row["opened_at_seq"] = record.OpenedAtLogSeq;
             if (record.Selector == OpenCardSelection.ChooseSelector)
             {
-                record.WriteChooseResult(row, attempt, chosen,
-                    card => new Dictionary<string, object?>
-                    {
-                        ["card_id"] = ((CardModel)card).Id.Entry,
-                        ["pile"] = ((CardModel)card).Pile?.Type.ToString()
-                    },
-                    card => TryGetRegisteredCardUid((CardModel)card, out var uid) ? uid : null);
+                record.WriteChooseResult(row, attempt, chosen, card => ReadCardFields((CardModel)card), ReadRegisteredUid);
                 return true;
             }
+            var gridReasons = record.Selector == nameof(CardSelectCmd.FromSimpleGrid) ? new List<string>() : null;
+            if (gridReasons != null && record.Candidates is not { Count: > 0 })
+                gridReasons.Add("no offered card instances recorded");
+
+            Dictionary<string, object?>? SelectionCardRef(CardModel card)
+            {
+                if (gridReasons == null) return LogCardRef(card);
+                var cardRef = ReadCardFields(card);
+                cardRef["uid"] = record.RegisteredGridUid(card, ReadRegisteredUid, gridReasons);
+                return cardRef;
+            }
+
             if (record.Pile is CardPile { Type: PileType.Draw })
             {
                 // The candidates of a draw-pile selection, in the order given, would be the draw order.
@@ -307,7 +313,7 @@ public static partial class McpMod
                 var offered = record.Candidates ?? record.Offered;
                 row["offered"] = offered?.Select(c => c switch
                 {
-                    CardModel card => LogCardRef(card),
+                    CardModel card => SelectionCardRef(card),
                     RelicModel relic => new Dictionary<string, object?> { ["relic_id"] = relic.Id.Entry },
                     _ => null
                 }).ToList();
@@ -317,17 +323,26 @@ public static partial class McpMod
             bool fromDraw = record.Pile is CardPile { Type: PileType.Draw };
             var picked = chosen switch
             {
-                CardModel card => new List<object?> { LogCardRef(card) },
+                CardModel card => new List<object?> { SelectionCardRef(card) },
                 // A draw-pile selection the game decides itself (FromCombatPile with no more cards than MinSelect) returns
                 // them in the pile's order: list them in the draw pile's display order instead.
                 List<CardModel> cards => (fromDraw ? OrderPileCardsForDisplay(cards, PileType.Draw) : cards)
-                    .Select(c => (object?)LogCardRef(c)).ToList(),
+                    .Select(c => (object?)SelectionCardRef(c)).ToList(),
                 RelicModel relic => new List<object?> { new Dictionary<string, object?> { ["relic_id"] = relic.Id.Entry } },
                 _ => new List<object?>()
             };
             row["chosen"] = picked;
             row["skipped"] = picked.Count == 0;
+            if (gridReasons is { Count: > 0 }) row["unavailable_reasons"] = gridReasons.Distinct().ToList();
             return true;
         });
+
+        static Dictionary<string, object?> ReadCardFields(CardModel card) => new()
+        {
+            ["card_id"] = card.Id.Entry,
+            ["pile"] = card.Pile?.Type.ToString()
+        };
+        static string? ReadRegisteredUid(object card) =>
+            TryGetRegisteredCardUid((CardModel)card, out var uid) ? uid : null;
     }
 }

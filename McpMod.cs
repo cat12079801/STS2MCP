@@ -169,7 +169,8 @@ public static partial class McpMod
     /// 3.18.1: Enchanted cards outside the combat piles, and their upgraded and downgraded previews, print the enchanted
     /// numbers whether or not the game has drawn them; the Mirror's candidates no longer go missing (sts2#2392).
     /// 3.19.0: Deck targets for Darv's Empty Cage and deck positions on the removal grid it opens (sts2#2425).
-    public const string StateSchema = "3.19.0";
+    /// 3.20.0: Registered UIDs and missing UID reasons for combat grid selection log rows (sts2#2477).
+    public const string StateSchema = "3.20.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

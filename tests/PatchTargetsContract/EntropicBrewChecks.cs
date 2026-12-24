@@ -108,6 +108,7 @@ static class EntropicBrewChecks
         combat.AddCreature(owner.Creature);
         combat.AddCreature(ally.Creature);
         CombatReconstructionChecks.Run(mod, check, owner);
+        GridSelectionLogChecks.Run(mod, check, owner);
         KnownDrawTopChecks.Run(mod, check, owner);
         TurnNightmareOrbChecks.Run(mod, check, owner);
         var belt = (List<PotionModel?>)typeof(Player).GetField("_potionSlots", PrivateInstance)!.GetValue(owner)!;

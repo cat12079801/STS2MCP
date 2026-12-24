@@ -4,6 +4,7 @@ public static partial class McpMod
 {
     private static void CheckChoiceIdentity()
     {
+        CheckGridChoiceUid();
         CombatLogStore.Clear();
         OpenCardSelections.Clear();
         object combat = new(), chooser = new(), context = new();
@@ -170,4 +171,43 @@ public static partial class McpMod
         OpenCardSelections.Clear();
         CombatLogStore.Clear();
     }
+
+    private static void CheckGridChoiceUid()
+    {
+        var first = new GridCard("CARD");
+        var second = new GridCard("CARD");
+        var outside = new GridCard("CARD");
+        var unseen = new GridCard("CARD");
+        var registered = new Dictionary<object, string>(ReferenceEqualityComparer.Instance)
+        {
+            [first] = "CARD#g1",
+            [second] = "CARD#g2",
+            [outside] = "CARD#g3"
+        };
+        var lookedUp = new List<object>();
+        string? RegisteredUid(object card)
+        {
+            lookedUp.Add(card);
+            return registered.GetValueOrDefault(card);
+        }
+        var selection = new OpenCardSelection
+        {
+            Selector = "FromSimpleGrid", Context = new object(), Player = new object(),
+            Candidates = [second, unseen, first]
+        };
+        var reasons = new List<string>();
+        Check(!selection.ScreenObserved && first.Equals(second)
+            && selection.RegisteredGridUid(second, RegisteredUid, reasons) == "CARD#g2"
+            && selection.RegisteredGridUid(first, RegisteredUid, reasons) == "CARD#g1" && reasons.Count == 0,
+            "格子は choose の画面観測フラグに依存せず、逆順の同名札を参照で照合する");
+        Check(selection.RegisteredGridUid(outside, RegisteredUid, reasons) == null
+            && reasons.SequenceEqual(["card was not among the offered instances"]) && lookedUp.Count == 2,
+            "値が等しく登録済みでも候補外の実体は登録簿を引かない");
+        reasons.Clear();
+        Check(selection.RegisteredGridUid(unseen, RegisteredUid, reasons) == null
+            && reasons.SequenceEqual(["no registered UID for the offered card instance"])
+            && ReferenceEquals(lookedUp.Last(), unseen), "候補の実体でも登録済みの UID が無ければ理由付きで欠測にする");
+    }
+
+    private sealed record GridCard(string Id);
 }
