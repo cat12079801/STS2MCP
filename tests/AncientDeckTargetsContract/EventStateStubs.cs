@@ -61,7 +61,7 @@ namespace MegaCrit.Sts2.Core.Models
         }
     }
 
-    public sealed class AncientEventModel(ModelId id, LocString title) : EventModel(id, title);
+    public class AncientEventModel(ModelId id, LocString title) : EventModel(id, title);
 }
 
 namespace Godot
@@ -109,6 +109,7 @@ namespace MegaCrit.Sts2.Core.Localization.DynamicVars
 
 namespace MegaCrit.Sts2.Core.Models.Events
 {
+    public sealed class Darv() : AncientEventModel(new("DARV"), new("ダーヴ"));
     public sealed class CrystalSphere() : EventModel(new("CRYSTAL_SPHERE"), new("水晶玉"));
     public sealed class SelfHelpBook() : EventModel(new("SELF_HELP_BOOK"), new("自己啓発本"));
     public sealed class StoneOfAllTime() : EventModel(new("STONE_OF_ALL_TIME"), new("万古の石"));

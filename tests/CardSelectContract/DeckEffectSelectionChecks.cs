@@ -228,6 +228,149 @@ public static partial class McpMod
         Match(Read(upgrade), 1);
         run.GameMode = GameMode.Blitz;
         Check(!Rows(Read(upgrade))[0].ContainsKey("deck_index"), "Blitz adds no deck indices");
+        run.GameMode = GameMode.Standard;
+
+        int cageChecks = Checks;
+        var sameStrike = new CardModel("STRIKE") { Owner = player };
+        var clumsy = new CardModel("CLUMSY") { Owner = player, Type = CardType.Curse };
+        CardModel[] cageDeck = [strike, sameStrike, clumsy];
+        SetDeck(cageDeck);
+        var darv = ShowEvent(new Darv(), "FromDeckForRemoval", "unused");
+        var darvRoom = run.CurrentRoom;
+        var cage = OpenContext("FromDeckForRemoval", "relic", "EmptyCage", "EMPTY_CAGE", "AfterObtained");
+        cage["call_stack"] = new List<string> { "AncientEventModel.<RelicOption" };
+        var cageGrid = new NDeckCardSelectScreen(new NCardGrid(new[] { clumsy, strike, sameStrike })) { PreviewAtLimit = true };
+        cageGrid.SetPrefs(2, 2);
+        state = Read(cageGrid);
+        Check(Rows(state).All(row => row.GetValueOrDefault("deck_index") is int),
+            "Empty Cage publishes each candidate's deck_index from the DARV blessing");
+        Match(state, 2, 0, 1);
+        Check(!state.ContainsKey("pickup_transform"), "Empty Cage uses the removal grid");
+        Check(Equals(ExecuteSelectGridCard(cageGrid, 2)["status"], "ok") && ReferenceEquals(cageGrid.LastCard, sameStrike),
+            "action index identifies the second identical Strike");
+        state = Read(cageGrid);
+        Match(state, 2, 0, 1);
+        Check(Equals(state["selected_count"], 1) && Rows(state)[2]["selected"] is true && state["preview_showing"] is false,
+            "partial selection keeps the same deck indices");
+        Check(Equals(ExecuteSelectGridCard(cageGrid, 1)["status"], "ok") && ReferenceEquals(cageGrid.LastCard, strike),
+            "action index identifies the first identical Strike");
+        state = Read(cageGrid);
+        Match(state, 2, 0, 1);
+        Check(state["preview_showing"] is true && state["can_confirm"] is true && Equals(state["required_count"], 2)
+            && ((List<Dictionary<string, object?>>)state["preview_cards"]!).Count == 2, "two selections open the confirmation preview");
+
+        cage["call_stack"] = new List<string> { "AncientEventModel.RelicOption" };
+        DeckDecision!["selector"] = "FromDeckGeneric";
+        DeckDecision["outer_selectors"] = new List<string> { "FromDeckForRemoval" };
+        Match(Read(cageGrid), 2, 0, 1);
+        DeckDecision["outer_selectors"] = new List<string>();
+        Unconfirmed(cageGrid);
+        DeckDecision["selector"] = "FromDeckForRemoval";
+        cage["call_stack"] = new List<string> { "RelicReward.OnSelect" };
+        Unconfirmed(cageGrid);
+        cage["call_stack"] = new List<string> { "RelicConsoleCmd.Process" };
+        Unconfirmed(cageGrid);
+        cage.Remove("call_stack");
+        Unconfirmed(cageGrid);
+        cage["call_stack"] = new List<string> { "AncientEventModel.RelicOption" };
+        cage["method"] = "Other";
+        Unconfirmed(cageGrid);
+        cage["method"] = "AfterObtained";
+        foreach (string field in new[] { "kind", "model_type", "model_id" })
+        {
+            var expected = cage[field];
+            cage[field] = "other";
+            Check(Rows(Read(cageGrid)).All(row => !row.ContainsKey("deck_index")), $"Empty Cage requires the opener's {field}");
+            cage[field] = expected;
+        }
+        DeckDecision["chooser_player_id"] = "2";
+        Unconfirmed(cageGrid);
+        DeckDecision["chooser_player_id"] = "1";
+        DeckDecision["in_combat"] = true;
+        Unconfirmed(cageGrid);
+        DeckDecision["in_combat"] = false;
+        DeckDecision["known"] = false;
+        Unconfirmed(cageGrid);
+        DeckDecision["known"] = true;
+        DeckDecision["screen"] = "other";
+        Unconfirmed(cageGrid);
+        DeckDecision["screen"] = "deck";
+        darv.IsFinished = true;
+        Unconfirmed(cageGrid);
+        darv.IsFinished = false;
+        darv.Owner = run.Players[1];
+        Unconfirmed(cageGrid);
+        darv.Owner = player;
+        var canonicalDarv = darv.CanonicalInstance;
+        darv.CanonicalInstance = new Darv();
+        Unconfirmed(cageGrid);
+        darv.CanonicalInstance = canonicalDarv;
+        RunManager.Instance.IsChangingRooms = true;
+        Unconfirmed(cageGrid);
+        RunManager.Instance.IsChangingRooms = false;
+        run.CurrentRoom = new AbstractRoom();
+        Check(Rows(Read(cageGrid)).All(row => !row.ContainsKey("deck_index")), "Empty Cage in another room has no positions");
+        run.CurrentRoom = darvRoom;
+        Check(Rows(Read(upgrade)).All(row => !row.ContainsKey("deck_index")), "Empty Cage requires the removal screen class");
+        run.GameMode = GameMode.Blitz;
+        Check(Rows(Read(cageGrid)).All(row => !row.ContainsKey("deck_index")), "Empty Cage in Blitz has no positions");
+        run.GameMode = GameMode.Standard;
+
+        void UnresolvedRows(CardModel[] candidates, int failedRow, string reason)
+        {
+            var unresolved = Read(new NDeckCardSelectScreen(new NCardGrid(candidates)));
+            var rows = Rows(unresolved);
+            Check(rows.All(row => row.GetValueOrDefault("deck_index") == null)
+                && unresolved.GetValueOrDefault("unavailable_reasons") is Dictionary<string, string> reasons
+                && reasons.ContainsKey("deck_index"), reason);
+            Check(rows[failedRow].GetValueOrDefault("unavailable_reasons") is Dictionary<string, string> rowReasons
+                && rowReasons.ContainsKey("deck_index"), "failed candidate retains the row-level deck_index reason");
+        }
+
+        var copy = new CardModel("STRIKE") { Owner = player, Pile = player.Deck };
+        UnresolvedRows([clumsy, strike, copy], 2, "a display-identical copy invalidates the Empty Cage join");
+        UnresolvedRows([clumsy, strike, strike], 1, "a duplicate grid reference invalidates the Empty Cage join");
+        cageDeck[1] = strike;
+        UnresolvedRows([clumsy, strike], 1, "a duplicate deck reference invalidates the Empty Cage join");
+        cageDeck[1] = sameStrike;
+        sameStrike.Owner = run.Players[1];
+        UnresolvedRows([clumsy, strike, sameStrike], 2, "another player's card invalidates the Empty Cage join");
+        sameStrike.Owner = player;
+        sameStrike.Pile = new(PileType.Deck);
+        UnresolvedRows([clumsy, strike, sameStrike], 2, "a card from another pile invalidates the Empty Cage join");
+        sameStrike.Pile = player.Deck;
+        player.Deck = null;
+        UnresolvedRows([clumsy, strike, sameStrike], 0, "an unreadable deck invalidates the Empty Cage join");
+        SetDeck(cageDeck);
+        var unreadable = Read(new NDeckCardSelectScreen(null));
+        Check(unreadable["cards"] == null && unreadable.GetValueOrDefault("unavailable_reasons") is Dictionary<string, string> missing
+            && missing.ContainsKey("deck_index"), "an unreadable grid has a screen-level reason");
+        Match(Read(cageGrid), 2, 0, 1);
+
+        _headlessRun = new HeadlessRunView();
+        try
+        {
+            var grid = new HeadlessGrid("FromDeckGeneric", [clumsy, strike, sameStrike], [2], 2, 2,
+                Cancelable: false, ManualConfirm: false, Preview: false, null, null, null, null);
+            DeckDecision["selector"] = grid.Method;
+            DeckDecision["outer_selectors"] = new List<string> { "FromDeckForRemoval" };
+            var result = new Dictionary<string, object?>();
+            AttachHeadlessGrid(result, run, grid);
+            state = (Dictionary<string, object?>)result["card_select"]!;
+            Match(state, 2, 0, 1);
+            Check(Equals(state["selected_count"], 1) && Rows(state)[2]["selected"] is true,
+                "headless removal uses the actual GridCards references and selection");
+            copy.Pile = player.Deck;
+            AttachHeadlessGrid(result, run, grid with { Cards = [clumsy, strike, copy] });
+            state = (Dictionary<string, object?>)result["card_select"]!;
+            Check(Rows(state).All(row => row.GetValueOrDefault("deck_index") == null)
+                && state.GetValueOrDefault("unavailable_reasons") is Dictionary<string, string> reasons
+                && reasons.ContainsKey("deck_index"), "headless removal rejects a partial join");
+            Check(_headlessRun.GridCards == null, "headless candidate references are cleared after the read");
+        }
+        finally { _headlessRun = null; }
+
+        Console.WriteLine($"Empty Cage deck selection: {Checks - cageChecks} checks passed (included in CardSelectContract)");
 
         DeckDecision = null;
         LocalContext.NetId = null;

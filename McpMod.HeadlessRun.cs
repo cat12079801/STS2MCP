@@ -496,7 +496,7 @@ public static partial class McpMod
         var decision = BuildDecisionContext(simple ? "simple_grid" : "deck", null, run,
             state.GetValueOrDefault("choice_source") as Dictionary<string, object?>);
         state["decision_context"] = decision;
-        var deckPlayer = ReadDeckEffectSelectionPlayer(screen, run, player, decision, out var unavailable);
+        var deckPlayer = ReadDeckEffectSelectionPlayer(screen, run, player, decision, out var unavailable, out bool emptyCage);
         bool deckEffect = deckPlayer != null;
         bool enchant = screen is NDeckEnchantSelectScreen;
         if (enchant)
@@ -512,7 +512,8 @@ public static partial class McpMod
         _headlessRun!.GridCards = grid.Cards;
         try
         {
-            state["cards"] = BuildCardSelectCardRows(screen, chosen, deckPlayer, enchant, deckEffect);
+            state["cards"] = BuildCardSelectCardRows(screen, chosen, deckPlayer, enchant, deckEffect,
+                completeDeckJoinState: emptyCage && deckEffect ? state : null);
             AttachPickupTransform(state, screen, MatchAncientPickup(screen, run, decision), deckPlayer, unavailable,
                 grid.Selected.Select(index => grid.Cards[index]).ToList());
         }

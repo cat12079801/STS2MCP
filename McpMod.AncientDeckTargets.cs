@@ -4,7 +4,11 @@ using System.Linq;
 using System.Text;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 using Swift = MegaCrit.Sts2.Core.Models.Enchantments.Swift;
 using Imbued = MegaCrit.Sts2.Core.Models.Enchantments.Imbued;
 
@@ -12,11 +16,32 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    private static bool IsAncientDeckOfferInScope(int index, NEventOptionButton button,
+        EventRoom room, RunState run, Player? player)
+    {
+        if (button.Option.Relic is not EmptyCage)
+            return true;
+        if (room.CanonicalEvent is not Darv || run.GameMode == GameMode.Blitz || !button.IsEnabled
+            || button.Option.IsLocked || button.Option.IsProceed)
+            return false;
+
+        string path = "event_room";
+        try
+        {
+            return ReadCurrentEventOption(index, button, room, run, player, ref path, skipChosenPage: true) != null;
+        }
+        catch (Exception ex)
+        {
+            Warn($"event.options[{index}].deck_targets.{path}", ex);
+            return false;
+        }
+    }
+
     private static void AttachAncientDeckTargets(Dictionary<string, object?> option, bool isPresentedAncient,
         RelicModel relic, Player? localPlayer, Dictionary<string, object?>? playerState)
     {
         if (!isPresentedAncient || relic is not (BeautifulBracelet or ElectricShrymp or NeowsTalisman
-            or LeafyPoultice or Astrolabe or PandorasBox or PaelsTooth))
+            or LeafyPoultice or Astrolabe or PandorasBox or PaelsTooth or EmptyCage))
             return;
 
         var rows = new List<Dictionary<string, object?>>();
@@ -75,6 +100,7 @@ public static partial class McpMod
                         Read("is_removable", () => card.IsRemovable);
                         break;
                     case PaelsTooth:
+                    case EmptyCage:
                         Read("is_removable", () => card.IsRemovable);
                         break;
                 }

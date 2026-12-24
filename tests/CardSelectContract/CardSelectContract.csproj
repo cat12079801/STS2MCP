@@ -36,6 +36,7 @@
       <_FormattingSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.Formatting.cs'))</_FormattingSource>
       <_ModSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.cs'))</_ModSource>
       <_WaitSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.ActionWait.cs'))</_WaitSource>
+      <_HeadlessSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.HeadlessRun.cs'))</_HeadlessSource>
     </PropertyGroup>
     <ItemGroup>
       <!-- Compile the adjacent capstone and grid branches from the run state builder. -->
@@ -68,10 +69,14 @@
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_ModSource), '(?ms)^    internal static string StateFingerprint\(.*?^    \}').Value)))" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_WaitSource), '(?ms)^    private sealed class ActionDeadline\(.*?^    \}').Value)))" />
       <_CardSelectContractMethod Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_WaitSource), '(?ms)^    private static void AppendSettleResult\(.*?^    \}').Value)))" />
+      <_HeadlessContractRecord Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HeadlessSource), '(?ms)^public sealed record HeadlessGrid\(.*?\);').Value)))" />
+      <_HeadlessContractMethods Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_HeadlessSource), '(?ms)^    private static NCardGridSelectionScreen HeadlessGridScreen\(.*?(?=^    private static List&lt;Dictionary&lt;string, object\?&gt;&gt; HeadlessPreviewCards)').Value)))" />
     </ItemGroup>
     <WriteLinesToFile File="$(IntermediateOutputPath)CardSelectContractSource.g.cs" Lines="#nullable enable;using System.Text%3B;using System.Text.Json%3B;using Godot%3B;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Entities.RestSite%3B;using MegaCrit.Sts2.Core.Models%3B;using MegaCrit.Sts2.Core.Models.Events%3B;using MegaCrit.Sts2.Core.Nodes.Cards.Holders%3B;using MegaCrit.Sts2.Core.Nodes.CommonUi%3B;using MegaCrit.Sts2.Core.Nodes.Events%3B;using MegaCrit.Sts2.Core.Nodes.GodotExtensions%3B;using MegaCrit.Sts2.Core.Nodes.RestSite%3B;using MegaCrit.Sts2.Core.Nodes.Rooms%3B;using MegaCrit.Sts2.Core.Nodes.Screens%3B;using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection%3B;using MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen%3B;using MegaCrit.Sts2.Core.Nodes.Screens.Overlays%3B;using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu%3B;using MegaCrit.Sts2.Core.Nodes.Screens.Settings%3B;using MegaCrit.Sts2.Core.Rooms%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_CardSelectContractMethod);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)CardSelectContractSource.g.cs" />
+      <Compile Include="$(IntermediateOutputPath)HeadlessCardSelectContractSource.g.cs" />
     </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)HeadlessCardSelectContractSource.g.cs" Lines="#nullable enable;using System.Runtime.CompilerServices%3B;using MegaCrit.Sts2.Core.Models%3B;using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;@(_HeadlessContractRecord);public static partial class McpMod;{;@(_HeadlessContractMethods);}" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 </Project>

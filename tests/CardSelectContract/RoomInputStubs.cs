@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -155,7 +156,7 @@ namespace STS2_MCP
     {
         internal NEventRoom EventUi => throw new InvalidOperationException("Headless event UI is unavailable in this contract");
         internal bool RestCanProceed => throw new InvalidOperationException("Headless rest-site input is unavailable in this contract");
-        internal IReadOnlyList<CardModel>? GridCards => throw new InvalidOperationException("Headless grid is unavailable in this contract");
+        internal IReadOnlyList<CardModel>? GridCards { get; set; }
     }
 
     // Unrelated state enrichments and proceed routes are exercised by their own contracts.
@@ -173,6 +174,12 @@ namespace STS2_MCP
         private static void AttachHeadlessRoomInput(Dictionary<string, object?> state, AbstractRoom room,
             List<Dictionary<string, object?>> options) =>
             throw new InvalidOperationException("Headless room input is unavailable in this contract");
+        private static readonly Dictionary<Type, NCardGridSelectionScreen> HeadlessGridScreens = new();
+        private static void AttachHeadlessPrompt(Dictionary<string, object?> state, string? table, string? key) { }
+        private static void SetHeadlessField(object node, Type type, string name, object? value)
+            => throw new InvalidOperationException("The headless contract uses a removal grid");
+        private static List<Dictionary<string, object?>> HeadlessPreviewCards(HeadlessGrid grid)
+            => throw new InvalidOperationException("The headless contract reads before the preview");
 
         private const int MainThreadTimeoutMs = 100;
         private const int SettleNoChangeGiveUpMs = 0;
@@ -187,6 +194,8 @@ namespace STS2_MCP
         private static string? SafeGetText(Func<TestText?> read) => read()?.Text;
         private static List<Dictionary<string, object?>> BuildHoverTips(IEnumerable<object> tips) => [];
         private static void AttachEventOptionWillKillPlayer(Dictionary<string, object?> row, int index, EventOption option, Player? player) { }
+        private static bool IsAncientDeckOfferInScope(int index, NEventOptionButton button,
+            EventRoom room, RunState run, Player? player) => true;
         private static void AttachAncientDeckTargets(Dictionary<string, object?> row, bool visible, RelicModel relic, Player? player,
             Dictionary<string, object?>? playerState) { }
         private static void AttachEventEnchantmentOption(Dictionary<string, object?> row, int index, NEventOptionButton button,

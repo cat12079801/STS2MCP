@@ -2494,7 +2494,8 @@ public static partial class McpMod
                     optData["relic_description"] = SafeGetText(() => relic.DynamicDescription);
                     // NEventRoom sets up the button nodes before the dialogue shows them.
                     AttachAncientDeckTargets(optData, isAncient && !inDialogue && !opt.WasChosen &&
-                        IsNodeVisible(button), relic, localPlayer, playerState);
+                        IsNodeVisible(button) && IsAncientDeckOfferInScope(index, button, eventRoom, runState, localPlayer),
+                        relic, localPlayer, playerState);
                 }
                 optData["keywords"] = BuildHoverTips(opt.HoverTips);
                 AttachEventEnchantmentOption(optData, index, button, eventRoom, runState, localPlayer, playerState);
@@ -3429,7 +3430,7 @@ public static partial class McpMod
         state["decision_context"] = decision;
 
         Player? deckPlayer = ReadDeckEffectSelectionPlayer(screen, runState, localPlayer, decision,
-            out string? deckIndexUnavailable);
+            out string? deckIndexUnavailable, out bool emptyCage);
         bool deckEffectSelection = deckPlayer != null;
         bool enchantSelection = screen is NDeckEnchantSelectScreen && runState.GameMode != GameMode.Blitz;
         if (enchantSelection && screen is NDeckEnchantSelectScreen enchantScreen)
@@ -3439,7 +3440,8 @@ public static partial class McpMod
         }
         if (deckIndexUnavailable != null)
             RecordInternalStateFailure(state, "deck_index", new InvalidOperationException(deckIndexUnavailable), "card_select");
-        state["cards"] = BuildCardSelectCardRows(screen, selection, deckPlayer, enchantSelection, deckEffectSelection);
+        state["cards"] = BuildCardSelectCardRows(screen, selection, deckPlayer, enchantSelection, deckEffectSelection,
+            completeDeckJoinState: emptyCage && deckEffectSelection ? state : null);
         // The set's own enumeration is what CompleteSelection hands to the relic.
         AttachPickupTransform(state, screen, MatchAncientPickup(screen, runState, decision), deckPlayer,
             deckIndexUnavailable, selection);

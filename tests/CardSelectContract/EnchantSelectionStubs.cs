@@ -50,6 +50,7 @@ namespace MegaCrit.Sts2.Core.Models.Relics
 {
     public sealed class DollysMirror : RelicModel;
     public sealed class PaelsTooth : RelicModel;
+    public sealed class EmptyCage : RelicModel;
     public sealed class YummyCookie : RelicModel;
     public sealed class Pomander : RelicModel;
     public sealed class NewLeaf : RelicModel;
@@ -144,7 +145,7 @@ namespace STS2_MCP
             => screen is TestSelectScreen { Preview: true } preview ? [preview] : [];
         private static void AddPreviewCardsFromContainer(TestSelectScreen screen, List<Dictionary<string, object?>> cards)
         {
-            if (screen.LastCard is { } card)
+            foreach (var card in GetCardSelectSelection(screen) ?? [])
                 cards.Add(BuildCardInfo(new(card.Id.Entry)));
         }
         private static NBackButton GetCardSelectPreviewCancel(TestSelectScreen screen) => new();

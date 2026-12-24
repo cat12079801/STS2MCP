@@ -168,7 +168,8 @@ public static partial class McpMod
     /// Nightmare (status[].selected_card), and orbs_channeled_this_combat in player.combat_history (sts2#2379).
     /// 3.18.1: Enchanted cards outside the combat piles, and their upgraded and downgraded previews, print the enchanted
     /// numbers whether or not the game has drawn them; the Mirror's candidates no longer go missing (sts2#2392).
-    public const string StateSchema = "3.18.1";
+    /// 3.19.0: Deck targets for Darv's Empty Cage and deck positions on the removal grid it opens (sts2#2425).
+    public const string StateSchema = "3.19.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

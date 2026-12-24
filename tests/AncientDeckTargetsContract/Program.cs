@@ -3,9 +3,15 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Enchantments;
+using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace STS2_MCP;
 
@@ -124,6 +130,7 @@ public static partial class McpMod
         ModelDb.FailLookup = false;
         Check(RowsFor(new BeautifulBracelet()).GetArrayLength() == cards.Length, "next read recovers independently");
 
+        CheckEmptyCageOffer();
         CheckWiring();
         Console.WriteLine($"Ancient deck targets: {_checks} checks passed.");
         CheckEventBody();
@@ -141,6 +148,116 @@ public static partial class McpMod
         Console.WriteLine("Event option keys and lethal verdict contract checks passed (solo and multiplayer).");
         Console.WriteLine("Event enchantment targets contract checks passed (solo and multiplayer).");
         Console.WriteLine($"AncientDeckTargetsContract: {_checks} checks passed");
+    }
+
+    private static void CheckEmptyCageOffer()
+    {
+        CardModel[] cards =
+        [
+            new("STRIKE_IRONCLAD", CardType.Attack) { UpgradeLevel = 1 },
+            new("STRIKE_IRONCLAD", CardType.Attack) { Attached = new EnchantmentModel("MOMENTUM") },
+            new("CLUMSY", CardType.Curse),
+            new("ASCENDERS_BANE", CardType.Curse) { Eternal = true }
+        ];
+        var run = new RunState();
+        var player = new Player(new CardPile(cards)) { RunState = run };
+        run.Players = [player];
+        var canonical = new Darv();
+        var local = new Darv { CanonicalInstance = canonical, Owner = player };
+        var room = new EventRoom(canonical, local);
+        run.CurrentRoom = room;
+        var option = new EventOption(new("空っぽの檻"), new("2枚削除")) { Relic = new EmptyCage() };
+        var button = new NEventOptionButton(option) { Event = local };
+        var layout = new NAncientEventLayout();
+        var ui = new NEventRoom { Layout = layout, Buttons = [button] };
+        NEventRoom.Instance = ui;
+        var playerState = PublishDeck(cards);
+
+        (JsonElement Option, JsonElement Snapshot, string Markdown) Read(EventRoom? current = null)
+        {
+            BeginStateWarnings();
+            var state = BuildEventState(current ?? room, run, player, playerState);
+            EndStateWarnings(state);
+            var markdown = new StringBuilder();
+            FormatEventMarkdown(markdown, state);
+            var snapshot = JsonSerializer.SerializeToElement(state, WireOptions);
+            return (snapshot.GetProperty("options")[0], snapshot, markdown.ToString());
+        }
+
+        void Absent(string reason, EventRoom? current = null)
+            => Check(!Read(current).Option.TryGetProperty("deck_targets", out _), reason);
+
+        local.CurrentOptions = [option];
+        var offered = Read();
+        Check(offered.Option.TryGetProperty("deck_targets", out var targets),
+            "DARV's available Empty Cage option publishes deck_targets");
+        Check(targets.GetProperty("known").GetBoolean() && !targets.GetProperty("unavailable_reasons").EnumerateObject().Any(),
+            "Empty Cage has a verified local deck");
+        var rows = targets.GetProperty("rows");
+        Check(rows.EnumerateArray().Select(row => row.GetProperty("deck_index").GetInt32()).SequenceEqual([0, 1, 2, 3])
+            && rows.EnumerateArray().Select(row => row.GetProperty("card_id").GetString()).SequenceEqual(cards.Select(card => card.Id.Entry)),
+            "Empty Cage joins every public deck position and ID");
+        Check(rows[0].GetProperty("enchantment_id").ValueKind == JsonValueKind.Null
+            && rows[1].GetProperty("enchantment_id").GetString() == "MOMENTUM", "Empty Cage includes the enchantment ID");
+        CheckBools(rows, "is_removable", [true, true, true, false]);
+
+        button.Visible = false;
+        Absent("hidden button has no Empty Cage targets");
+        button.Visible = true;
+        button.IsEnabled = false;
+        Absent("disabled button has no Empty Cage targets");
+        button.IsEnabled = true;
+        layout.Hitbox!.Visible = layout.Hitbox.IsEnabled = true;
+        Absent("dialogue has no Empty Cage targets");
+        layout.Hitbox.Visible = layout.Hitbox.IsEnabled = false;
+        option.WasChosen = true;
+        Absent("used button has no Empty Cage targets");
+        option.WasChosen = false;
+        foreach (var invalid in new[] { option with { IsLocked = true }, option with { IsProceed = true } })
+        {
+            local.CurrentOptions = [invalid];
+            ui.Buttons = [new(invalid) { Event = local }];
+            Absent("locked and proceed options have no Empty Cage targets");
+        }
+        ui.Buttons = [button];
+        local.CurrentOptions = [option with { }];
+        Absent("a stale button has no Empty Cage targets");
+        local.CurrentOptions = [option];
+        local.Owner = new Player(player.Deck) { NetId = 2, RunState = run };
+        Absent("another player's offer has no Empty Cage targets");
+        local.Owner = player;
+        local.IsFinished = true;
+        Absent("finished DARV has no Empty Cage targets");
+        local.IsFinished = false;
+        RunManager.Instance.IsChangingRooms = true;
+        Absent("changing rooms has no Empty Cage targets");
+        RunManager.Instance.IsChangingRooms = false;
+        run.GameMode = GameMode.Blitz;
+        Absent("Blitz has no Empty Cage targets");
+        run.GameMode = GameMode.Standard;
+        var other = new AncientEventModel(new("OTHER"), new("別のエンシェント")) { Owner = player, CurrentOptions = [option] };
+        var otherRoom = new EventRoom(other, other);
+        run.CurrentRoom = otherRoom;
+        button.Event = other;
+        Absent("another Ancient has no Empty Cage targets", otherRoom);
+        run.CurrentRoom = room;
+        button.Event = local;
+
+        playerState = PublishDeck(cards[..^1]);
+        CheckFailure(Read(), "player.deck", optionIndex: 0);
+        playerState = PublishDeck(cards);
+        var published = (List<Dictionary<string, object?>>)playerState["deck"]!;
+        published[1]["index"] = 0;
+        CheckFailure(Read(), "rows[1].card_id", optionIndex: 0);
+        published[1]["index"] = 1;
+        published[1]["id"] = "DEFEND_IRONCLAD";
+        CheckFailure(Read(), "rows[1].card_id", optionIndex: 0);
+        published[1]["id"] = cards[1].Id.Entry;
+        cards[2].FailRemovalRead = true;
+        CheckFailure(Read(), "rows[2].is_removable", optionIndex: 0);
+        cards[2].FailRemovalRead = false;
+        Check(offered.Snapshot.GetRawText() == Read().Snapshot.GetRawText(), "Empty Cage recovers after read errors");
+        NEventRoom.Instance = null;
     }
 
     private static Dictionary<string, object?> PublishDeck(IReadOnlyList<CardModel> cards) => new()
@@ -165,14 +282,14 @@ public static partial class McpMod
         return (snapshot.GetProperty("option"), snapshot, markdown.ToString());
     }
 
-    private static void CheckFailure((JsonElement Option, JsonElement Snapshot, string Markdown) result, string path)
+    private static void CheckFailure((JsonElement Option, JsonElement Snapshot, string Markdown) result, string path, int optionIndex = 2)
     {
         var targets = result.Option.GetProperty("deck_targets");
         Check(!targets.GetProperty("known").GetBoolean() && targets.GetProperty("rows").GetArrayLength() == 0,
             $"{path}: a failure never publishes partial rows");
         Check(targets.GetProperty("unavailable_reasons").TryGetProperty(path, out var reason)
             && reason.GetString()!.StartsWith("InvalidOperationException"), $"{path}: reports the failing field");
-        Check(result.Snapshot.GetProperty("warnings")[0].GetString()!.StartsWith($"event.options[2].deck_targets.{path}:"),
+        Check(result.Snapshot.GetProperty("warnings")[0].GetString()!.StartsWith($"event.options[{optionIndex}].deck_targets.{path}:"),
             $"{path}: warning identifies option and field");
         Check(result.Markdown.Contains($"Deck targets: unavailable ({path})"), $"{path}: Markdown reports the failure");
     }
@@ -186,15 +303,19 @@ public static partial class McpMod
         string state = Source("StateBuilder");
         string multiplayer = Source("MultiplayerState");
         string markdown = Source("Formatting");
+        string headless = Source("HeadlessRun");
         Check(state.Contains("FindAll<NEventOptionButton>(uiRoom)") && state.Contains("var opt = button.Option;")
             && state.Contains("if (opt.Relic is { } relic)")
             && state.Contains("AttachAncientDeckTargets(optData, isAncient && !inDialogue && !opt.WasChosen &&")
-            && state.Contains("IsNodeVisible(button), relic, localPlayer, playerState);"), "event reader follows only presented UI relics");
+            && state.Contains("IsNodeVisible(button) && IsAncientDeckOfferInScope(index, button, eventRoom, runState, localPlayer)")
+            && state.Contains("relic, localPlayer, playerState);"), "event reader follows only presented UI relics");
         const string publishedPlayer = "result.GetValueOrDefault(\"player\") as Dictionary<string, object?>);";
         Check(state.Contains("result[\"event\"] = BuildEventState(visibleEventRoom, runState, localPlayer,") && state.Contains(publishedPlayer)
             && multiplayer.Contains("result[\"event\"] = BuildMultiplayerEventState(visibleEventRoom, runState, localPlayer,")
             && multiplayer.Contains(publishedPlayer) && multiplayer.Contains("var state = BuildEventState(eventRoom, runState, localPlayer, playerState);"),
             "both event builders pass the published local player with the event");
+        Check(headless.Contains("state[\"event\"] = BuildEventState((EventRoom)run.CurrentRoom!, run, player, playerState);")
+            && state.Contains("HeadlessEventButtons(eventRoom)"), "headless reads the same event builder with the public deck");
         Check(markdown.Contains("FormatAncientDeckTargetsMarkdown(sb, opt);"), "event Markdown formats the option's observation");
     }
 

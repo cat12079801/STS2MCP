@@ -166,11 +166,14 @@ public static partial class McpMod
 
     private static List<Dictionary<string, object?>>? BuildCardSelectCardRows(
         NCardGridSelectionScreen screen, HashSet<CardModel>? selection, Player? deckPlayer = null,
-        bool enchantSelection = false, bool deckEffectSelection = false)
+        bool enchantSelection = false, bool deckEffectSelection = false,
+        Dictionary<string, object?>? completeDeckJoinState = null)
     {
         if (!TryGetCardSelectCandidates(screen, out _, out var candidates, out var reason))
         {
             Warn("card_select.cards", reason);
+            if (completeDeckJoinState != null)
+                RecordInternalStateFailure(completeDeckJoinState, "deck_index", new InvalidOperationException(reason), "card_select");
             return null;
         }
 
@@ -237,6 +240,12 @@ public static partial class McpMod
         }
         if (selection != null && selectedCount != selection.Count)
             Warn("card_select.selected", $"candidate selected count {selectedCount} differs from screen selected count {selection.Count}");
+        if (completeDeckJoinState != null && rows.Any(row => row.GetValueOrDefault("deck_index") is not int))
+        {
+            foreach (var row in rows) row["deck_index"] = null;
+            RecordInternalStateFailure(completeDeckJoinState, "deck_index",
+                new InvalidOperationException("Could not identify every candidate in the local deck."), "card_select");
+        }
         return rows;
     }
 

@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.18.1",      // Contract version (semver) — see below
+  "schema": "3.19.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.18.1"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.19.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.18.1 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.19.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -361,6 +361,8 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.18.1** — 戦闘の山に無い付与済みの札の本文（`player.deck[]`・選択画面・報酬・通常店）と、その強化・降格の表示
   （`upgrade_preview`・`upgrade_after`・`downgrade_preview`・`reupgrade_after`）に、[付与の増分を含む数値](#札の本文の数値と付与)を出す。
   付与で数値が変わった札を持つと鏡の反射などの `random_effect_inputs` の候補が `null` になる不具合も直る。付与の無い札の出力は変わらない（`sts2#2392`）。
+- **3.19.0** — ダーヴの空っぽの檻の祝福に [`deck_targets`](#エンシェントのデッキ対象deck_targetsschema-1170)、
+  その祝福から開く削除一覧に [`cards[].deck_index`](#取得時のデッキ選択の位置schema-350) を加える（`sts2#2425`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4347,6 +4349,7 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 | `ASTROLABE` | `is_transformable`。 `Astrolabe.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForTransformation` は Quest も除く。 |
 | `PANDORAS_BOX` | `is_basic_strike_or_defend` と `is_removable` は `CardModel.IsBasicStrikeOrDefend` と `CardModel.IsRemovable`。 `PandorasBox.AfterObtained` は両方が真の全個体を変化させる。 |
 | `PAELS_TOOTH`（3.5.0） | `is_removable` は `CardModel.IsRemovable`。 `PaelsTooth.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForRemoval` は、同じ位置の `player.deck[].is_upgradable` と両方が真の札を対象にする。 |
+| `EMPTY_CAGE`（3.19.0） | `is_removable` は `CardModel.IsRemovable`。ダーヴの本人の祝福で、表示中かつ有効な未選択の行に出す。現在の部屋、本人の未完了イベント、ボタンと現在の選択肢の参照を照合する。 `EmptyCage.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForRemoval` は、削除可否が真の札を対象にする。 |
 
 `EnchantmentModel.CanEnchant` は札の種類・プレイ不可・既存付加を検査する。
 `CardModel.IsRemovable` は永劫を検査し、恒久デッキにある除去不能札は `CardModel.IsTransformable` も偽になる。
@@ -4997,13 +5000,14 @@ Combat-pile screens retain their game class name as `screen_type` (e.g. `NCombat
 |---|---|---|
 | 通常店の `DOLLYS_MIRROR` | `NDeckCardSelectScreen` | `FromDeckGeneric` |
 | `PAEL` の `PAELS_TOOTH` | `NDeckCardSelectScreen` | `FromDeckForRemoval` または外側が同メソッドの `FromDeckGeneric` |
+| `DARV` の `EMPTY_CAGE`（schema 3.19.0） | `NDeckCardSelectScreen` | `FromDeckForRemoval` または `outer_selectors` に同メソッドがある `FromDeckGeneric` |
 | `TEZCATARA` の `YUMMY_COOKIE` | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
 | `NEOW` の `POMANDER`（schema 3.16.0） | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
 | `NEOW` の `NEW_LEAF`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 | `DARV` の `ASTROLABE`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 | `TANX` の `CLAWS`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 
-schema 3.16.0 の4組は、`opener.call_stack` に `AncientEventModel.RelicOption`（非同期の続きは `AncientEventModel.<RelicOption`）が
+schema 3.16.0 の4組と空っぽの檻は、`opener.call_stack` に `AncientEventModel.RelicOption`（非同期の続きは `AncientEventModel.<RelicOption`）が
 あるときだけ対象になる。ネオーの骨などの報酬一覧（`RelicReward.OnSelect`）と開発コンソール（`RelicConsoleCmd.Process`）から得た
 同じレリックの画面には、位置も `pickup_transform` も出さない。Blitz は対象外。
 
@@ -5011,8 +5015,14 @@ schema 3.16.0 の4組は、`opener.call_stack` に `AncientEventModel.RelicOptio
 適用対象の画面で文脈を確認できない場合は、画面側の `unavailable_reasons.deck_index` を使う。
 対象の古代で取得フックを示す文脈がない場合は位置を省略する。付与画面では既存の位置と効果 ID・量を使う。
 
+空っぽの檻では、本人の未完了のダーヴの部屋を照合する。実機は `NCardGridSelectionScreen._grid` の `NCardGrid._cards`、
+画面なしのゲーム本体は `GridCards` の順に候補を読む。ゲームは呪いを先頭に並べるため、`deck_index` の並びは画面順と異なりうる。
+候補すべての所有者・パイル・参照が対応した場合に全位置を返す。一覧を読めない場合や、候補の一部でも対応しない場合は
+`card_select.unavailable_reasons.deck_index` に理由を出し、位置は全行で無効になる。照合に失敗した行にも理由が付く。
+
 v0.115.0 の `CardSelectCmd` では、鏡・歯・クッキーは適格数がそれぞれ1・5・4枚以下なら自動選択し、
 超えるとその枚数を選ぶ画面を開く。クッキーの適格札は `player.deck[].is_upgradable` が真の札。
+空っぽの檻は、生存時に削除可能な札が2枚以下なら一覧を開かず全対象を削除し、3枚以上なら2枚を選ぶ一覧を開く。
 王家の印とパンチダガーは適格数が1枚以下なら自動選択し、2枚以上で1枚を選ぶ。付与量はそれぞれ1と5。
 木札は適格札があると0〜3枚の手動選択を開き、選択した各札に3を付与する。候補がある状態で0枚のまま開いた
 プレビューを確定すると、`NDeckEnchantSelectScreen.ConfirmSelection` が画面を閉じず MOD はエラーを返す。

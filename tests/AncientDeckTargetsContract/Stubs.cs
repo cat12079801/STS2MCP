@@ -278,6 +278,7 @@ namespace MegaCrit.Sts2.Core.Models.Relics
     public sealed class Astrolabe : RelicModel;
     public sealed class PandorasBox : RelicModel;
     public sealed class PaelsTooth : RelicModel;
+    public sealed class EmptyCage : RelicModel;
     public sealed class OtherRelic : RelicModel;
 }
 
