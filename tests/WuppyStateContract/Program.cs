@@ -64,8 +64,9 @@ public static partial class McpMod
         combat.AllyList.AddRange([osty, teamWuppy]);
         var localRows = Snapshot(player).GetProperty("pets");
         Check(localRows.GetArrayLength() == 2 && localRows[0].GetProperty("id").GetString() == "OSTY" &&
-            localRows[0].EnumerateObject().Select(field => field.Name).ToHashSet().SetEquals(["id", "name", "alive", "hp", "max_hp", "block", "status"]),
-            "Osty keeps the original first row with exactly its legacy fields");
+            localRows[0].EnumerateObject().Select(field => field.Name).ToHashSet().SetEquals(["id", "name", "combat_id", "alive", "hp", "max_hp", "block", "status"]) &&
+            localRows[0].GetProperty("combat_id").GetUInt32() == 2,
+            "Osty stays the first row with its legacy fields plus its combat ID");
         Check(localRows[1].GetProperty("combat_id").GetUInt32() == 0 && localRows[1].GetProperty("hp").GetInt32() == 0 &&
             !localRows[1].GetProperty("alive").GetBoolean() && localRows[1].GetProperty("power_ids")[0].GetString() == Loyalty,
             "dead Wuppy retains its row, ID, and loyalty alongside Osty");
@@ -130,6 +131,8 @@ public static partial class McpMod
             missingPowers.GetProperty("pets")[1].GetProperty("power_ids").ValueKind == JsonValueKind.Null &&
             HasWarning(missingPowers, "player.pets[1].status"), "failed power collection read invalidates both power fields");
 
+        CheckOtherPets(combat);
+
         CombatManager.Instance.IsInProgress = false;
         ownPets.ThrowPets = true;
         var outside = Snapshot(player);
@@ -137,6 +140,53 @@ public static partial class McpMod
 
         CheckWiring();
         Console.WriteLine("Wuppy state contract OK");
+    }
+
+    private static void CheckOtherPets(CombatState combat)
+    {
+        var player = new Player();
+        player.Creature.CombatState = combat;
+        var pets = player.PlayerCombatState!;
+        Creature Add(MonsterModel monster, uint id, int hp)
+        {
+            var pet = new Creature { Monster = monster, PetOwner = player, CombatState = combat, CombatId = id, CurrentHp = hp, MaxHp = hp };
+            pets.PetList.Add(pet);
+            combat.AllyList.Add(pet);
+            return pet;
+        }
+
+        var byrdpip = Add(new Byrdpip(), 11, 9999);
+        var legion = Add(new PaelsLegion(), 12, 9999);
+        legion.PowerList.Add(new PowerModel("HIDDEN_POWER", includedInStatus: false));
+        var rows = Snapshot(player).GetProperty("pets");
+        Check(rows.GetArrayLength() == 2 && rows[0].GetProperty("id").GetString() == "BYRDPIP" && rows[1].GetProperty("id").GetString() == "PAELS_LEGION",
+            "pets without a WUPPY relic are published in PlayerCombatState.Pets order");
+        Check(rows[1].EnumerateObject().Select(field => field.Name).ToHashSet().SetEquals(
+                ["id", "name", "combat_id", "hp", "max_hp", "alive", "block", "status", "power_ids"]) &&
+            rows[1].GetProperty("name").GetString() == "パエルの肉兵" && rows[1].GetProperty("combat_id").GetUInt32() == 12 &&
+            rows[1].GetProperty("hp").GetInt32() == 9999 && rows[1].GetProperty("max_hp").GetInt32() == 9999 &&
+            rows[1].GetProperty("alive").GetBoolean() && rows[1].GetProperty("block").GetInt32() == 0 &&
+            rows[1].GetProperty("status").GetArrayLength() == 0 && rows[1].GetProperty("power_ids")[0].GetString() == "HIDDEN_POWER",
+            "other pets have the same fields as Wuppy");
+
+        Add(new Wuppy(), 13, 30);
+        var osty = Add(new Osty(), 14, 5);
+        Check(Snapshot(player).GetProperty("pets").EnumerateArray().Select(row => row.GetProperty("combat_id").GetUInt32()).SequenceEqual([14u, 13u, 11u, 12u]),
+            "Osty and Wuppy come first, then the others in their original order");
+        osty.CombatId = null;
+        var partial = Snapshot(player);
+        Check(partial.GetProperty("pets")[0].GetProperty("combat_id").ValueKind == JsonValueKind.Null &&
+            partial.GetProperty("pets")[0].GetProperty("hp").GetInt32() == 5 && HasWarning(partial, "player.pets[0].combat_id"),
+            "an unreadable Osty combat ID is null with a reason and keeps the other fields");
+        osty.CombatId = 14;
+
+        combat.AllyList.Remove(legion);
+        CheckPetsFailure(Snapshot(player), "player", "PaelsLegion in PlayerCombatState.Pets is not an ally");
+        combat.AllyList.Add(legion);
+        byrdpip.PetOwner = new Player();
+        CheckPetsFailure(Snapshot(player), "player", "Byrdpip in PlayerCombatState.Pets belongs to a different owner");
+        byrdpip.PetOwner = player;
+        Check(Snapshot(player).GetProperty("pets").GetArrayLength() == 4, "restored membership is published again");
     }
 
     private static JsonElement Snapshot(Player player, string path = "player")

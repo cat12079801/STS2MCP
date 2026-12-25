@@ -334,7 +334,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Creature.IsAttacking` | entity | McpMod.StateAllowlist.Generated.cs:138 | allowlist |
 | `Creature.Side` | entity | McpMod.CombatLogPatches.cs:862, McpMod.PotionUsabilityLive.cs:177, McpMod.PotionUsabilityLive.cs:299 | mod-scan |
 | `Creature.SlotName` | entity | McpMod.EnemyMoveContext.cs:106, McpMod.EnemyMoveContext.cs:94 | mod-scan |
-| `Creature._block` | entity | McpMod.CombatLogPatches.cs:911, McpMod.MultiplayerState.cs:416, McpMod.PetsState.cs:106 … | mod-scan |
+| `Creature._block` | entity | McpMod.CombatLogPatches.cs:911, McpMod.MultiplayerState.cs:416, McpMod.PetsState.cs:119 … | mod-scan |
 | `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:866, McpMod.CombatLogPatches.cs:909, McpMod.FakeMerchant.cs:283 … | mod-scan |
 | `Creature._maxHp` | entity | McpMod.CombatLogPatches.cs:867, McpMod.CombatLogPatches.cs:910, McpMod.EventRandomInputs.cs:58 … | mod-scan |
 | `Creature._powers` | entity | McpMod.StateAllowlist.Generated.cs:140 | allowlist |
@@ -588,7 +588,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RelicModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:238 | mod-scan |
 | `RelicModel._dynamicVars` | base | McpMod.StateAllowlist.Generated.cs:170 | allowlist |
 | `RelicModel._floorAddedToDeck` | base | McpMod.StateAllowlist.Generated.cs:97 | allowlist |
-| `RelicModel._isMelted` | base | McpMod.EventCardRewards.cs:125, McpMod.PetsState.cs:66, McpMod.StateBuilder.cs:1841 | mod-scan |
+| `RelicModel._isMelted` | base | McpMod.EventCardRewards.cs:125, McpMod.PetsState.cs:73, McpMod.StateBuilder.cs:1841 | mod-scan |
 | `RelicModel._isWax` | base | McpMod.StateAllowlist.Generated.cs:100 | allowlist |
 | `RelicModel._status` | base | McpMod.StateAllowlist.Generated.cs:103 | allowlist |
 | `RuinedHelmet._usedThisCombat` | ironclad | McpMod.RelicCombatState.cs:98 | mod-scan |
@@ -653,7 +653,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Creature.Monster` | MonsterModel? | entity | 他のモデルへの参照（所属）。state では入れ子・id で表す |
 | `Creature.MonsterMaxHpBeforeModification` | int? | entity | 修飾前の最大 HP（SetUniqueMonsterHpValue）。修飾後の最大 HP は出ている |
 | `Creature.Player` | Player? | entity | 他のモデルへの参照（所属）。state では入れ子・id で表す |
-| `Creature._petOwner` | Player? | entity | PlayerCombatState.AddPetInternal が設定する所有者。ワッピー行を所有者の pets に出す前の照合に使う（McpMod.PetsState.cs） |
+| `Creature._petOwner` | Player? | entity | PlayerCombatState.AddPetInternal が設定する所有者。オスティ以外のペットの行を所有者の pets に出す前の照合に使う（McpMod.PetsState.cs） |
 | `CrystalSphereMinigame._completionSource` | TaskCompletionSource | entity | 占い完了通知の同期用。報酬・退出の準備は実際の画面とボタンで判定する。 |
 | `CrystalSphereMinigame._owner` | Player | entity | Owner から本人と照合する。本人の ID は player.player_id に出ている。 |
 | `CrystalSphereMinigame._revealed` | List<CrystalSphereItem> | entity | OnItemRevealed が蓄える完成品。公開セルの霧と公開矩形で完成を判定でき、報酬は表示後に報酬 UI から読む。 |

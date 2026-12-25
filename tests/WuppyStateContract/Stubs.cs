@@ -50,6 +50,8 @@ namespace MegaCrit.Sts2.Core.Models.Monsters
 {
     public sealed class Osty() : MonsterModel("OSTY", "Osty");
     public sealed class Wuppy() : MonsterModel("WUPPY", "ワッピー");
+    public sealed class PaelsLegion() : MonsterModel("PAELS_LEGION", "パエルの肉兵");
+    public sealed class Byrdpip() : MonsterModel("BYRDPIP", "ビャードのヒナ");
 }
 
 namespace MegaCrit.Sts2.Core.Models.Relics

@@ -136,7 +136,7 @@ public static partial class McpMod
     private const string JackObservationContextKey = "jack_observation_context";
     // Creature.IsAttacking（攻撃の進行は画面で見える。解決中に開いた選択でも読めるよう、ICombatState.Creatures に残る全個体に getter の実値を battle.creature_activity[].is_attacking として出す）
     private const string CreatureIsAttackingKey = "is_attacking";
-    // Creature._powers（表示用の status に加え、ワッピーでは Creature.Powers のモデル ID を元の順で pets[].power_ids に出す。WuppysLoyaltyPower.ModifyPreBlockDamageTarget が転送を決め、ShouldPowerBeRemovedAfterOwnerDeath は死亡後も忠誠を残す。表示で落ちるパワーの ID も含む（sts2#841））
+    // Creature._powers（表示用の status に加え、オスティ以外のペットでは Creature.Powers のモデル ID を元の順で pets[].power_ids に出す。WuppysLoyaltyPower.ModifyPreBlockDamageTarget が転送を決め、ShouldPowerBeRemovedAfterOwnerDeath は死亡後も忠誠を残す。表示で落ちるパワーの ID も含む（sts2#841））
     private const string PetPowerIdsKey = "power_ids";
     // Discovery._mockSelectedCard（個体ごとのテスト用上書き。安定入力で実手札の親 UID ごとに有無だけを通常選択経路の判定に使う。指定された札は公開しない。）
     private const string DiscoveryObservationContextKey = "discovery_observation_context";
@@ -164,7 +164,7 @@ public static partial class McpMod
     private const string ChoicePotionContextKey = "choice_potion_context";
     // PlayerCombatState._arrows（戦闘中の player.arrow_state.slots。PlayerCombatState.Arrows の順で、所有者の画面の矢枠と公開された射撃・回収・破壊から確定できる状態を枠添字・状態・使用可否・破壊予定に整形する）
     private const string ArrowSlotsKey = "slots";
-    // PlayerCombatState._pets（PlayerCombatState.Pets から従来のオスティとワッピーを所有者の pets に出す。AddPetInternal で登録し、OnPetDied は Hook.ShouldCreatureBeRemovedFromCombatAfterDeath が許すときだけ除く。ワッピーの現在 HP と個体 ID は戦闘に残る死亡個体からも読む（sts2#841））
+    // PlayerCombatState._pets（PlayerCombatState.Pets の全部のペットを所有者の pets に出す。並びはオスティ、ワッピー、残り（パエルの肉兵・ビャードのヒナ・ビャーダインなど。Pets の順）。AddPetInternal で登録し、OnPetDied は Hook.ShouldCreatureBeRemovedFromCombatAfterDeath が許すときだけ除く。ワッピーの現在 HP と個体 ID は戦闘に残る死亡個体からも読む（sts2#841、sts2#2580））
     private const string CombatPetsKey = "pets";
     // RelicModel._dynamicVars（所持品の player.relics[].vars と同じ初期化済みの集合を読む。候補が未初期化の正規モデルなら、CanonicalVars から作る一時集合を使い、モデルには代入しない。表示中の Strawberry・Pear・Mango・NutritiousOyster・LoomingFruit に限り、AfterObtained が使う MaxHpVar.BaseValue を relic_select.relics[].vars.MaxHp・treasure.relics[].vars.MaxHp に出す。提示前の候補と他の変数は出さない（sts2#1764））
     private const string RelicCandidateMaxHpKey = "MaxHp";

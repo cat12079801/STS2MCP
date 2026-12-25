@@ -253,6 +253,7 @@ async def get_game_state(format: str = "markdown") -> str:
     ゲームの getter・フィールドの現在値で、false・0 も実値、失敗は null・理由・warnings。
     schema 1.16.0 では戦闘中の player.pets にワッピーの生死、戦闘ログと共通の combat_id、
     表示によらない power_ids を出す。所持時の空配列、HP 0 の個体行、取得失敗の null を区別する。
+    schema 3.23.0 で、残りのペット（パエルの肉兵など）の行と、オスティの行の combat_id を足した。
     schema 1.17.0 は表示中の対象エンシェント6候補に event.options[].deck_targets を出す。
     各行は player.deck の位置・ID と対応し、候補ごとの札の判定と既存のエンチャント ID を持つ。
     schema 1.18.0 は無色ポーションを持つ戦闘に player.colorless_potion_generation_pool を出す。

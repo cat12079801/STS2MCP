@@ -176,7 +176,9 @@ public static partial class McpMod
     /// 3.22.0: battle.combat_log's default window reaches back to the current player turn's first row (turn_first_seq;
     /// sts2#2538). energy_value on every card play row, and FeralPower's internal_state.zero_cost_attacks_played
     /// (sts2#2540). upgrade_preview on player.deck while an Ancient's blessings are offered (sts2#2545).
-    public const string StateSchema = "3.22.0";
+    /// 3.23.0: player.pets rows for every other registered pet (Pael's Legion, Byrdpip, Byrdine) in PlayerCombatState.Pets
+    /// order, and combat_id on Osty's row (sts2#2580).
+    public const string StateSchema = "3.23.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

@@ -144,7 +144,7 @@ public-missing を行ごとの Harmony の patch にせず、次の 3 つの共�
 | `cmd:MelodyCmd.HasChoMelody` | player.combat_history.has_cho_melody | McpMod.CombatHistory.cs:167 |
 | `cmd:MelodyCmd.HasKiMelody` | player.combat_history.has_ki_melody | McpMod.CombatHistory.cs:168 |
 | `cmd:MelodyCmd.HasWahMelody` | player.combat_history.has_wah_melody | McpMod.CombatHistory.cs:166 |
-| `cmd:PlayerCmd.AddPet` | player.pets（オスティ・ワッピー） | McpMod.PetsState.cs:54 |
+| `cmd:PlayerCmd.AddPet` | player.pets（全部のペット） | McpMod.PetsState.cs:61 |
 | `cmd:PlayerCmd.GainEnergy` | battle.combat_log[kind=energy]{player_id, before, after}（PlayerCombatState.Energy の setter。どの命令でも） | McpMod.CombatLogPatches.cs:924 |
 | `cmd:PlayerCmd.GainGold` | player.gold | McpMod.StateBuilder.cs:1823 |
 | `cmd:PlayerCmd.GainMaxPotionCount` | player.max_potion_slots | McpMod.StateBuilder.cs:1876 |

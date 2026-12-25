@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.22.0",      // Contract version (semver) — see below
+  "schema": "3.23.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.22.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.23.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.22.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.23.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -374,6 +374,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   `choice_source.card_play`）に `energy_value` を、野性（`FERAL_POWER`）の行の
   [`internal_state`](#棚卸しから生成した内部状態internal_stateschema-120) に `zero_cost_attacks_played` を加える（`sts2#2540`）。
   エンシェントの祝福を選ぶ画面の `player.deck[]` に[強化後の表示](#選択前のデッキ表示schema-2190) `upgrade_preview` を加える（`sts2#2545`）。
+- **3.23.0** — 所有者の [`pets`](#戦闘中のペットschema-3230) に、オスティ・ワッピー以外のペットの行を `PlayerCombatState.Pets` の順で加え、
+  オスティの行に `combat_id` を加える（`sts2#2580`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -1083,10 +1085,11 @@ Always present at the top level (except `menu`). Contains everything about the l
   "orbs": [ /* Orb Objects */ ],   // Defect only; omitted if orb capacity is 0
   "orb_slots": 3,
   "orb_empty_slots": 1,
-  "pets": [                        // Osty and Wuppy; see availability rules below
+  "pets": [                        // Osty, Wuppy, then the other pets; see availability rules below
     {
       "id": "OSTY",
       "name": "Otsy",
+      "combat_id": 1,              // Creature.CombatId (schema 3.23.0)
       "alive": true,
       "hp": 12,
       "max_hp": 12,
@@ -1147,7 +1150,7 @@ encode every reason a relic can be disabled.
 `Player.Relics` の `Relics.Wuppy` のうち `RelicModel.IsMelted` が偽のものを所有者ごとに数える。
 非溶解のレリックが1個なら `CombatWuppy` の参照も照合し、0個ならペットの所属で判定する。
 溶解したレリックは `CombatState.IterateHookListeners` の対象外で、協力プレイでは各所有者を個別に照合する。
-オスティは従来の行のまま先頭に置く。
+オスティの行は先頭に置く。残りのペットは[次の節](#戦闘中のペットschema-3230)。
 
 | ワッピー行の項目 | 出典と値 |
 |---|---|
@@ -1166,6 +1169,25 @@ encode every reason a relic can be disabled.
 - 個体の項目だけが読めなければ当該項目が `null` になり、個体行に `unavailable_reasons.<key>` が付く。`power_ids: []` はパワーが無いことを示す。
 - `warnings` は `player.pets`、`player.pets[0].power_ids`、`players[1].pets` など、失敗した欄のパスを含む。
 - ワッピーのレリックを持たず表示対象のペットもいない場合と、戦闘外では `pets` を省く。戦闘外の持ち越し値はレリック行の `counter` と `vars.CurrentHp` / `vars.MaxHp` で読む（`Relics.Wuppy.CurrentHp` / `MaxHp` / `DisplayAmount`）。
+
+### 戦闘中のペット（schema 3.23.0）
+
+`PlayerCombatState.Pets` の個体を全部、1 体 1 行で所有者の `pets[]` に出す。並びは、オスティ、ワッピー、残り（`Pets` の順）。
+残りは種類で選ばない。v0.115.0（デコンパイル `sts2-370a9fc5`）で `PlayerCmd.AddPet` を呼ぶのは `OstyCmd.Summon` と 4 つのレリックで、
+残りに当たるのは次の 3 つ。どれも `BeforeCombatStart` で召喚し、個体は HP 9999（`MinInitialHp` / `MaxInitialHp`）。
+
+| レリック | 個体のモデル |
+|---|---|
+| `Relics.PaelsLegion` | `Monsters.PaelsLegion` |
+| `Relics.Byrdpip` | `Monsters.Byrdpip` |
+| `Relics.Byrdine` | `Monsters.ByrdineMonster`（`id` は `BYRDINE_MONSTER`） |
+
+- 残りの行の欄は、上の表のワッピーの行と同じ（`id`・`name`・`combat_id`・`hp`・`max_hp`・`alive`・`block`・`status`・`power_ids`）。
+  レリックの内部の値（肉兵の眠りの残りなど）は、レリックの行で読む。
+- `combat_id` は、`battle.internal_state.ally_combat_ids` と `battle.creature_activity[]`（`kind: "pet"`）の同じ個体の ID と一致する。
+- オスティの行の欄は `id`・`name`・`combat_id`・`alive`・`hp`・`max_hp`・`block`・`status`。`power_ids` は無い。
+- 出す前に、ワッピーと同じく `Creature.PetOwner` と現在戦闘の味方側への所属を照合する。外れたら `pets: null` と `unavailable_reasons.pets`。
+  `PlayerCmd.AddPet` が `Pets` に登録してから `CreatureCmd.Add` が味方に加えるまでの間も、この扱いになる。
 
 ### ポーションをいま使えるか（`player.potions[]`、schema 11）
 

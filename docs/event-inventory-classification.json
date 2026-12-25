@@ -610,7 +610,7 @@
    "exposed_by": [
     "McpMod.PetsState.cs: state[CombatPetsKey] = pets;"
    ],
-   "proposed_key": "player.pets（オスティ・ワッピー）"
+   "proposed_key": "player.pets（全部のペット）"
   },
   "cmd:PlayerCmd.CompleteQuest": {
    "class": "unknown",

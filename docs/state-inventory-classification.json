@@ -409,11 +409,11 @@
  },
  "Creature._petOwner": {
   "class": "static/derived",
-  "note": "PlayerCombatState.AddPetInternal が設定する所有者。ワッピー行を所有者の pets に出す前の照合に使う（McpMod.PetsState.cs）"
+  "note": "PlayerCombatState.AddPetInternal が設定する所有者。オスティ以外のペットの行を所有者の pets に出す前の照合に使う（McpMod.PetsState.cs）"
  },
  "Creature._powers": {
   "class": "public",
-  "note": "表示用の status に加え、ワッピーでは Creature.Powers のモデル ID を元の順で pets[].power_ids に出す。WuppysLoyaltyPower.ModifyPreBlockDamageTarget が転送を決め、ShouldPowerBeRemovedAfterOwnerDeath は死亡後も忠誠を残す。表示で落ちるパワーの ID も含む（sts2#841）",
+  "note": "表示用の status に加え、オスティ以外のペットでは Creature.Powers のモデル ID を元の順で pets[].power_ids に出す。WuppysLoyaltyPower.ModifyPreBlockDamageTarget が転送を決め、ShouldPowerBeRemovedAfterOwnerDeath は死亡後も忠誠を残す。表示で落ちるパワーの ID も含む（sts2#841）",
   "json_key": "power_ids",
   "reader_key": "PetPowerIdsKey",
   "type_full": "MegaCrit.Sts2.Core.Entities.Creatures.Creature",
@@ -1398,7 +1398,7 @@
  },
  "PlayerCombatState._pets": {
   "class": "public",
-  "note": "PlayerCombatState.Pets から従来のオスティとワッピーを所有者の pets に出す。AddPetInternal で登録し、OnPetDied は Hook.ShouldCreatureBeRemovedFromCombatAfterDeath が許すときだけ除く。ワッピーの現在 HP と個体 ID は戦闘に残る死亡個体からも読む（sts2#841）",
+  "note": "PlayerCombatState.Pets の全部のペットを所有者の pets に出す。並びはオスティ、ワッピー、残り（パエルの肉兵・ビャードのヒナ・ビャーダインなど。Pets の順）。AddPetInternal で登録し、OnPetDied は Hook.ShouldCreatureBeRemovedFromCombatAfterDeath が許すときだけ除く。ワッピーの現在 HP と個体 ID は戦闘に残る死亡個体からも読む（sts2#841、sts2#2580）",
   "json_key": "pets",
   "reader_key": "CombatPetsKey",
   "type_full": "MegaCrit.Sts2.Core.Entities.Players.PlayerCombatState",
