@@ -50,8 +50,8 @@ public static partial class McpMod
         var havoc = new CardModel(CardType.Skill) { Id = new("HAVOC") };
         var taunt = new CardModel(CardType.Skill) { Id = new("TAUNT") };
         var strike = new CardModel(CardType.Attack) { Id = new("STRIKE") };
-        var parent = new CardPlay(havoc, owner);
-        var child = new CardPlay(taunt, owner) { AutoPlay = true, Target = wrigglerB };
+        var parent = new CardPlay(havoc, owner) { Paid = new() { EnergySpent = 1, EnergyValue = 1 } };
+        var child = new CardPlay(taunt, owner) { AutoPlay = true, Target = wrigglerB, Paid = new() { EnergyValue = 2 } };
         var replay0 = new CardPlay(strike, owner) { Target = wrigglerA, PlayIndex = 0, PlayCount = 2 };
         var replay1 = new CardPlay(strike, owner) { Target = wrigglerA, PlayIndex = 1, PlayCount = 2 };
         var selfTarget = new CardPlay(havoc, owner) { Target = self };
@@ -86,6 +86,8 @@ public static partial class McpMod
         Check(Equals(deadTarget["combat_id"], 12u) && Equals(deadTarget["entity_id"], "WRIGGLER_1"), "戦闘から消えた敵も最初の割当ての entity_id と combat_id");
         Check(Equals(((Dictionary<string, object?>)events[4]["target"]!)["entity_id"], "WRIGGLER_0"), "生存の敵の entity_id");
         Check(Equals(events[4]["play_index"], 0) && Equals(events[6]["play_index"], 1) && Equals(events[6]["play_count"], 2), "PlayIndex と PlayCount をそのまま出す");
+        Check(events.Select(e => e["energy_value"]).SequenceEqual(new object?[] { 1, 2, 2, 1, 0, 0, 0, 0, 0 }),
+            "energy_value は CardPlay.Resources.EnergyValue（自動プレイは払わなくても札のコスト。EnergySpent の 0 ではない）");
         var selfRef = (Dictionary<string, object?>)events[8]["target"]!;
         Check(Equals(selfRef["combat_id"], 1u) && selfRef.ContainsKey("entity_id") && selfRef["entity_id"] == null, "敵でない対象は entity_id=null・combat_id は保つ");
         Check(history.Items.SequenceEqual(entries) && Reasons(state).Count == 0 && _stateWarnings.Count == 0, "履歴を変えず、警告なし");
@@ -115,6 +117,9 @@ public static partial class McpMod
         var brokenAuto = Current(new CardPlayFinishedEntry(new CardPlay(strike, owner) { ThrowAutoPlay = true }));
         Check(BuildCombatHistoryState(owner)[key] == null, "IsAutoPlay の取得失敗も配列全体 null");
         history.Items.Remove(brokenAuto);
+        var brokenResources = Current(new CardPlayStartedEntry(new CardPlay(strike, owner) { ThrowResources = true }));
+        Check(BuildCombatHistoryState(owner)[key] == null, "Resources の取得失敗も 0 にせず配列全体 null");
+        history.Items.Remove(brokenResources);
         var brokenTurn = Current(new CardPlayStartedEntry(parent));
         brokenTurn.ThisTurn = _ => throw new MissingMethodException("HappenedThisTurn renamed");
         Check(BuildCombatHistoryState(owner)[key] == null, "途中の手番判定の失敗で部分配列を返さない");

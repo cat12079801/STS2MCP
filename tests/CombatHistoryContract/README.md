@@ -40,8 +40,8 @@ UID registry の更新・マルチ・Markdown の配線と schema 12 を確認�
 `card_play_events_this_turn` は `CardPlayEventChecks.cs` で、空履歴の `[]`、本番の entity_id registry
 （`McpMod.EntityIdentity.cs` をリンク）での敵の初見順の ID・戦闘から消えた敵の ID の保持・非敵の `entity_id: null`、
 履歴順（親の開始 → 自動プレイの子の開始・完了 → 親の完了）、他 Player・別手番・プレイ以外の entry の除外、
-リプレイの同 uid と `play_index` / `play_count`、開始だけの札、wire の `target: null`・bool・数値、
-Markdown の `play events=[...]`、対象の `CombatId` 欠落・`IsAutoPlay` 取得失敗・途中の手番判定失敗での配列全体の null・理由・warning、
+リプレイの同 uid と `play_index` / `play_count`、`energy_value`（払った量でなく数えられるコスト）、開始だけの札、wire の `target: null`・bool・数値、
+Markdown の `play events=[...]`、対象の `CombatId` 欠落・`IsAutoPlay`・`Resources` の取得失敗・途中の手番判定失敗での配列全体の null・理由・warning、
 他の項目の保持、復旧・履歴リセット・前の snapshot の独立を検査する。
 
 `card_resolution_events`（schema 1.6.0）は `ResolutionEventChecks.cs` で、空履歴の `[]`、前の手番の終わりの内側のドロー（`from_hand_draw: false`）と

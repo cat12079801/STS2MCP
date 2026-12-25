@@ -13,10 +13,13 @@ namespace STS2_MCP;
 /// </summary>
 internal static class CombatLogStore
 {
-    /// <summary>Rows kept per fight. A typical player turn plus the enemy turn writes well under 100 rows.</summary>
+    /// <summary>Rows kept per fight. Most player turns write under 100 rows; a long one can write more.</summary>
     internal const int Capacity = 2000;
 
-    /// <summary>Rows a state carries when the request does not ask from a seq (<c>?combat_log_since=</c>).</summary>
+    /// <summary>
+    /// The fewest rows a state carries when the request does not ask from a seq (<c>?combat_log_since=</c>) and the
+    /// fight has them. The window reaches further back when the current player turn began earlier.
+    /// </summary>
     internal const int DefaultWindow = 100;
 
     private static readonly object Gate = new();
@@ -24,6 +27,8 @@ internal static class CombatLogStore
     private static CombatAttempt? _attempt;
     private static long _nextSeq;
     private static long _firstSeq;
+    private static int _playerTurnStarts;
+    private static long _turnFirstSeq;
     private static readonly List<string> BrokenReasons = new();
     private static readonly List<string> InstallErrorList = new();
 
@@ -49,6 +54,8 @@ internal static class CombatLogStore
             BrokenReasons.Clear();
             _nextSeq = 0;
             _firstSeq = 0;
+            _playerTurnStarts = 0;
+            _turnFirstSeq = 0;
             return _nextSeq;
         }
     }
@@ -59,7 +66,10 @@ internal static class CombatLogStore
         lock (Gate)
         {
             if (!attempt.Matches(_attempt)) return false;
-            row["seq"] = _nextSeq++;
+            long seq = _nextSeq++;
+            row["seq"] = seq;
+            // The first turn also owns the rows before its start_turn (the start of the fight), so it stays at 0.
+            if (StartsPlayerTurn(row) && ++_playerTurnStarts > 1) _turnFirstSeq = seq;
             Rows.Add(row);
             while (Rows.Count > Capacity)
             {
@@ -69,6 +79,11 @@ internal static class CombatLogStore
             return true;
         }
     }
+
+    /// <summary>The row CombatManager.StartTurn leaves when the player side's turn begins (extra turns included).</summary>
+    private static bool StartsPlayerTurn(Dictionary<string, object?> row) =>
+        row.GetValueOrDefault("kind") is "turn_phase" && row.GetValueOrDefault("phase") is "start_turn"
+        && row.GetValueOrDefault("side") is "player";
 
     /// <summary>A row this fight should have could not be made: the fight's log is incomplete from here on.</summary>
     internal static bool TryMarkBroken(CombatAttempt attempt, string reason)
@@ -90,6 +105,8 @@ internal static class CombatLogStore
             BrokenReasons.Clear();
             _nextSeq = 0;
             _firstSeq = 0;
+            _playerTurnStarts = 0;
+            _turnFirstSeq = 0;
         }
     }
 
@@ -99,6 +116,8 @@ internal static class CombatLogStore
         public required long FirstSeq { get; init; }
         public required long NextSeq { get; init; }
         public required long WindowFirstSeq { get; init; }
+        /// <summary>The seq the current player turn begins at (0 in the first turn), even when that row was dropped.</summary>
+        public required long TurnFirstSeq { get; init; }
         public required List<Dictionary<string, object?>> Rows { get; init; }
         public required List<string> Reasons { get; init; }
         /// <summary>The request asked from a seq older than the oldest row kept: the rows in between are gone.</summary>
@@ -107,8 +126,9 @@ internal static class CombatLogStore
 
     /// <summary>
     /// The rows of <paramref name="attempt"/> from <paramref name="since"/> (the retained rows from that seq on), or
-    /// the last <paramref name="window"/> rows when <paramref name="since"/> is null. Another fight's rows are never
-    /// returned: a combat the store has not seen reads as empty.
+    /// the last <paramref name="window"/> rows when <paramref name="since"/> is null, reaching back to the current player
+    /// turn's first row when that is earlier (or to the oldest row kept, when the turn's first row was dropped). Another
+    /// fight's rows are never returned: a combat the store has not seen reads as empty.
     /// </summary>
     internal static Snapshot Read(CombatAttempt? attempt, long? since, int window)
     {
@@ -116,9 +136,9 @@ internal static class CombatLogStore
         {
             var reasons = InstallErrorList.Select(e => $"install: {e}").ToList();
             if (attempt?.Matches(_attempt) != true)
-                return new Snapshot { CombatId = null, FirstSeq = 0, NextSeq = 0, WindowFirstSeq = 0, Rows = new(), Reasons = reasons, SinceTruncated = false };
+                return new Snapshot { CombatId = null, FirstSeq = 0, NextSeq = 0, WindowFirstSeq = 0, TurnFirstSeq = 0, Rows = new(), Reasons = reasons, SinceTruncated = false };
             reasons.AddRange(BrokenReasons);
-            long from = since ?? Math.Max(_firstSeq, _nextSeq - Math.Max(window, 0));
+            long from = since ?? Math.Max(_firstSeq, Math.Min(_nextSeq - Math.Max(window, 0), _turnFirstSeq));
             bool truncated = from < _firstSeq;
             if (truncated) from = _firstSeq;
             if (from > _nextSeq) from = _nextSeq;
@@ -129,6 +149,7 @@ internal static class CombatLogStore
                 FirstSeq = _firstSeq,
                 NextSeq = _nextSeq,
                 WindowFirstSeq = from,
+                TurnFirstSeq = _turnFirstSeq,
                 Rows = rows,
                 Reasons = reasons,
                 SinceTruncated = since != null && truncated

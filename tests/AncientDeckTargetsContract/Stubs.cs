@@ -291,6 +291,10 @@ namespace MegaCrit.Sts2.Core.Models.Relics
     public sealed class EmptyCage : RelicModel;
     public sealed class PreservedFog : RelicModel;
     public sealed class OtherRelic : RelicModel;
+    public sealed class OrobasTipRelic(string id) : RelicModel
+    {
+        public override ModelId Id { get; } = new(id);
+    }
 }
 
 namespace STS2_MCP

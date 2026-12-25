@@ -48,6 +48,9 @@ public static partial class McpMod
         // FakeHappyFlower._grantEnergyThisTurn（bool）
         new("relic", "MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower", "MegaCrit.Sts2.Core.Models.Relics.FakeHappyFlower", "_grantEnergyThisTurn", StateMemberKind.Field, "grant_energy_this_turn", StateValueConverter.Bool, StateMarkdown.NonDefault,
             "FakeHappyFlower.BeforeSideTurnStart が所有者の手番数を更新して付与を予約する。初手ドローの途中の選択でも残り得る。AfterPlayerTurnStartEarly が所有者にエナジーを付与する直前に解除する。"),
+        // FeralPower.Data.zeroCostAttacksPlayed（int）
+        new("power", "MegaCrit.Sts2.Core.Models.Powers.FeralPower", "MegaCrit.Sts2.Core.Models.Powers.FeralPower+Data", "zeroCostAttacksPlayed", StateMemberKind.DataField, "zero_cost_attacks_played", StateValueConverter.Int, StateMarkdown.NonDefault,
+            "この手番の 0 コストのアタックの数。付いたとき（AfterApplied）はこの手番に打った全数、その後は手札に戻した数を足す。表示の DisplayAmount は Amount との差を 0 で止めるので、量を超えた分は表示に出ない。打った札とコストは人間に見えている"),
         // GoldenCompass._goldenPathAct（int）
         new("relic", "MegaCrit.Sts2.Core.Models.Relics.GoldenCompass", "MegaCrit.Sts2.Core.Models.Relics.GoldenCompass", "_goldenPathAct", StateMemberKind.Field, "golden_path_act", StateValueConverter.Int, StateMarkdown.Always,
             "黄金の道を引いた幕（AfterObtained）。その幕の地図の生成と、不明マスの部屋の種類（ModifyUnknownMapPointRoomTypes）を変える。取得した幕は人間に分かる"),

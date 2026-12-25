@@ -21,10 +21,73 @@ namespace STS2_MCP
         {
             CheckChoiceIdentity();
             CheckStore();
+            CheckTurnWindow();
             CheckTracker();
             CheckMarkdown();
             CheckSources();
             Console.WriteLine($"CombatLogContract: {Checks} checks passed");
+        }
+
+        private static Dictionary<string, object?> Phase(string phase, string side = "player")
+        {
+            var row = Row("turn_phase");
+            row["phase"] = phase;
+            row["side"] = side;
+            return row;
+        }
+
+        // The default window always holds the whole current player turn (sts2 #2538).
+        private static void CheckTurnWindow()
+        {
+            CombatLogStore.Clear();
+            var fight = new CombatAttempt(new object(), 7, "P");
+            CombatLogStore.Bind(fight);
+            void Add(int count) { for (int i = 0; i < count; i++) CombatLogStore.TryAppend(fight, Row("hook")); }
+            CombatLogStore.Snapshot Window() => CombatLogStore.Read(fight, null, CombatLogStore.DefaultWindow);
+
+            Add(10);
+            CombatLogStore.TryAppend(fight, Phase("start_turn"));
+            Add(139);
+            var read = Window();
+            Check(read.TurnFirstSeq == 0 && read.WindowFirstSeq == 0 && read.Rows.Count == 150, "手番 1 は戦闘の開始の行から全部を返す");
+
+            CombatLogStore.TryAppend(fight, Phase("start_turn", "enemy"));
+            CombatLogStore.TryAppend(fight, Phase("setup_player_turn"));
+            var otherKind = Phase("start_turn");
+            otherKind["kind"] = "hook";
+            CombatLogStore.TryAppend(fight, otherKind);
+            Check(Window().TurnFirstSeq == 0, "敵側の start_turn・ほかの段階・ほかの種類の行では動かない");
+
+            CombatLogStore.TryAppend(fight, Phase("start_turn")); // seq 153
+            Add(30);
+            read = Window();
+            Check(read.TurnFirstSeq == 153 && read.Rows.Count == CombatLogStore.DefaultWindow && read.WindowFirstSeq == 84,
+                "短い手番は最後の 100 行のまま（手番の頭は窓の中）");
+            Add(69);
+            read = Window();
+            Check(read.NextSeq == 253 && read.WindowFirstSeq == 153 && read.Rows.Count == 100, "手番がちょうど 100 行");
+            Add(51);
+            read = Window();
+            Check(read.WindowFirstSeq == 153 && read.TurnFirstSeq == 153 && read.Rows.Count == 151
+                && read.Rows[0]["phase"] is "start_turn" && !read.SinceTruncated, "100 行を超えた手番は頭まで広げる");
+            var since = CombatLogStore.Read(fight, 300, CombatLogStore.DefaultWindow);
+            Check(since.WindowFirstSeq == 300 && since.Rows.Count == 4 && since.TurnFirstSeq == 153, "since を渡した窓は広げない");
+            Check(CombatLogStore.Read(fight, null, 0).Rows.Count == 151, "窓の行数が 0 でも手番の行は返す");
+
+            Add(CombatLogStore.Capacity);
+            read = Window();
+            Check(read.TurnFirstSeq == 153 && read.FirstSeq == 304 && read.WindowFirstSeq == 304
+                && read.Rows.Count == CombatLogStore.Capacity && !read.SinceTruncated, "手番の頭が上限で捨てられたら残っている先頭から返し、turn_first_seq は頭を指したまま");
+
+            var next = new CombatAttempt(new object(), 8, "P");
+            Check(CombatLogStore.Read(next, null, 3).TurnFirstSeq == 0, "別の戦闘は 0");
+            CombatLogStore.Bind(next);
+            CombatLogStore.TryAppend(next, Phase("start_turn"));
+            read = CombatLogStore.Read(next, null, 3);
+            Check(read.TurnFirstSeq == 0 && read.Rows.Count == 1, "新しい戦闘で初めから数える");
+            CombatLogStore.TryAppend(next, Phase("start_turn"));
+            Check(CombatLogStore.Read(next, null, 3).TurnFirstSeq == 1, "新しい戦闘の 2 つ目の手番");
+            CombatLogStore.Clear();
         }
 
         // CombatLogStore: seq, window, capacity, one fight at a time, incomplete logs.
@@ -34,7 +97,9 @@ namespace STS2_MCP
             var fight = new CombatAttempt(new object(), 7, "P");
             var next = new CombatAttempt(new object(), 8, "P");
             CombatLogStore.Bind(fight);
-            for (int i = 0; i < 5; i++) CombatLogStore.TryAppend(fight, Row("draw"));
+            // The second player turn begins at seq 2, so the asked window of 3 rows already holds the whole turn.
+            foreach (var row in new[] { Phase("start_turn"), Row("draw"), Phase("start_turn"), Row("draw"), Row("draw") })
+                CombatLogStore.TryAppend(fight, row);
             var read = CombatLogStore.Read(fight, null, 3);
             Check(read.Rows.Count == 3 && (long)read.Rows[0]["seq"]! == 2 && (long)read.Rows[2]["seq"]! == 4, "既定の窓は最後の N 行で、seq は 0 から順に振る");
             Check(read.FirstSeq == 0 && read.NextSeq == 5 && read.WindowFirstSeq == 2 && read.CombatId == "7", "first_seq・next_seq・窓の始まり・戦闘の ID");
@@ -53,6 +118,7 @@ namespace STS2_MCP
             var full = CombatLogStore.Read(fight, 0, CombatLogStore.DefaultWindow);
             Check(full.FirstSeq == 16 && full.NextSeq == CombatLogStore.Capacity + 16, "上限を超えた古い行を捨て、first_seq が進む");
             Check(full.SinceTruncated && full.WindowFirstSeq == 16 && full.Rows.Count == CombatLogStore.Capacity, "捨てた行より前の since は since_truncated で、残っている先頭から返す");
+            CombatLogStore.TryAppend(fight, Phase("start_turn"));
             Check(CombatLogStore.Read(fight, null, CombatLogStore.DefaultWindow).Rows.Count == CombatLogStore.DefaultWindow, "既定の窓の行数");
 
             CombatLogStore.TryMarkBroken(fight, "hook: boom");
@@ -195,6 +261,7 @@ namespace STS2_MCP
             Check(patches.Contains("if (!power.IsMutable || mods == null || mods.Count == 0) return;"), "PowerVar のプレビュー（正準のパワー）を出来事にしない");
             Check(patches.Contains("BuildHookListenerRows(listeners,"), "listener は既存の BuildHookListenerRows（山札の位置を隠す）で出す");
             Check(patches.Contains("HookOverrideDeclarer(model.GetType(), pass.Method, pass.Parameters) != null)))") && patches.Contains("                return false;"), "上書きする listener の無い通知は行にしない");
+            Check(log.Contains("[\"turn_first_seq\"] = snapshot.TurnFirstSeq"), "combat_log に turn_first_seq を出す");
             Check(log.Contains("CombatLogStore.TryMarkBroken") && log.Contains("[\"known\"] = snapshot.Reasons.Count == 0"), "行を作れなければ known=false");
             string choice = Read("McpMod.ChoiceSource.cs");
             Check(choice.Contains("OpenCardSelections.Complete(record, task)") && choice.Contains("if (!IsLiveCombatAttempt(attempt)) return;")

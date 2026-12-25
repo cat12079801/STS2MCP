@@ -80,7 +80,7 @@ namespace MegaCrit.Sts2.Core.Entities.Cards
         public ResourceInfo Resources => ThrowResources ? throw new MissingMemberException("Resources renamed") : Paid;
         public bool IsAutoPlay => ThrowAutoPlay ? throw new MissingMemberException("IsAutoPlay renamed") : AutoPlay;
     }
-    public class ResourceInfo { public int EnergySpent; }
+    public class ResourceInfo { public int EnergySpent; public int EnergyValue; }
 }
 namespace MegaCrit.Sts2.Core.Models
 {

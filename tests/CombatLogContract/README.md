@@ -9,7 +9,7 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec /opt/homebrew/opt/dotnet@9/li
 本番の `McpMod.CombatLogStore.cs`（行の保持・seq・窓・上限・戦闘ごとの初期化・欠けの印）、`McpMod.CombatLogFormatting.cs`
 （Markdown）、`McpMod.ChoiceSourceTracker.cs`（内側の入口の印・デッキ／束／レリックの画面）をリンクする。ゲームの型は使わない。
 
-- 行の保持: seq を 0 から振る、既定の窓は最後の N 行、`combat_log_since` はその seq から、上限を超えた古い行を捨てて
+- 行の保持: seq を 0 から振る、既定の窓は最後の N 行で、今の本人側の手番がそれより長ければ手番の頭（`turn_first_seq`）まで広げる（手番 1 は 0、敵側の `start_turn` では動かない、頭が上限で捨てられたら残っている先頭から、`combat_log_since` 付きは広げない）、`combat_log_since` はその seq から、上限を超えた古い行を捨てて
   `first_seq` を進める、捨てた行より前を求めたら `since_truncated`、新しい戦闘で初めから、別の戦闘の行を返さない、
   行を作れなかった・patch を当てられなかったら理由を出す（`known: false`）、記録した行は後から変わらない
 - 選択の記録: 同じ context の内側の入口が開いたら外側に印（`combat_log` の selection の行は内側だけ）、`FromDeck*`・束・レリックの画面

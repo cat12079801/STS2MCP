@@ -39,7 +39,7 @@ public static partial class McpMod
     private static void RunGeneratedTableContract()
     {
         var sections = new HashSet<string> { "card", "relic", "power", "player", "battle", "run" };
-        Check(StateAllowlist.Length == 37, "許可リストは 37 項目");
+        Check(StateAllowlist.Length == 38, "許可リストは 38 項目");
         Check(!StateAllowlist.Any(e => e.Key == "wongo_points"), "ラン中に読まれない wongo_points は出さない（cosmetic）");
         foreach (var e in StateAllowlist)
         {
@@ -228,6 +228,22 @@ public static partial class McpMod
         values = Internal(Row("power", intercept));
         Check(values["covered_creature_ids"] == null && Reasons(values)!["covered_creature_ids"].Contains("Expected"),
             "Data の型が違えば読まない");
+
+        // 野性: 表示の量は 0 で止まるので、量を超えて打った数は Data からだけ分かる。
+        var feral = new FeralPower();
+        feral.SetData(feral.NewData(3));
+        var feralRow = Row("power", feral, "status.FERAL_POWER");
+        Check(Equals(Internal(feralRow)["zero_cost_attacks_played"], 3) && Reasons(Internal(feralRow)) == null
+            && FormatAllowlistedState(feralRow, "power").Contains("zero cost attacks played 3"), "野性の Data の数を JSON と markdown に出す");
+        feral.SetData(feral.NewData(0));
+        feralRow = Row("power", feral, "status.FERAL_POWER");
+        Check(Equals(Internal(feralRow)["zero_cost_attacks_played"], 0)
+            && !FormatAllowlistedState(feralRow, "power").Contains("zero cost"), "0 も JSON には実値で出し、markdown は省く");
+        feral.SetData(null);
+        values = Internal(Row("power", feral, "status.FERAL_POWER"));
+        Check(values["zero_cost_attacks_played"] == null && Reasons(values)!.ContainsKey("zero_cost_attacks_played"),
+            "Data が読めなければ 0 にせず null と理由");
+        Check(!Internal(Row("power", new StrengthPower())).ContainsKey("zero_cost_attacks_played"), "ほかのパワーには付かない");
     }
 
     private static void RunRelicContract()

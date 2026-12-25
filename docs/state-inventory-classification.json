@@ -734,9 +734,14 @@
  },
  "FeralPower.Data.zeroCostAttacksPlayed": {
   "class": "public",
-  "note": "0 コストのアタックをプレイした回数（表示の DisplayAmount にも使う）",
+  "note": "この手番の 0 コストのアタックの数。付いたとき（AfterApplied）はこの手番に打った全数、その後は手札に戻した数を足す。表示の DisplayAmount は Amount との差を 0 で止めるので、量を超えた分は表示に出ない。打った札とコストは人間に見えている",
   "json_key": "zero_cost_attacks_played",
-  "effect": "ModifyCardPlayResultLocation"
+  "effect": "ModifyCardPlayResultLocation",
+  "section": "power",
+  "converter": "Int",
+  "type_full": "MegaCrit.Sts2.Core.Models.Powers.FeralPower+Data",
+  "cs_type": "int",
+  "kind": "data_field"
  },
  "FurCoat._furCoatActIndex": {
   "class": "exposed",

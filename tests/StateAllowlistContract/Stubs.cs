@@ -230,6 +230,11 @@ namespace MegaCrit.Sts2.Core.Models.Powers
             return data;
         }
     }
+    public sealed class FeralPower() : PowerModel("FERAL_POWER")
+    {
+        private class Data { public int zeroCostAttacksPlayed; }
+        public object NewData(int count) => new Data { zeroCostAttacksPlayed = count };
+    }
     public sealed class StrengthPower() : PowerModel("STRENGTH_POWER") { }
     public sealed class HexPower() : PowerModel("HEX_POWER") { }
     public sealed class ThieveryPower() : PowerModel("THIEVERY_POWER") { }

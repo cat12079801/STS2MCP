@@ -14,7 +14,7 @@ public static partial class McpMod
 {
     private const int CombatLogVersion = 1;
 
-    // ?combat_log_since=<seq> on GET /api/v1/singleplayer: the rows from that seq on instead of the last DefaultWindow.
+    // ?combat_log_since=<seq> on GET /api/v1/singleplayer: the rows from that seq on instead of the default window.
     private static long? _combatLogSince;
 
     private static CombatAttempt? CaptureCombatAttempt(ICombatState? combat, bool liveOnly = false)
@@ -56,6 +56,7 @@ public static partial class McpMod
             ["first_seq"] = snapshot.FirstSeq,
             ["next_seq"] = snapshot.NextSeq,
             ["window_first_seq"] = snapshot.WindowFirstSeq,
+            ["turn_first_seq"] = snapshot.TurnFirstSeq,
             ["since_truncated"] = snapshot.SinceTruncated,
             ["rows"] = snapshot.Rows
         };

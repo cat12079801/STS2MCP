@@ -43,7 +43,7 @@ sts2#1115 が扱っていた行（段階・ドローの残り・シャッフル�
 
 public-missing は 0 件、うちアイアンクラッドの範囲は 0 件。
 
-スコープ（自動）の内訳: core 136, ironclad 221, other-only 55
+スコープ（自動）の内訳: core 133, ironclad 221, other-only 58
 
 ## public-missing（プレイヤーに見えるが MOD が出していないもの）
 
@@ -77,7 +77,7 @@ public-missing は 0 件、うちアイアンクラッドの範囲は 0 件。
 
 public-missing を行ごとの Harmony の patch にせず、次の 3 つの共通の仕組みにまとめた（契約は `docs/raw-full.md`「戦闘の出来事の通し列」「選択の文脈」）。
 
-1. **`battle.combat_log`（戦闘ごとの通し列）**。行は確定したら変えない（`seq` の順。前の読みが後の読みの先頭になる）。保持は 1 戦闘 2000 行（古い行から捨てる）、state は既定で最後の 100 行、`?combat_log_since=<seq>` でその seq から。新しい戦闘で初めから。行の出どころ:
+1. **`battle.combat_log`（戦闘ごとの通し列）**。行は確定したら変えない（`seq` の順。前の読みが後の読みの先頭になる）。保持は 1 戦闘 2000 行（古い行から捨てる）、state は既定で最後の 100 行（今の本人側の手番がそれより長ければ手番の頭から）、`?combat_log_since=<seq>` でその seq から。新しい戦闘で初めから。行の出どころ:
    - `CombatHistory` の公開の記録メソッド 19 件（それぞれ *Entry を 1 つ作って private の `Add` に渡す）の prefix・postfix で、履歴の全種（draw・play・generated・damage_received・attacked・block_gained・power_received・energy_spent・potion_used・monster_move・card_exhausted・card_discarded・card_afflicted）
    - Hook の通知 53 件は static メソッドの prefix で `kind=hook` の行（通知が始まった時点の列で、巡ごとに上書きしている listener。上書きの無い通知は行にしない。山札の listener の位置は `BuildHookListenerRows` で隠す）。`RelicModel.Flash` / `PowerModel.Flash` は `kind=flash` の行
    - 履歴に残らない命令（`CardPile.AddInternal` での山の移動〔`CardPileCmd.Add` の位置・cloned_by〕・`Shuffle`・`RemoveFromCombat`・`CardCmd.Exhaust` / `DiscardAndDraw` / 変化・`CreatureCmd` の Add / Kill / Escape / HP / ブロック・エナジーの setter・`PotionCmd`・`PowerCmd`）は命令ごとの prefix の行
@@ -97,235 +97,235 @@ public-missing を行ごとの Harmony の patch にせず、次の 3 つの共�
 | キー | JSON キー | MOD の箇所 |
 |---|---|---|
 | `cmd:CardCmd.Afflict` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.CardDetails.cs:45 |
-| `cmd:CardCmd.ApplyKeyword` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1941 |
-| `cmd:CardCmd.ApplySingleTurnRetain` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1941 |
-| `cmd:CardCmd.AutoPlay` | card_resolution_events[kind=play].is_auto_play | McpMod.CombatHistory.cs:376 |
+| `cmd:CardCmd.ApplyKeyword` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1918 |
+| `cmd:CardCmd.ApplySingleTurnRetain` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1918 |
+| `cmd:CardCmd.AutoPlay` | card_resolution_events[kind=play].is_auto_play | McpMod.CombatHistory.cs:411 |
 | `cmd:CardCmd.ClearAffliction` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.CardDetails.cs:45 |
 | `cmd:CardCmd.ClearEnchantment` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.CardDetails.cs:63 |
-| `cmd:CardCmd.DiscardAndDraw` | battle.combat_log[kind=discard_and_draw]{cards, draw_count} と後続の card_discarded・draw の行 | McpMod.CombatLogPatches.cs:817 |
-| `cmd:CardCmd.Downgrade` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1937 |
+| `cmd:CardCmd.DiscardAndDraw` | battle.combat_log[kind=discard_and_draw]{cards, draw_count} と後続の card_discarded・draw の行 | McpMod.CombatLogPatches.cs:830 |
+| `cmd:CardCmd.Downgrade` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1914 |
 | `cmd:CardCmd.Enchant` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.CardDetails.cs:63 |
-| `cmd:CardCmd.Exhaust` | battle.combat_log[kind=exhaust]{card, caused_by_ethereal} と card_exhausted の行 | McpMod.CombatLogPatches.cs:805, McpMod.CombatLogPatches.cs:395 |
+| `cmd:CardCmd.Exhaust` | battle.combat_log[kind=exhaust]{card, caused_by_ethereal} と card_exhausted の行 | McpMod.CombatLogPatches.cs:818, McpMod.CombatLogPatches.cs:406 |
 | `cmd:CardCmd.RemoveAllUpgrades` | 戦闘中のカードの upgrade_level など | McpMod.CombatUpgradePreview.cs:137 |
-| `cmd:CardCmd.RemoveKeyword` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1941 |
-| `cmd:CardCmd.Transform` | battle.combat_log[kind=card_change,change=transform]{pile, from, to} | McpMod.CombatLogPatches.cs:832 |
-| `cmd:CardCmd.TransformTo` | battle.combat_log[kind=card_change,change=transform]{pile, from, to} | McpMod.CombatLogPatches.cs:832 |
-| `cmd:CardCmd.TransformToRandom` | battle.combat_log[kind=card_change,change=transform]{pile, from, to} | McpMod.CombatLogPatches.cs:832 |
-| `cmd:CardCmd.Upgrade` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1937 |
-| `cmd:CardPileCmd.Add` | battle.combat_log[kind=pile_move]{card\|hidden_reason, from, to, requested_to, position, cloned_by} | McpMod.CombatLogPatches.cs:737 |
-| `cmd:CardPileCmd.AddCurseToDeck` | player.deck | McpMod.StateBuilder.cs:1909 |
-| `cmd:CardPileCmd.AddCursesToDeck` | player.deck | McpMod.StateBuilder.cs:1909 |
-| `cmd:CardPileCmd.AddGeneratedCardToCombat` | card_resolution_events[kind=generated] | McpMod.CombatHistory.cs:329 |
-| `cmd:CardPileCmd.AddGeneratedCardsToCombat` | card_resolution_events[kind=generated] | McpMod.CombatHistory.cs:329 |
-| `cmd:CardPileCmd.AddToCombatAndPreview` | card_resolution_events[kind=generated] | McpMod.CombatHistory.cs:329 |
-| `cmd:CardPileCmd.AutoPlayFromDrawPile` | card_resolution_events[kind=auto_play_reservation] | McpMod.CombatHistory.cs:277 |
-| `cmd:CardPileCmd.Draw` | card_resolution_events[kind=draw] | McpMod.CombatHistory.cs:322, McpMod.CombatHistory.cs:324 |
-| `cmd:CardPileCmd.DrawWithoutBlockingOnOtherPlayers` | card_resolution_events[kind=draw] | McpMod.CombatHistory.cs:322 |
-| `cmd:CardPileCmd.RemoveFromCombat` | battle.combat_log[kind=removed_from_combat]{cards} | McpMod.CombatLogPatches.cs:759 |
-| `cmd:CardPileCmd.RemoveFromDeck` | player.deck | McpMod.StateBuilder.cs:1909 |
-| `cmd:CardPileCmd.Shuffle` | battle.combat_log[kind=shuffle]{reason, discard_count, draw_count} と choice_source.await_chain の shuffle | McpMod.CombatLogPatches.cs:777, McpMod.ChoiceAwaitChain.cs:65 |
-| `cmd:CardPileCmd.ShuffleIfNecessary` | battle.combat_log[kind=shuffle,reason=draw_pile_empty] と choice_source.await_chain の shuffle_if_necessary | McpMod.CombatLogPatches.cs:770, McpMod.ChoiceAwaitChain.cs:66 |
-| `cmd:CreatureCmd.Add` | battle.combat_log[kind=creature,action=added] | McpMod.CombatLogPatches.cs:846 |
-| `cmd:CreatureCmd.Damage` | battle.combat_log[kind=damage_received]{dealer, card_source, result} | McpMod.CombatLogPatches.cs:398 |
-| `cmd:CreatureCmd.Escape` | battle.combat_log[kind=creature,action=escape] | McpMod.CombatLogPatches.cs:876 |
-| `cmd:CreatureCmd.GainBlock` | battle.combat_log[kind=block_gained]{amount, props, card_play_uid} | McpMod.CombatLogPatches.cs:397 |
-| `cmd:CreatureCmd.GainMaxHp` | battle.combat_log[kind=hp,action=gain_max_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:293 |
-| `cmd:CreatureCmd.GetDamageResultsPreview` | vs_targets[].values / damage / damage_input.before_block | McpMod.StateBuilder.cs:2070, McpMod.CardDamageInput.cs:195 |
-| `cmd:CreatureCmd.Heal` | battle.combat_log[kind=hp,action=heal]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:291 |
-| `cmd:CreatureCmd.Kill` | battle.combat_log[kind=creature,action=kill]{creatures, card_source, force} | McpMod.CombatLogPatches.cs:865 |
-| `cmd:CreatureCmd.LoseBlock` | battle.combat_log[kind=block,action=lose_block]{target, amount, block_before, remover} | McpMod.CombatLogPatches.cs:297 |
-| `cmd:CreatureCmd.LoseMaxHp` | battle.combat_log[kind=hp,action=lose_max_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:294 |
-| `cmd:CreatureCmd.SetCurrentHp` | battle.combat_log[kind=hp,action=set_current_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:292 |
-| `cmd:CreatureCmd.SetMaxAndCurrentHp` | battle.combat_log[kind=hp,action=set_max_and_current_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:296 |
-| `cmd:CreatureCmd.SetMaxHp` | battle.combat_log[kind=hp,action=set_max_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:295 |
+| `cmd:CardCmd.RemoveKeyword` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1918 |
+| `cmd:CardCmd.Transform` | battle.combat_log[kind=card_change,change=transform]{pile, from, to} | McpMod.CombatLogPatches.cs:845 |
+| `cmd:CardCmd.TransformTo` | battle.combat_log[kind=card_change,change=transform]{pile, from, to} | McpMod.CombatLogPatches.cs:845 |
+| `cmd:CardCmd.TransformToRandom` | battle.combat_log[kind=card_change,change=transform]{pile, from, to} | McpMod.CombatLogPatches.cs:845 |
+| `cmd:CardCmd.Upgrade` | カードの項目（is_upgraded・enchantment・affliction・keywords） | McpMod.StateBuilder.cs:1914 |
+| `cmd:CardPileCmd.Add` | battle.combat_log[kind=pile_move]{card\|hidden_reason, from, to, requested_to, position, cloned_by} | McpMod.CombatLogPatches.cs:750 |
+| `cmd:CardPileCmd.AddCurseToDeck` | player.deck | McpMod.PermanentDeck.cs:36 |
+| `cmd:CardPileCmd.AddCursesToDeck` | player.deck | McpMod.PermanentDeck.cs:36 |
+| `cmd:CardPileCmd.AddGeneratedCardToCombat` | card_resolution_events[kind=generated] | McpMod.CombatHistory.cs:364 |
+| `cmd:CardPileCmd.AddGeneratedCardsToCombat` | card_resolution_events[kind=generated] | McpMod.CombatHistory.cs:364 |
+| `cmd:CardPileCmd.AddToCombatAndPreview` | card_resolution_events[kind=generated] | McpMod.CombatHistory.cs:364 |
+| `cmd:CardPileCmd.AutoPlayFromDrawPile` | card_resolution_events[kind=auto_play_reservation] | McpMod.CombatHistory.cs:312 |
+| `cmd:CardPileCmd.Draw` | card_resolution_events[kind=draw] | McpMod.CombatHistory.cs:357, McpMod.CombatHistory.cs:359 |
+| `cmd:CardPileCmd.DrawWithoutBlockingOnOtherPlayers` | card_resolution_events[kind=draw] | McpMod.CombatHistory.cs:357 |
+| `cmd:CardPileCmd.RemoveFromCombat` | battle.combat_log[kind=removed_from_combat]{cards} | McpMod.CombatLogPatches.cs:772 |
+| `cmd:CardPileCmd.RemoveFromDeck` | player.deck | McpMod.PermanentDeck.cs:36 |
+| `cmd:CardPileCmd.Shuffle` | battle.combat_log[kind=shuffle]{reason, discard_count, draw_count} と choice_source.await_chain の shuffle | McpMod.CombatLogPatches.cs:790, McpMod.ChoiceAwaitChain.cs:65 |
+| `cmd:CardPileCmd.ShuffleIfNecessary` | battle.combat_log[kind=shuffle,reason=draw_pile_empty] と choice_source.await_chain の shuffle_if_necessary | McpMod.CombatLogPatches.cs:783, McpMod.ChoiceAwaitChain.cs:66 |
+| `cmd:CreatureCmd.Add` | battle.combat_log[kind=creature,action=added] | McpMod.CombatLogPatches.cs:859 |
+| `cmd:CreatureCmd.Damage` | battle.combat_log[kind=damage_received]{dealer, card_source, result} | McpMod.CombatLogPatches.cs:409 |
+| `cmd:CreatureCmd.Escape` | battle.combat_log[kind=creature,action=escape] | McpMod.CombatLogPatches.cs:889 |
+| `cmd:CreatureCmd.GainBlock` | battle.combat_log[kind=block_gained]{amount, props, card_play_uid} | McpMod.CombatLogPatches.cs:408 |
+| `cmd:CreatureCmd.GainMaxHp` | battle.combat_log[kind=hp,action=gain_max_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:302 |
+| `cmd:CreatureCmd.GetDamageResultsPreview` | vs_targets[].values / damage / damage_input.before_block | McpMod.StateBuilder.cs:2047, McpMod.CardDamageInput.cs:195 |
+| `cmd:CreatureCmd.Heal` | battle.combat_log[kind=hp,action=heal]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:300 |
+| `cmd:CreatureCmd.Kill` | battle.combat_log[kind=creature,action=kill]{creatures, card_source, force} | McpMod.CombatLogPatches.cs:878 |
+| `cmd:CreatureCmd.LoseBlock` | battle.combat_log[kind=block,action=lose_block]{target, amount, block_before, remover} | McpMod.CombatLogPatches.cs:306 |
+| `cmd:CreatureCmd.LoseMaxHp` | battle.combat_log[kind=hp,action=lose_max_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:303 |
+| `cmd:CreatureCmd.SetCurrentHp` | battle.combat_log[kind=hp,action=set_current_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:301 |
+| `cmd:CreatureCmd.SetMaxAndCurrentHp` | battle.combat_log[kind=hp,action=set_max_and_current_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:305 |
+| `cmd:CreatureCmd.SetMaxHp` | battle.combat_log[kind=hp,action=set_max_hp]{target, amount, hp_before, max_hp_before} | McpMod.CombatLogPatches.cs:304 |
 | `cmd:CreatureCmd.Stun` | enemies[].is_stun | McpMod.EnemyStunHandler.cs:61 |
-| `cmd:DamageCmd.Attack` | battle.combat_log[kind=attacked]{actor, hits[]} | McpMod.CombatLogPatches.cs:399 |
-| `cmd:MapCmd.SetBossEncounter` | map.boss | McpMod.StateBuilder.cs:2956 |
-| `cmd:MelodyCmd.HasChoMelody` | player.combat_history.has_cho_melody | McpMod.CombatHistory.cs:160 |
-| `cmd:MelodyCmd.HasKiMelody` | player.combat_history.has_ki_melody | McpMod.CombatHistory.cs:161 |
-| `cmd:MelodyCmd.HasWahMelody` | player.combat_history.has_wah_melody | McpMod.CombatHistory.cs:159 |
+| `cmd:DamageCmd.Attack` | battle.combat_log[kind=attacked]{actor, hits[]} | McpMod.CombatLogPatches.cs:410 |
+| `cmd:MapCmd.SetBossEncounter` | map.boss | McpMod.StateBuilder.cs:2957 |
+| `cmd:MelodyCmd.HasChoMelody` | player.combat_history.has_cho_melody | McpMod.CombatHistory.cs:167 |
+| `cmd:MelodyCmd.HasKiMelody` | player.combat_history.has_ki_melody | McpMod.CombatHistory.cs:168 |
+| `cmd:MelodyCmd.HasWahMelody` | player.combat_history.has_wah_melody | McpMod.CombatHistory.cs:166 |
 | `cmd:PlayerCmd.AddPet` | player.pets（オスティ・ワッピー） | McpMod.PetsState.cs:54 |
-| `cmd:PlayerCmd.GainEnergy` | battle.combat_log[kind=energy]{player_id, before, after}（PlayerCombatState.Energy の setter。どの命令でも） | McpMod.CombatLogPatches.cs:911 |
-| `cmd:PlayerCmd.GainGold` | player.gold | McpMod.StateBuilder.cs:1811 |
-| `cmd:PlayerCmd.GainMaxPotionCount` | player.max_potion_slots | McpMod.StateBuilder.cs:1864 |
-| `cmd:PlayerCmd.LoseEnergy` | battle.combat_log[kind=energy]{player_id, before, after}（PlayerCombatState.Energy の setter。どの命令でも） | McpMod.CombatLogPatches.cs:911 |
-| `cmd:PlayerCmd.LoseGold` | player.gold | McpMod.StateBuilder.cs:1811 |
-| `cmd:PlayerCmd.LoseMaxPotionCount` | player.max_potion_slots | McpMod.StateBuilder.cs:1864 |
+| `cmd:PlayerCmd.GainEnergy` | battle.combat_log[kind=energy]{player_id, before, after}（PlayerCombatState.Energy の setter。どの命令でも） | McpMod.CombatLogPatches.cs:924 |
+| `cmd:PlayerCmd.GainGold` | player.gold | McpMod.StateBuilder.cs:1823 |
+| `cmd:PlayerCmd.GainMaxPotionCount` | player.max_potion_slots | McpMod.StateBuilder.cs:1876 |
+| `cmd:PlayerCmd.LoseEnergy` | battle.combat_log[kind=energy]{player_id, before, after}（PlayerCombatState.Energy の setter。どの命令でも） | McpMod.CombatLogPatches.cs:924 |
+| `cmd:PlayerCmd.LoseGold` | player.gold | McpMod.StateBuilder.cs:1823 |
+| `cmd:PlayerCmd.LoseMaxPotionCount` | player.max_potion_slots | McpMod.StateBuilder.cs:1876 |
 | `cmd:PlayerCmd.MimicRestSiteHeal` | rest_site | McpMod.StateBuilder.cs:515 |
-| `cmd:PlayerCmd.SetEnergy` | battle.combat_log[kind=energy]{player_id, before, after}（PlayerCombatState.Energy の setter。どの命令でも） | McpMod.CombatLogPatches.cs:911 |
-| `cmd:PlayerCmd.SetGold` | player.gold | McpMod.StateBuilder.cs:1811 |
-| `cmd:PotionCmd.Discard` | battle.combat_log[kind=potion,action=discard] | McpMod.CombatLogPatches.cs:949 |
-| `cmd:PotionCmd.TryToProcure` | battle.combat_log[kind=potion,action=procure] と action=added{success, failure_reason} | McpMod.CombatLogPatches.cs:925, McpMod.CombatLogPatches.cs:941 |
-| `cmd:PowerCmd.Apply` | battle.combat_log[kind=power,action=apply]{power_id, target, amount, applier, card_source} と power_received の行 | McpMod.CombatLogPatches.cs:960 |
-| `cmd:PowerCmd.Decrement` | battle.combat_log[kind=power,action=decrement] | McpMod.CombatLogPatches.cs:985 |
-| `cmd:PowerCmd.ModifyAmount` | battle.combat_log[kind=power,action=modify_amount]{power, offset, applier, card_source} | McpMod.CombatLogPatches.cs:973 |
-| `cmd:PowerCmd.Remove` | battle.combat_log[kind=power,action=remove] | McpMod.CombatLogPatches.cs:1006 |
-| `cmd:PowerCmd.TickDownDuration` | battle.combat_log[kind=power,action=tick_down]{power, skipped} | McpMod.CombatLogPatches.cs:995 |
-| `cmd:RelicCmd.Melt` | player.relics[].melted | McpMod.StateBuilder.cs:1829 |
-| `cmd:RelicCmd.Obtain` | player.relics | McpMod.StateBuilder.cs:1851 |
-| `cmd:RelicCmd.Remove` | player.relics | McpMod.StateBuilder.cs:1851 |
-| `cmd:RelicCmd.Replace` | player.relics | McpMod.StateBuilder.cs:1851 |
+| `cmd:PlayerCmd.SetEnergy` | battle.combat_log[kind=energy]{player_id, before, after}（PlayerCombatState.Energy の setter。どの命令でも） | McpMod.CombatLogPatches.cs:924 |
+| `cmd:PlayerCmd.SetGold` | player.gold | McpMod.StateBuilder.cs:1823 |
+| `cmd:PotionCmd.Discard` | battle.combat_log[kind=potion,action=discard] | McpMod.CombatLogPatches.cs:962 |
+| `cmd:PotionCmd.TryToProcure` | battle.combat_log[kind=potion,action=procure] と action=added{success, failure_reason} | McpMod.CombatLogPatches.cs:938, McpMod.CombatLogPatches.cs:954 |
+| `cmd:PowerCmd.Apply` | battle.combat_log[kind=power,action=apply]{power_id, target, amount, applier, card_source} と power_received の行 | McpMod.CombatLogPatches.cs:973 |
+| `cmd:PowerCmd.Decrement` | battle.combat_log[kind=power,action=decrement] | McpMod.CombatLogPatches.cs:998 |
+| `cmd:PowerCmd.ModifyAmount` | battle.combat_log[kind=power,action=modify_amount]{power, offset, applier, card_source} | McpMod.CombatLogPatches.cs:986 |
+| `cmd:PowerCmd.Remove` | battle.combat_log[kind=power,action=remove] | McpMod.CombatLogPatches.cs:1019 |
+| `cmd:PowerCmd.TickDownDuration` | battle.combat_log[kind=power,action=tick_down]{power, skipped} | McpMod.CombatLogPatches.cs:1008 |
+| `cmd:RelicCmd.Melt` | player.relics[].melted | McpMod.StateBuilder.cs:1841 |
+| `cmd:RelicCmd.Obtain` | player.relics | McpMod.StateBuilder.cs:1863 |
+| `cmd:RelicCmd.Remove` | player.relics | McpMod.StateBuilder.cs:1863 |
+| `cmd:RelicCmd.Replace` | player.relics | McpMod.StateBuilder.cs:1863 |
 | `cmd:RewardsCmd.GenerateCustom` | rewards | McpMod.StateBuilder.cs:492 |
 | `cmd:RewardsCmd.GenerateForRoomEnd` | rewards | McpMod.StateBuilder.cs:492 |
 | `cmd:RewardsCmd.OfferCustom` | rewards | McpMod.StateBuilder.cs:492 |
 | `cmd:RewardsCmd.OfferForRoomEnd` | rewards | McpMod.StateBuilder.cs:492 |
 | `computed:CardFactory.CreateForMerchant` | shop | McpMod.StateBuilder.cs:617 |
 | `computed:CardFactory.CreateForReward` | card_reward | McpMod.StateBuilder.cs:487 |
-| `computed:CardFactory.CreateRandomCardForTransform` | player.transformation_options | McpMod.StateBuilder.cs:1776 |
-| `computed:CardFactory.FilterForCombat` | player.generation_pool | McpMod.GenerationPool.cs:31, McpMod.StateBuilder.cs:1712 |
-| `computed:CardFactory.GetDefaultTransformationOptions` | player.transformation_options | McpMod.StateBuilder.cs:1776 |
-| `computed:CardFactory.GetDistinctForCombat` | player.generation_pool | McpMod.GenerationPool.cs:31, McpMod.StateBuilder.cs:1712 |
-| `computed:CardFactory.GetForCombat` | player.generation_pool | McpMod.StateBuilder.cs:1712 |
+| `computed:CardFactory.CreateRandomCardForTransform` | player.transformation_options | McpMod.StateBuilder.cs:1788 |
+| `computed:CardFactory.FilterForCombat` | player.generation_pool | McpMod.GenerationPool.cs:31, McpMod.StateBuilder.cs:1723 |
+| `computed:CardFactory.GetDefaultTransformationOptions` | player.transformation_options | McpMod.StateBuilder.cs:1788 |
+| `computed:CardFactory.GetDistinctForCombat` | player.generation_pool | McpMod.GenerationPool.cs:31, McpMod.StateBuilder.cs:1723 |
+| `computed:CardFactory.GetForCombat` | player.generation_pool | McpMod.StateBuilder.cs:1723 |
 | `computed:Hook.ModifyAttackHitCount` | hand[].preview.hits | McpMod.CardPreview.cs:21 |
 | `computed:Hook.ModifyBlock` | hand[].preview.block | McpMod.CardPreview.cs:28 |
-| `computed:Hook.ModifyCardBeingAddedToDeck` | player.deck | McpMod.StateBuilder.cs:1909 |
-| `computed:Hook.ModifyCardPlayCount` | card_resolution_events[kind=play].play_count | McpMod.CombatHistory.cs:379 |
-| `computed:Hook.ModifyCardPlayResultLocation` | battle.combat_log[kind=modify,hook=ModifyCardPlayResultLocation]{card, original, result, modifiers} | McpMod.CombatLogPatches.cs:650 |
+| `computed:Hook.ModifyCardBeingAddedToDeck` | player.deck | McpMod.PermanentDeck.cs:36 |
+| `computed:Hook.ModifyCardPlayCount` | card_resolution_events[kind=play].play_count | McpMod.CombatHistory.cs:416 |
+| `computed:Hook.ModifyCardPlayResultLocation` | battle.combat_log[kind=modify,hook=ModifyCardPlayResultLocation]{card, original, result, modifiers} | McpMod.CombatLogPatches.cs:661 |
 | `computed:Hook.ModifyCardRewardAlternatives` | card_reward | McpMod.StateBuilder.cs:487 |
 | `computed:Hook.ModifyCardRewardCreationOptions` | card_reward | McpMod.StateBuilder.cs:487 |
-| `computed:Hook.ModifyDamage` | hand[].vs_targets / enemies[].intents | McpMod.StateBuilder.cs:2006, McpMod.CardDamageInput.cs:181, McpMod.StateBuilder.cs:2327 |
-| `computed:Hook.ModifyEnergyCostInCombat` | hand[].energy_cost | McpMod.StateBuilder.cs:1995 |
+| `computed:Hook.ModifyDamage` | hand[].vs_targets / enemies[].intents | McpMod.StateBuilder.cs:1983, McpMod.CardDamageInput.cs:181, McpMod.StateBuilder.cs:2304 |
+| `computed:Hook.ModifyEnergyCostInCombat` | hand[].energy_cost | McpMod.StateBuilder.cs:1972 |
 | `computed:Hook.ModifyExtraRestSiteHealText` | rest_site | McpMod.StateBuilder.cs:515 |
 | `computed:Hook.ModifyExtraRestSiteMendText` | rest_site | McpMod.StateBuilder.cs:515 |
-| `computed:Hook.ModifyGeneratedMap` | map | McpMod.StateBuilder.cs:2950 |
-| `computed:Hook.ModifyGeneratedMapLate` | map | McpMod.StateBuilder.cs:2950 |
-| `computed:Hook.ModifyGoldGained` | player.gold | McpMod.StateBuilder.cs:1811 |
-| `computed:Hook.ModifyHandDraw` | battle.combat_log[kind=modify,hook=ModifyHandDraw]{original, result, modifiers} | McpMod.CombatLogPatches.cs:566 |
-| `computed:Hook.ModifyHpLost` | battle.combat_log[kind=modify,hook=ModifyHpLost]{phase, target, original, result, modifiers} | McpMod.CombatLogPatches.cs:593 |
-| `computed:Hook.ModifyKeywordsInCombat` | hand[].keywords | McpMod.StateBuilder.cs:1941 |
-| `computed:Hook.ModifyMaxEnergy` | player.max_energy | McpMod.StateBuilder.cs:1739 |
+| `computed:Hook.ModifyGeneratedMap` | map | McpMod.StateBuilder.cs:2951 |
+| `computed:Hook.ModifyGeneratedMapLate` | map | McpMod.StateBuilder.cs:2951 |
+| `computed:Hook.ModifyGoldGained` | player.gold | McpMod.StateBuilder.cs:1823 |
+| `computed:Hook.ModifyHandDraw` | battle.combat_log[kind=modify,hook=ModifyHandDraw]{original, result, modifiers} | McpMod.CombatLogPatches.cs:577 |
+| `computed:Hook.ModifyHpLost` | battle.combat_log[kind=modify,hook=ModifyHpLost]{phase, target, original, result, modifiers} | McpMod.CombatLogPatches.cs:604 |
+| `computed:Hook.ModifyKeywordsInCombat` | hand[].keywords | McpMod.StateBuilder.cs:1918 |
+| `computed:Hook.ModifyMaxEnergy` | player.max_energy | McpMod.StateBuilder.cs:1750 |
 | `computed:Hook.ModifyMerchantCardCreationResults` | shop | McpMod.StateBuilder.cs:617 |
-| `computed:Hook.ModifyMerchantPrice` | shop.*.price | McpMod.StateBuilder.cs:2618 |
-| `computed:Hook.ModifyPowerAmountGiven` | battle.combat_log[kind=modify,hook=ModifyPowerAmountGiven]{power_id, giver, target, original, result, modifiers} | McpMod.CombatLogPatches.cs:613 |
-| `computed:Hook.ModifyPowerAmountReceived` | battle.combat_log[kind=modify,hook=ModifyPowerAmountReceived]{power_id, giver, target, original, result, modifiers} | McpMod.CombatLogPatches.cs:621 |
-| `computed:Hook.ModifyPreBlockDamageTarget` | battle.combat_log[kind=damage_received].result{receiver, original_target}・attacked.hits[] | McpMod.CombatLogPatches.cs:475 |
+| `computed:Hook.ModifyMerchantPrice` | shop.*.price | McpMod.StateBuilder.cs:2612 |
+| `computed:Hook.ModifyPowerAmountGiven` | battle.combat_log[kind=modify,hook=ModifyPowerAmountGiven]{power_id, giver, target, original, result, modifiers} | McpMod.CombatLogPatches.cs:624 |
+| `computed:Hook.ModifyPowerAmountReceived` | battle.combat_log[kind=modify,hook=ModifyPowerAmountReceived]{power_id, giver, target, original, result, modifiers} | McpMod.CombatLogPatches.cs:632 |
+| `computed:Hook.ModifyPreBlockDamageTarget` | battle.combat_log[kind=damage_received].result{receiver, original_target}・attacked.hits[] | McpMod.CombatLogPatches.cs:486 |
 | `computed:Hook.ModifyRestSiteHealAmount` | rest_site | McpMod.StateBuilder.cs:515 |
 | `computed:Hook.ModifyRestSiteHealRewards` | rest_site | McpMod.StateBuilder.cs:515 |
 | `computed:Hook.ModifyRestSiteOptions` | rest_site | McpMod.StateBuilder.cs:515 |
 | `computed:Hook.ModifyRewards` | rewards | McpMod.StateBuilder.cs:492 |
-| `computed:Hook.ModifyStarCost` | hand[].star_cost_state | McpMod.StateBuilder.cs:1998 |
-| `computed:Hook.ModifyUnblockedDamageTarget` | battle.combat_log[kind=damage_received].result{receiver, original_target}・attacked.hits[] | McpMod.CombatLogPatches.cs:475 |
+| `computed:Hook.ModifyStarCost` | hand[].star_cost_state | McpMod.StateBuilder.cs:1975 |
+| `computed:Hook.ModifyUnblockedDamageTarget` | battle.combat_log[kind=damage_received].result{receiver, original_target}・attacked.hits[] | McpMod.CombatLogPatches.cs:486 |
 | `computed:Hook.ModifyXValue` | player.hand[].energy_cost.x_value_if_played | McpMod.CardXValue.cs:29, McpMod.CardStarXValue.cs:36 |
-| `computed:Hook.ShouldAddToDeck` | player.deck | McpMod.StateBuilder.cs:1909 |
-| `computed:Hook.ShouldAllowFreeTravel` | map | McpMod.StateBuilder.cs:2950 |
+| `computed:Hook.ShouldAddToDeck` | player.deck | McpMod.PermanentDeck.cs:36 |
+| `computed:Hook.ShouldAllowFreeTravel` | map | McpMod.StateBuilder.cs:2951 |
 | `computed:Hook.ShouldAllowHitting` | enemies[].hittable, enemies[].can_receive_powers | McpMod.EnemyHittable.cs:18, McpMod.EnemyCanReceivePowers.cs:23 |
 | `computed:Hook.ShouldAllowMerchantCardRemoval` | shop | McpMod.StateBuilder.cs:617 |
 | `computed:Hook.ShouldAllowSelectingMoreCardRewards` | rewards | McpMod.StateBuilder.cs:492 |
-| `computed:Hook.ShouldAllowTargeting` | potions[].valid_target_entity_ids | McpMod.PotionUsabilityLive.cs:296 |
+| `computed:Hook.ShouldAllowTargeting` | potions[].valid_target_entity_ids | McpMod.PotionUsabilityLive.cs:306 |
 | `computed:Hook.ShouldDisableRemainingRestSiteOptions` | rest_site | McpMod.StateBuilder.cs:515 |
 | `computed:Hook.ShouldForcePotionReward` | rewards | McpMod.StateBuilder.cs:492 |
 | `computed:Hook.ShouldGenerateTreasure` | rewards | McpMod.StateBuilder.cs:492 |
 | `computed:Hook.ShouldPlay` | hand[].can_play | McpMod.CardDetails.cs:22 |
-| `computed:Hook.ShouldProceedToNextMapPoint` | map | McpMod.StateBuilder.cs:2950 |
+| `computed:Hook.ShouldProceedToNextMapPoint` | map | McpMod.StateBuilder.cs:2951 |
 | `computed:Hook.ShouldRefillMerchantEntry` | shop | McpMod.StateBuilder.cs:617 |
 | `computed:Hook.TryModifyCardRewardOptions` | card_reward | McpMod.StateBuilder.cs:487 |
 | `computed:Hook.TryReplaceDefaultRoomRewards` | rewards | McpMod.StateBuilder.cs:492 |
 | `computed:PotionFactory.GetPotionOptions` | player.potion_generation_pool{potions[{id, rarity, can_be_generated_in_combat}]} / player.entropic_brew_pool.options | McpMod.PotionGenerationPool.cs:33, McpMod.EntropicBrew.cs:73 |
-| `history:BlockGainedEntry` | battle.combat_log[kind=block_gained,source=history] | McpMod.CombatLogPatches.cs:397 |
-| `history:CardAfflictedEntry` | battle.combat_log[kind=card_afflicted,source=history] | McpMod.CombatLogPatches.cs:396 |
-| `history:CardDiscardedEntry` | battle.combat_log[kind=card_discarded,source=history] | McpMod.CombatLogPatches.cs:394 |
-| `history:CardDrawnEntry` | card_resolution_events[kind=draw] | McpMod.CombatHistory.cs:322 |
-| `history:CardExhaustedEntry` | battle.combat_log[kind=card_exhausted,source=history] | McpMod.CombatLogPatches.cs:395 |
-| `history:CardGeneratedEntry` | card_resolution_events[kind=generated] | McpMod.CombatHistory.cs:329 |
-| `history:CardPlayFinishedEntry` | card_resolution_events[kind=play,phase=finished] | McpMod.CombatHistory.cs:376 |
-| `history:CardPlayStartedEntry` | card_resolution_events[kind=play,phase=started] | McpMod.CombatHistory.cs:376 |
-| `history:CreatureAttackedEntry` | battle.combat_log[kind=attacked,source=history] | McpMod.CombatLogPatches.cs:399 |
-| `history:DamageReceivedEntry` | battle.combat_log[kind=damage_received,source=history] | McpMod.CombatLogPatches.cs:398 |
-| `history:EnergySpentEntry` | battle.combat_log[kind=energy_spent,source=history] | McpMod.CombatLogPatches.cs:400 |
-| `history:MonsterPerformedMoveEntry` | battle.combat_log[kind=monster_move,source=history] | McpMod.CombatLogPatches.cs:401 |
-| `history:PotionUsedEntry` | battle.combat_log[kind=potion_used,source=history] / player.combat_history.potion_uses | McpMod.CombatLogPatches.cs:402, McpMod.CombatHistory.cs:93 |
-| `history:PowerReceivedEntry` | battle.combat_log[kind=power_received,source=history] | McpMod.CombatLogPatches.cs:403 |
-| `hook:Hook.AfterActEntered` | map | McpMod.StateBuilder.cs:2950 |
-| `hook:Hook.AfterAttack` | battle.combat_log[kind=hook,hook=AfterAttack]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:39 |
-| `hook:Hook.AfterAutoPostPlayPhaseEntered` | battle.combat_log[kind=hook,hook=AfterAutoPostPlayPhaseEntered]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:40 |
-| `hook:Hook.AfterAutoPrePlayPhaseEntered` | battle.combat_log[kind=hook,hook=AfterAutoPrePlayPhaseEntered]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:41 |
-| `hook:Hook.AfterBlockBroken` | battle.combat_log[kind=hook,hook=AfterBlockBroken]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:42 |
-| `hook:Hook.AfterBlockCleared` | battle.combat_log[kind=hook,hook=AfterBlockCleared]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:43 |
-| `hook:Hook.AfterBlockGained` | battle.combat_log[kind=hook,hook=AfterBlockGained]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:44 |
-| `hook:Hook.AfterCardChangedPiles` | battle.combat_log[kind=hook,hook=AfterCardChangedPiles]{scope, args, passes[{method, listeners[]}]} / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:27, McpMod.CombatLogPatches.cs:45 |
-| `hook:Hook.AfterCardDrawn` | battle.combat_log[kind=hook,hook=AfterCardDrawn]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:46 |
-| `hook:Hook.AfterCardEnteredCombat` | battle.combat_log[kind=hook,hook=AfterCardEnteredCombat]{scope, args, passes[{method, listeners[]}]} / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:24, McpMod.CombatLogPatches.cs:47 |
-| `hook:Hook.AfterCardExhausted` | battle.combat_log[kind=hook,hook=AfterCardExhausted]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:48 |
-| `hook:Hook.AfterCardGeneratedForCombat` | battle.combat_log[kind=hook,hook=AfterCardGeneratedForCombat]{scope, args, passes[{method, listeners[]}]} / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:29, McpMod.CombatLogPatches.cs:49 |
-| `hook:Hook.AfterCardPlayed` | battle.combat_log[kind=hook,hook=AfterCardPlayed]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:50 |
-| `hook:Hook.AfterCombatEnd` | battle.combat_log[kind=hook,hook=AfterCombatEnd]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:51 |
-| `hook:Hook.AfterCombatVictory` | battle.combat_log[kind=hook,hook=AfterCombatVictory]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:52 |
-| `hook:Hook.AfterCreatureAddedToCombat` | battle.combat_log[kind=hook,hook=AfterCreatureAddedToCombat]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:53 |
-| `hook:Hook.AfterCurrentHpChanged` | battle.combat_log[kind=hook,hook=AfterCurrentHpChanged]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:54 |
-| `hook:Hook.AfterDamageGiven` | battle.combat_log[kind=hook,hook=AfterDamageGiven]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:55 |
-| `hook:Hook.AfterDamageReceived` | battle.combat_log[kind=hook,hook=AfterDamageReceived]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:56 |
-| `hook:Hook.AfterDeath` | battle.combat_log[kind=hook,hook=AfterDeath]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:57 |
-| `hook:Hook.AfterEnergyReset` | battle.combat_log[kind=hook,hook=AfterEnergyReset]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:58 |
-| `hook:Hook.AfterGoldGained` | player.gold | McpMod.StateBuilder.cs:1811 |
-| `hook:Hook.AfterHandEmptied` | battle.combat_log[kind=hook,hook=AfterHandEmptied]{scope, args, passes[{method, listeners[]}]} / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:31, McpMod.CombatLogPatches.cs:59 |
+| `history:BlockGainedEntry` | battle.combat_log[kind=block_gained,source=history] | McpMod.CombatLogPatches.cs:408 |
+| `history:CardAfflictedEntry` | battle.combat_log[kind=card_afflicted,source=history] | McpMod.CombatLogPatches.cs:407 |
+| `history:CardDiscardedEntry` | battle.combat_log[kind=card_discarded,source=history] | McpMod.CombatLogPatches.cs:405 |
+| `history:CardDrawnEntry` | card_resolution_events[kind=draw] | McpMod.CombatHistory.cs:357 |
+| `history:CardExhaustedEntry` | battle.combat_log[kind=card_exhausted,source=history] | McpMod.CombatLogPatches.cs:406 |
+| `history:CardGeneratedEntry` | card_resolution_events[kind=generated] | McpMod.CombatHistory.cs:364 |
+| `history:CardPlayFinishedEntry` | card_resolution_events[kind=play,phase=finished] | McpMod.CombatHistory.cs:411 |
+| `history:CardPlayStartedEntry` | card_resolution_events[kind=play,phase=started] | McpMod.CombatHistory.cs:411 |
+| `history:CreatureAttackedEntry` | battle.combat_log[kind=attacked,source=history] | McpMod.CombatLogPatches.cs:410 |
+| `history:DamageReceivedEntry` | battle.combat_log[kind=damage_received,source=history] | McpMod.CombatLogPatches.cs:409 |
+| `history:EnergySpentEntry` | battle.combat_log[kind=energy_spent,source=history] | McpMod.CombatLogPatches.cs:411 |
+| `history:MonsterPerformedMoveEntry` | battle.combat_log[kind=monster_move,source=history] | McpMod.CombatLogPatches.cs:412 |
+| `history:PotionUsedEntry` | battle.combat_log[kind=potion_used,source=history] / player.combat_history.potion_uses | McpMod.CombatLogPatches.cs:413, McpMod.CombatHistory.cs:93 |
+| `history:PowerReceivedEntry` | battle.combat_log[kind=power_received,source=history] | McpMod.CombatLogPatches.cs:414 |
+| `hook:Hook.AfterActEntered` | map | McpMod.StateBuilder.cs:2951 |
+| `hook:Hook.AfterAttack` | battle.combat_log[kind=hook,hook=AfterAttack]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:40 |
+| `hook:Hook.AfterAutoPostPlayPhaseEntered` | battle.combat_log[kind=hook,hook=AfterAutoPostPlayPhaseEntered]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:41 |
+| `hook:Hook.AfterAutoPrePlayPhaseEntered` | battle.combat_log[kind=hook,hook=AfterAutoPrePlayPhaseEntered]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:42 |
+| `hook:Hook.AfterBlockBroken` | battle.combat_log[kind=hook,hook=AfterBlockBroken]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:43 |
+| `hook:Hook.AfterBlockCleared` | battle.combat_log[kind=hook,hook=AfterBlockCleared]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:44 |
+| `hook:Hook.AfterBlockGained` | battle.combat_log[kind=hook,hook=AfterBlockGained]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:45 |
+| `hook:Hook.AfterCardChangedPiles` | battle.combat_log[kind=hook,hook=AfterCardChangedPiles]{scope, args, passes[{method, listeners[]}]} / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:27, McpMod.CombatLogPatches.cs:46 |
+| `hook:Hook.AfterCardDrawn` | battle.combat_log[kind=hook,hook=AfterCardDrawn]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:47 |
+| `hook:Hook.AfterCardEnteredCombat` | battle.combat_log[kind=hook,hook=AfterCardEnteredCombat]{scope, args, passes[{method, listeners[]}]} / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:24, McpMod.CombatLogPatches.cs:48 |
+| `hook:Hook.AfterCardExhausted` | battle.combat_log[kind=hook,hook=AfterCardExhausted]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:49 |
+| `hook:Hook.AfterCardGeneratedForCombat` | battle.combat_log[kind=hook,hook=AfterCardGeneratedForCombat]{scope, args, passes[{method, listeners[]}]} / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:29, McpMod.CombatLogPatches.cs:50 |
+| `hook:Hook.AfterCardPlayed` | battle.combat_log[kind=hook,hook=AfterCardPlayed]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:51 |
+| `hook:Hook.AfterCombatEnd` | battle.combat_log[kind=hook,hook=AfterCombatEnd]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:52 |
+| `hook:Hook.AfterCombatVictory` | battle.combat_log[kind=hook,hook=AfterCombatVictory]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:53 |
+| `hook:Hook.AfterCreatureAddedToCombat` | battle.combat_log[kind=hook,hook=AfterCreatureAddedToCombat]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:54 |
+| `hook:Hook.AfterCurrentHpChanged` | battle.combat_log[kind=hook,hook=AfterCurrentHpChanged]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:55 |
+| `hook:Hook.AfterDamageGiven` | battle.combat_log[kind=hook,hook=AfterDamageGiven]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:56 |
+| `hook:Hook.AfterDamageReceived` | battle.combat_log[kind=hook,hook=AfterDamageReceived]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:57 |
+| `hook:Hook.AfterDeath` | battle.combat_log[kind=hook,hook=AfterDeath]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:58 |
+| `hook:Hook.AfterEnergyReset` | battle.combat_log[kind=hook,hook=AfterEnergyReset]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:59 |
+| `hook:Hook.AfterGoldGained` | player.gold | McpMod.StateBuilder.cs:1823 |
+| `hook:Hook.AfterHandEmptied` | battle.combat_log[kind=hook,hook=AfterHandEmptied]{scope, args, passes[{method, listeners[]}]} / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:31, McpMod.CombatLogPatches.cs:60 |
 | `hook:Hook.AfterItemPurchased` | shop | McpMod.StateBuilder.cs:617 |
-| `hook:Hook.AfterMapGenerated` | map.nodes | McpMod.StateBuilder.cs:2950 |
-| `hook:Hook.AfterModifyingBlockAmount` | battle.combat_log[kind=hook,hook=AfterModifyingBlockAmount]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:60 |
-| `hook:Hook.AfterModifyingCardPlayCount` | battle.combat_log[kind=hook,hook=AfterModifyingCardPlayCount]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:61 |
+| `hook:Hook.AfterMapGenerated` | map.nodes | McpMod.StateBuilder.cs:2951 |
+| `hook:Hook.AfterModifyingBlockAmount` | battle.combat_log[kind=hook,hook=AfterModifyingBlockAmount]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:61 |
+| `hook:Hook.AfterModifyingCardPlayCount` | battle.combat_log[kind=hook,hook=AfterModifyingCardPlayCount]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:62 |
 | `hook:Hook.AfterModifyingCardRewardOptions` | card_reward | McpMod.StateBuilder.cs:487 |
-| `hook:Hook.AfterModifyingDamageAmount` | battle.combat_log[kind=hook,hook=AfterModifyingDamageAmount]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:62 |
-| `hook:Hook.AfterModifyingGoldGained` | player.gold | McpMod.StateBuilder.cs:1811 |
-| `hook:Hook.AfterModifyingHandDraw` | battle.combat_log[kind=hook,hook=AfterModifyingHandDraw]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:63 |
-| `hook:Hook.AfterModifyingHpLostAfterOsty` | battle.combat_log[kind=hook,hook=AfterModifyingHpLostAfterOsty]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:64 |
-| `hook:Hook.AfterModifyingHpLostBeforeOsty` | battle.combat_log[kind=hook,hook=AfterModifyingHpLostBeforeOsty]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:65 |
-| `hook:Hook.AfterModifyingPowerAmountReceived` | battle.combat_log[kind=hook,hook=AfterModifyingPowerAmountReceived]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:66 |
+| `hook:Hook.AfterModifyingDamageAmount` | battle.combat_log[kind=hook,hook=AfterModifyingDamageAmount]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:63 |
+| `hook:Hook.AfterModifyingGoldGained` | player.gold | McpMod.StateBuilder.cs:1823 |
+| `hook:Hook.AfterModifyingHandDraw` | battle.combat_log[kind=hook,hook=AfterModifyingHandDraw]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:64 |
+| `hook:Hook.AfterModifyingHpLostAfterOsty` | battle.combat_log[kind=hook,hook=AfterModifyingHpLostAfterOsty]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:65 |
+| `hook:Hook.AfterModifyingHpLostBeforeOsty` | battle.combat_log[kind=hook,hook=AfterModifyingHpLostBeforeOsty]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:66 |
+| `hook:Hook.AfterModifyingPowerAmountReceived` | battle.combat_log[kind=hook,hook=AfterModifyingPowerAmountReceived]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:67 |
 | `hook:Hook.AfterModifyingRewards` | rewards | McpMod.StateBuilder.cs:492 |
-| `hook:Hook.AfterPlayerTurnStart` | battle.combat_log[kind=hook,hook=AfterPlayerTurnStart]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:67, McpMod.ChoiceAwaitChain.cs:33 |
-| `hook:Hook.AfterPotionDiscarded` | battle.combat_log[kind=hook,hook=AfterPotionDiscarded]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:68 |
-| `hook:Hook.AfterPotionProcured` | battle.combat_log[kind=hook,hook=AfterPotionProcured]{scope, args, passes[{method, listeners[]}]} / player.entropic_brew_pool.listeners.notifications.after_potion_procured | McpMod.CombatLogPatches.cs:69, McpMod.EntropicBrew.cs:32 |
-| `hook:Hook.AfterPotionUsed` | battle.combat_log[kind=hook,hook=AfterPotionUsed]{scope, args, passes[{method, listeners[]}]} / player.entropic_brew_pool.listeners.notifications.after_potion_used / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:30, McpMod.CombatLogPatches.cs:70, McpMod.EntropicBrew.cs:33 |
-| `hook:Hook.AfterPowerAmountChanged` | battle.combat_log[kind=hook,hook=AfterPowerAmountChanged]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:71 |
-| `hook:Hook.AfterPreventingBlockClear` | battle.combat_log[kind=hook,hook=AfterPreventingBlockClear]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:72 |
-| `hook:Hook.AfterPreventingDeath` | battle.combat_log[kind=hook,hook=AfterPreventingDeath]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:73 |
-| `hook:Hook.AfterPreventingDraw` | battle.combat_log[kind=hook,hook=AfterPreventingDraw]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:74 |
+| `hook:Hook.AfterPlayerTurnStart` | battle.combat_log[kind=hook,hook=AfterPlayerTurnStart]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:68, McpMod.ChoiceAwaitChain.cs:33 |
+| `hook:Hook.AfterPotionDiscarded` | battle.combat_log[kind=hook,hook=AfterPotionDiscarded]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:69 |
+| `hook:Hook.AfterPotionProcured` | battle.combat_log[kind=hook,hook=AfterPotionProcured]{scope, args, passes[{method, listeners[]}]} / player.entropic_brew_pool.listeners.notifications.after_potion_procured | McpMod.CombatLogPatches.cs:70, McpMod.EntropicBrew.cs:32 |
+| `hook:Hook.AfterPotionUsed` | battle.combat_log[kind=hook,hook=AfterPotionUsed]{scope, args, passes[{method, listeners[]}]} / player.entropic_brew_pool.listeners.notifications.after_potion_used / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:30, McpMod.CombatLogPatches.cs:71, McpMod.EntropicBrew.cs:33 |
+| `hook:Hook.AfterPowerAmountChanged` | battle.combat_log[kind=hook,hook=AfterPowerAmountChanged]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:72 |
+| `hook:Hook.AfterPreventingBlockClear` | battle.combat_log[kind=hook,hook=AfterPreventingBlockClear]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:73 |
+| `hook:Hook.AfterPreventingDeath` | battle.combat_log[kind=hook,hook=AfterPreventingDeath]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:74 |
+| `hook:Hook.AfterPreventingDraw` | battle.combat_log[kind=hook,hook=AfterPreventingDraw]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:75 |
 | `hook:Hook.AfterRestSiteHeal` | rest_site | McpMod.StateBuilder.cs:515 |
 | `hook:Hook.AfterRestSiteSmith` | rest_site / player.deck | McpMod.StateBuilder.cs:515 |
 | `hook:Hook.AfterRewardTaken` | rewards | McpMod.StateBuilder.cs:492 |
-| `hook:Hook.AfterRoomEntered` | player.relics / hp / gold | McpMod.StateBuilder.cs:1851 |
-| `hook:Hook.AfterShuffle` | battle.combat_log[kind=hook,hook=AfterShuffle]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:75, McpMod.ChoiceAwaitChain.cs:34 |
-| `hook:Hook.AfterSideTurnEnd` | battle.combat_log[kind=hook,hook=AfterSideTurnEnd]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:76 |
-| `hook:Hook.AfterSideTurnStart` | battle.combat_log[kind=hook,hook=AfterSideTurnStart]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:77 |
-| `hook:Hook.AfterTakingExtraTurn` | battle.combat_log[kind=hook,hook=AfterTakingExtraTurn]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:78 |
-| `hook:Hook.BeforeAttack` | battle.combat_log[kind=hook,hook=BeforeAttack]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:79 |
-| `hook:Hook.BeforeBlockGained` | battle.combat_log[kind=hook,hook=BeforeBlockGained]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:80 |
-| `hook:Hook.BeforeCardAutoPlayed` | battle.combat_log[kind=hook,hook=BeforeCardAutoPlayed]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:81 |
-| `hook:Hook.BeforeCardPlayed` | battle.combat_log[kind=hook,hook=BeforeCardPlayed]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:82 |
-| `hook:Hook.BeforeCardRemoved` | player.deck | McpMod.StateBuilder.cs:1909 |
+| `hook:Hook.AfterRoomEntered` | player.relics / hp / gold | McpMod.StateBuilder.cs:1863 |
+| `hook:Hook.AfterShuffle` | battle.combat_log[kind=hook,hook=AfterShuffle]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:76, McpMod.ChoiceAwaitChain.cs:34 |
+| `hook:Hook.AfterSideTurnEnd` | battle.combat_log[kind=hook,hook=AfterSideTurnEnd]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:77 |
+| `hook:Hook.AfterSideTurnStart` | battle.combat_log[kind=hook,hook=AfterSideTurnStart]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:78 |
+| `hook:Hook.AfterTakingExtraTurn` | battle.combat_log[kind=hook,hook=AfterTakingExtraTurn]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:79 |
+| `hook:Hook.BeforeAttack` | battle.combat_log[kind=hook,hook=BeforeAttack]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:80 |
+| `hook:Hook.BeforeBlockGained` | battle.combat_log[kind=hook,hook=BeforeBlockGained]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:81 |
+| `hook:Hook.BeforeCardAutoPlayed` | battle.combat_log[kind=hook,hook=BeforeCardAutoPlayed]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:82 |
+| `hook:Hook.BeforeCardPlayed` | battle.combat_log[kind=hook,hook=BeforeCardPlayed]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:83 |
+| `hook:Hook.BeforeCardRemoved` | player.deck | McpMod.PermanentDeck.cs:36 |
 | `hook:Hook.BeforeCombatRewardOffered` | rewards | McpMod.StateBuilder.cs:492 |
-| `hook:Hook.BeforeCombatStart` | battle.combat_log[kind=hook,hook=BeforeCombatStart]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:83 |
-| `hook:Hook.BeforeDamageReceived` | battle.combat_log[kind=hook,hook=BeforeDamageReceived]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:84 |
-| `hook:Hook.BeforeDeath` | battle.combat_log[kind=hook,hook=BeforeDeath]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:85 |
-| `hook:Hook.BeforeFlush` | battle.combat_log[kind=hook,hook=BeforeFlush]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:86 |
-| `hook:Hook.BeforeHandDraw` | battle.combat_log[kind=hook,hook=BeforeHandDraw]{scope, args, passes[{method, listeners[]}]}, choice_source.await_chain.frames[method=BeforeHandDraw]{awaiting, following, listener{position, count, remaining_listeners}} | McpMod.CombatLogPatches.cs:87, McpMod.ChoiceAwaitChain.cs:35 |
-| `hook:Hook.BeforePotionUsed` | battle.combat_log[kind=hook,hook=BeforePotionUsed]{scope, args, passes[{method, listeners[]}]} / player.entropic_brew_pool.listeners.notifications.before_potion_used / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:23, McpMod.CombatLogPatches.cs:88, McpMod.EntropicBrew.cs:30 |
-| `hook:Hook.BeforePowerAmountChanged` | battle.combat_log[kind=hook,hook=BeforePowerAmountChanged]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:89 |
-| `hook:Hook.BeforeRoomEntered` | map / state_type | McpMod.StateBuilder.cs:2950 |
-| `hook:Hook.BeforeSideTurnEnd` | battle.combat_log[kind=hook,hook=BeforeSideTurnEnd]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:90 |
-| `hook:Hook.BeforeSideTurnStart` | battle.combat_log[kind=hook,hook=BeforeSideTurnStart]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:91 |
-| `manual:CardModel.OnPlayWrapper` | card_resolution_events[kind=play] | McpMod.CombatHistory.cs:376 |
+| `hook:Hook.BeforeCombatStart` | battle.combat_log[kind=hook,hook=BeforeCombatStart]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:84 |
+| `hook:Hook.BeforeDamageReceived` | battle.combat_log[kind=hook,hook=BeforeDamageReceived]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:85 |
+| `hook:Hook.BeforeDeath` | battle.combat_log[kind=hook,hook=BeforeDeath]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:86 |
+| `hook:Hook.BeforeFlush` | battle.combat_log[kind=hook,hook=BeforeFlush]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:87 |
+| `hook:Hook.BeforeHandDraw` | battle.combat_log[kind=hook,hook=BeforeHandDraw]{scope, args, passes[{method, listeners[]}]}, choice_source.await_chain.frames[method=BeforeHandDraw]{awaiting, following, listener{position, count, remaining_listeners}} | McpMod.CombatLogPatches.cs:88, McpMod.ChoiceAwaitChain.cs:35 |
+| `hook:Hook.BeforePotionUsed` | battle.combat_log[kind=hook,hook=BeforePotionUsed]{scope, args, passes[{method, listeners[]}]} / player.entropic_brew_pool.listeners.notifications.before_potion_used / player.choice_potion_context.slots[].notifications[] | McpMod.ChoicePotionContext.cs:23, McpMod.CombatLogPatches.cs:89, McpMod.EntropicBrew.cs:30 |
+| `hook:Hook.BeforePowerAmountChanged` | battle.combat_log[kind=hook,hook=BeforePowerAmountChanged]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:90 |
+| `hook:Hook.BeforeRoomEntered` | map / state_type | McpMod.StateBuilder.cs:2951 |
+| `hook:Hook.BeforeSideTurnEnd` | battle.combat_log[kind=hook,hook=BeforeSideTurnEnd]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:91 |
+| `hook:Hook.BeforeSideTurnStart` | battle.combat_log[kind=hook,hook=BeforeSideTurnStart]{scope, args, passes[{method, listeners[]}]} | McpMod.CombatLogPatches.cs:92 |
+| `manual:CardModel.OnPlayWrapper` | card_resolution_events[kind=play] | McpMod.CombatHistory.cs:411 |
 | `manual:CardPileCmd.DrawInternal` | choice_source.await_chain の draw{draws_requested, draw_index, remaining_draws, from_hand_draw}（選択の間） | McpMod.ChoiceAwaitChain.cs:63 |
 | `manual:CardReward` | card_reward | McpMod.StateBuilder.cs:487 |
-| `manual:CardSelectCmd.skip_and_result` | battle.combat_log[kind=selection]{selector, opener, opened_at_seq, offered\|offered_hidden_reason, chosen, skipped} | McpMod.DecisionContext.cs:323 |
+| `manual:CardSelectCmd.skip_and_result` | battle.combat_log[kind=selection]{selector, opener, opened_at_seq, offered\|offered_hidden_reason, chosen, skipped} | McpMod.DecisionContext.cs:335 |
 | `manual:CombatManager.CurrentCombatId` | battle.attempt_identity | McpMod.CombatLog.cs:23 |
-| `manual:CombatState.IterateHookListeners` | <screen>.choice_source.hook.remaining_listeners / player.jack_observation_context.{combat,run} / player.abundance_observation_context.{combat,run} / player.discovery_observation_context.{combat,run} | McpMod.ChoicePotionContext.cs:105, McpMod.ChoiceSource.cs:386, McpMod.JackObservationContext.cs:127, McpMod.JackObservationContext.cs:130 |
-| `manual:EntropyPower.selection_stage` | <screen>.decision_context.choice_source.await_chain の hook{awaiting, following, listener} | McpMod.ChoiceAwaitChain.cs:60, McpMod.DecisionContext.cs:243 |
-| `manual:EventModel.CurrentOptions` | event.options と対象の event.options[].deck_targets | McpMod.StateBuilder.cs:692, McpMod.StateBuilder.cs:2517, McpMod.AncientDeckTargets.cs:91 |
-| `manual:PotionModel.OnUseWrapper` | battle.combat_log[kind=potion_used] と hook BeforePotionUsed・AfterPotionUsed の行 | McpMod.CombatLogPatches.cs:402, McpMod.CombatLogPatches.cs:88, McpMod.CombatLogPatches.cs:70 |
-| `manual:PowerModel.Flash` | battle.combat_log[kind=flash]{model} | McpMod.CombatLogPatches.cs:336 |
-| `manual:RelicModel.Flash` | battle.combat_log[kind=flash]{model} | McpMod.CombatLogPatches.cs:335 |
-| `manual:StratagemPower.selection_stage` | <screen>.decision_context.choice_source.await_chain の hook・shuffle・draw | McpMod.ChoiceAwaitChain.cs:61, McpMod.DecisionContext.cs:243 |
-| `phase:CombatManager.DoTurnEnd` | battle.combat_log[kind=turn_phase,phase=do_turn_end] | McpMod.CombatLogPatches.cs:105 |
-| `phase:CombatManager.EndCombatInternal` | battle.combat_log[kind=turn_phase,phase=end_combat_internal] | McpMod.CombatLogPatches.cs:111 |
-| `phase:CombatManager.EndEnemyTurnInternal` | battle.combat_log[kind=turn_phase,phase=end_enemy_turn_internal] | McpMod.CombatLogPatches.cs:110 |
-| `phase:CombatManager.EndPlayerTurnPhaseOneInternal` | battle.combat_log[kind=turn_phase,phase=end_player_turn_phase_one_internal] | McpMod.CombatLogPatches.cs:104 |
-| `phase:CombatManager.EndPlayerTurnPhaseTwoInternal` | battle.combat_log[kind=turn_phase,phase=end_player_turn_phase_two_internal] | McpMod.CombatLogPatches.cs:108 |
-| `phase:CombatManager.FlushPlayerHand` | battle.combat_log[kind=turn_phase,phase=flush_player_hand] | McpMod.CombatLogPatches.cs:107 |
-| `phase:CombatManager.ResolveTurnEndCardEffects` | battle.combat_log[kind=turn_phase,phase=resolve_turn_end_card_effects] | McpMod.CombatLogPatches.cs:106 |
-| `phase:CombatManager.RunAutoPrePlayPhase` | battle.combat_log[kind=turn_phase,phase=run_auto_pre_play_phase] | McpMod.CombatLogPatches.cs:102 |
-| `phase:CombatManager.SetupPlayerTurn` | battle.combat_log[kind=turn_phase,phase=setup_player_turn] | McpMod.CombatLogPatches.cs:103, McpMod.ChoiceAwaitChain.cs:40 |
-| `phase:CombatManager.StartCombatInternal` | battle.combat_log[kind=turn_phase,phase=start_combat_internal] | McpMod.CombatLogPatches.cs:100 |
-| `phase:CombatManager.StartTurn` | battle.combat_log[kind=turn_phase,phase=start_turn] | McpMod.CombatLogPatches.cs:101 |
-| `phase:CombatManager.SwitchFromPlayerToEnemySide` | battle.combat_log[kind=turn_phase,phase=switch_from_player_to_enemy_side] | McpMod.CombatLogPatches.cs:109 |
+| `manual:CombatState.IterateHookListeners` | <screen>.choice_source.hook.remaining_listeners / player.jack_observation_context.{combat,run} / player.abundance_observation_context.{combat,run} / player.discovery_observation_context.{combat,run} | McpMod.ChoicePotionContext.cs:105, McpMod.ChoiceSource.cs:394, McpMod.JackObservationContext.cs:127, McpMod.JackObservationContext.cs:130 |
+| `manual:EntropyPower.selection_stage` | <screen>.decision_context.choice_source.await_chain の hook{awaiting, following, listener} | McpMod.ChoiceAwaitChain.cs:60, McpMod.DecisionContext.cs:249 |
+| `manual:EventModel.CurrentOptions` | event.options と対象の event.options[].deck_targets | McpMod.StateBuilder.cs:692, McpMod.StateBuilder.cs:2496, McpMod.AncientDeckTargets.cs:147 |
+| `manual:PotionModel.OnUseWrapper` | battle.combat_log[kind=potion_used] と hook BeforePotionUsed・AfterPotionUsed の行 | McpMod.CombatLogPatches.cs:413, McpMod.CombatLogPatches.cs:89, McpMod.CombatLogPatches.cs:71 |
+| `manual:PowerModel.Flash` | battle.combat_log[kind=flash]{model} | McpMod.CombatLogPatches.cs:345 |
+| `manual:RelicModel.Flash` | battle.combat_log[kind=flash]{model} | McpMod.CombatLogPatches.cs:344 |
+| `manual:StratagemPower.selection_stage` | <screen>.decision_context.choice_source.await_chain の hook・shuffle・draw | McpMod.ChoiceAwaitChain.cs:61, McpMod.DecisionContext.cs:249 |
+| `phase:CombatManager.DoTurnEnd` | battle.combat_log[kind=turn_phase,phase=do_turn_end] | McpMod.CombatLogPatches.cs:106 |
+| `phase:CombatManager.EndCombatInternal` | battle.combat_log[kind=turn_phase,phase=end_combat_internal] | McpMod.CombatLogPatches.cs:112 |
+| `phase:CombatManager.EndEnemyTurnInternal` | battle.combat_log[kind=turn_phase,phase=end_enemy_turn_internal] | McpMod.CombatLogPatches.cs:111 |
+| `phase:CombatManager.EndPlayerTurnPhaseOneInternal` | battle.combat_log[kind=turn_phase,phase=end_player_turn_phase_one_internal] | McpMod.CombatLogPatches.cs:105 |
+| `phase:CombatManager.EndPlayerTurnPhaseTwoInternal` | battle.combat_log[kind=turn_phase,phase=end_player_turn_phase_two_internal] | McpMod.CombatLogPatches.cs:109 |
+| `phase:CombatManager.FlushPlayerHand` | battle.combat_log[kind=turn_phase,phase=flush_player_hand] | McpMod.CombatLogPatches.cs:108 |
+| `phase:CombatManager.ResolveTurnEndCardEffects` | battle.combat_log[kind=turn_phase,phase=resolve_turn_end_card_effects] | McpMod.CombatLogPatches.cs:107 |
+| `phase:CombatManager.RunAutoPrePlayPhase` | battle.combat_log[kind=turn_phase,phase=run_auto_pre_play_phase] | McpMod.CombatLogPatches.cs:103 |
+| `phase:CombatManager.SetupPlayerTurn` | battle.combat_log[kind=turn_phase,phase=setup_player_turn] | McpMod.CombatLogPatches.cs:104, McpMod.ChoiceAwaitChain.cs:40 |
+| `phase:CombatManager.StartCombatInternal` | battle.combat_log[kind=turn_phase,phase=start_combat_internal] | McpMod.CombatLogPatches.cs:101 |
+| `phase:CombatManager.StartTurn` | battle.combat_log[kind=turn_phase,phase=start_turn] | McpMod.CombatLogPatches.cs:102 |
+| `phase:CombatManager.SwitchFromPlayerToEnemySide` | battle.combat_log[kind=turn_phase,phase=switch_from_player_to_enemy_side] | McpMod.CombatLogPatches.cs:110 |
 | `select:CardSelectCmd.FromChooseABundleScreen` | bundle_select | McpMod.StateBuilder.cs:467 |
 | `select:CardSelectCmd.FromChooseACardScreen` | card_select.choice_source, card_select.decision_context.choice_identity, battle.combat_log.rows[kind=selection].choice_identity | McpMod.ChoiceSource.cs:32, McpMod.ChoiceSourceTracker.cs:107 |
 | `select:CardSelectCmd.FromCombatPile` | <screen>.choice_source（開いたモデル・hook・後続の listener・親プレイ） | McpMod.ChoiceSource.cs:35 |
@@ -339,11 +339,11 @@ public-missing を行ごとの Harmony の patch にせず、次の 3 つの共�
 | `select:CardSelectCmd.FromHandForUpgrade` | <screen>.choice_source（開いたモデル・hook・後続の listener・親プレイ） | McpMod.ChoiceSource.cs:39 |
 | `select:CardSelectCmd.FromSimpleGrid` | <screen>.choice_source（開いたモデル・hook・後続の listener・親プレイ） | McpMod.ChoiceSource.cs:34 |
 | `select:CardSelectCmd.FromSimpleGridForRewards` | <screen>.choice_source（開いたモデル・hook・後続の listener・親プレイ） | McpMod.ChoiceSource.cs:33 |
-| `select:CardSelectorPrefs.Cancelable` | <screen>.can_cancel | McpMod.StateBuilder.cs:3481 |
-| `select:CardSelectorPrefs.MaxSelect` | <screen>.max_select | McpMod.StateBuilder.cs:3445 |
-| `select:CardSelectorPrefs.MinSelect` | <screen>.min_select | McpMod.StateBuilder.cs:3445 |
-| `select:CardSelectorPrefs.Prompt` | <screen>.prompt | McpMod.StateBuilder.cs:3391 |
-| `select:CardSelectorPrefs.RequireManualConfirmation` | <screen>.can_confirm | McpMod.StateBuilder.cs:3501 |
+| `select:CardSelectorPrefs.Cancelable` | <screen>.can_cancel | McpMod.StateBuilder.cs:3496 |
+| `select:CardSelectorPrefs.MaxSelect` | <screen>.max_select | McpMod.StateBuilder.cs:3460 |
+| `select:CardSelectorPrefs.MinSelect` | <screen>.min_select | McpMod.StateBuilder.cs:3460 |
+| `select:CardSelectorPrefs.Prompt` | <screen>.prompt | McpMod.StateBuilder.cs:3402 |
+| `select:CardSelectorPrefs.RequireManualConfirmation` | <screen>.can_confirm | McpMod.StateBuilder.cs:3516 |
 | `select:RelicSelectCmd.FromChooseARelicScreen` | relic_select | McpMod.StateBuilder.cs:472 |
 
 ## hidden（プレイヤーに見えないもの）
@@ -385,12 +385,13 @@ public-missing を行ごとの Harmony の patch にせず、次の 3 つの共�
 |---|---:|---|
 | アイアンクラッドの範囲に上書きが無い（他キャラの札・パワーだけ）。共通の仕組み（combat_log の hook の行）を入れれば自動で出る | 23 | `computed:Hook.ModifyEnergyGain`, `computed:Hook.ModifyOrbPassiveTriggerCount`, `computed:Hook.ModifyOrbValue`, `computed:Hook.ModifySummonAmount`, `computed:Hook.ShouldGainStars`, `computed:Hook.ShouldPayExcessEnergyCostWithStars`, `hook:Hook.AfterArrowDislodged`, `hook:Hook.AfterArrowImpaled`, `hook:Hook.AfterArrowShot`, `hook:Hook.AfterCardDiscarded`, `hook:Hook.AfterDiedToDoom`, `hook:Hook.AfterEnergySpent`, `hook:Hook.AfterFlush`, `hook:Hook.AfterForge`, `hook:Hook.AfterModifyingEnergyGain`, `hook:Hook.AfterModifyingOrbPassiveTriggerCount`, `hook:Hook.AfterModifyingPowerAmountGiven`, `hook:Hook.AfterOrbChanneled`, `hook:Hook.AfterOrbEvoked`, `hook:Hook.AfterOstyRevived`, `hook:Hook.AfterStarsGained`, `hook:Hook.AfterStarsSpent`, `hook:Hook.AfterSummon` |
 | 他キャラの仕組み（矢・鍛造・オスティ・旋律・オーブ） | 21 | `cmd:ArrowCmd.CreatureIsImpaledByArrow`, `cmd:ArrowCmd.CreatureIsImpaledByPlayersArrow`, `cmd:ArrowCmd.GainArrowSlot`, `cmd:ArrowCmd.GetAvailableArrowCount`, `cmd:ArrowCmd.ImpaleTarget`, `cmd:ArrowCmd.PlayerHasAnyArrows`, `cmd:ArrowCmd.ShootArrowAtTarget`, `cmd:ArrowCmd.TryShootArrow`, `cmd:ForgeCmd.Forge`, `cmd:ForgeCmd.PlayCombatRoomForgeVfx`, `cmd:MelodyCmd.AllMelodiesCompletion`, `cmd:MelodyCmd.HasMelody`, `cmd:MelodyCmd.IsFirstPlayOfMelody`, `cmd:MelodyCmd.LoseAll`, `cmd:MelodyCmd.MelodyCount`, `cmd:MelodyCmd.PlayMelodyVfx`, `cmd:OrbCmd.AddSlots`, `cmd:OrbCmd.EvokeLast`, `cmd:OrbCmd.EvokeNext`, `cmd:OrbCmd.Passive`, `cmd:OrbCmd.RemoveSlots` |
-| 他キャラの仕組み（オーブ・矢・星・召喚） | 3 | `history:ArrowShotEntry`, `history:OrbChanneledEntry`, `history:SummonedEntry` |
 | 星（他キャラの資源） | 3 | `cmd:PlayerCmd.GainStars`, `cmd:PlayerCmd.LoseStars`, `cmd:PlayerCmd.SetStars` |
 | マルチプレイ（味方の死亡） | 2 | `phase:CombatManager.HandlePlayerDeath`, `phase:CombatManager.RemoveDeadPlayerCardsFromCombat` |
+| 他キャラの仕組み（オーブ・矢・星・召喚） | 2 | `history:ArrowShotEntry`, `history:SummonedEntry` |
 | 他キャラの札だけが呼ぶ | 2 | `cmd:CardPileCmd.AddDuringManualCardPlay`, `cmd:PlayerCmd.EndTurn` |
 | RunManager.EnterAct でマップを作った後、最初の部屋に入る前の通知。上書きは DreadRunModel.BeforeActEntered のみ。 | 1 | `hook:Hook.BeforeActEntered` |
 | オスティ（他キャラの仕組み） | 1 | `cmd:OstyCmd.Summon` |
+| オーブを作るごとの通知列は範囲外。この戦闘で所有者が作った種類ごとの数は player.combat_history.orbs_channeled_this_combat（schema 3.18.0） | 1 | `history:OrbChanneledEntry` |
 | オーブ（他キャラの仕組み）。InfusedCore から呼ばれるが、オーブ自体は他キャラの仕組み | 1 | `cmd:OrbCmd.Channel` |
 | マルチプレイ | 1 | `cmd:CardPileCmd.GiveToAnotherPlayer` |
 | 他キャラの仕組み（旋律の喪失。MelodyCmd.LoseAll が記録）。combat_log には汎用の history 行（entry=MelodiesLostEntry・actor）で出る | 1 | `history:MelodiesLostEntry` |

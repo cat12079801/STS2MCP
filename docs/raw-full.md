@@ -151,7 +151,7 @@ HTTP 400 と既存の JSON エラー形式を返し、表示内容と受信時�
 | `passive` | `1`, `true`, `yes`                            | off     | Read without UI side effects (no auto-opened merchant inventory, no fake-merchant / chest press; `shop.sellable_potions` is answered without closing the inventory — schema 11) |
 | `scenario_setup_guard` | `1`, `true`, `yes`               | off     | With `passive` only: add [`scenario_setup_guard`](#戦闘外の準備の判定scenario_setup_guardschema-10) (verification runs) |
 | `scenario_card_ids` | `1` | off | 単独プレイの passive GET で [シナリオ用のパイルの品目 ID](#シナリオ用のパイルの品目-id) を返す |
-| `combat_log_since` | a `seq` (non-negative integer)               | —       | `battle.combat_log` carries every kept row from that `seq` on instead of the last `default_window` rows ([戦闘の出来事の通し列](#戦闘の出来事の通し列battlecombat_logschema-1100), schema 1.10.0) |
+| `combat_log_since` | a `seq` (non-negative integer)               | —       | `battle.combat_log` carries every kept row from that `seq` on instead of the default window: the last `default_window` rows, or the whole current player turn when it is longer ([戦闘の出来事の通し列](#戦闘の出来事の通し列battlecombat_logschema-1100), schema 1.10.0) |
 
 JSON responses are compact by default; `pretty` opts into indentation for that one request. It works on
 every JSON-returning endpoint, on POST as well as GET (e.g. `POST /api/v1/singleplayer?pretty=1`), and on
@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.21.0",      // Contract version (semver) — see below
+  "schema": "3.22.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.21.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.22.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.21.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.22.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -369,6 +369,11 @@ and changing the meaning or shape of an existing field is MAJOR.
   選択の前に足される羞恥の `pending_additions` を加える（`sts2#2531`）。
   ヴァクーの瓶詰めの霧の祝福に [`deck_targets`](#エンシェントのデッキ対象deck_targetsschema-1170)、
   その祝福から開く削除一覧に [`cards[].deck_index`](#取得時のデッキ選択の位置schema-350) を加える（`sts2#2532`）。
+- **3.22.0** — [`battle.combat_log`](#戦闘の出来事の通し列battlecombat_logschema-1100) の既定の窓を、今の本人側の手番の頭まで必ず含むように広げ、
+  その頭の行の `turn_first_seq` を加える（`sts2#2538`）。プレイの行（`card_play_events_this_turn`・`card_resolution_events`・`combat_log`・
+  `choice_source.card_play`）に `energy_value` を、野性（`FERAL_POWER`）の行の
+  [`internal_state`](#棚卸しから生成した内部状態internal_stateschema-120) に `zero_cost_attacks_played` を加える（`sts2#2540`）。
+  エンシェントの祝福を選ぶ画面の `player.deck[]` に[強化後の表示](#選択前のデッキ表示schema-2190) `upgrade_preview` を加える（`sts2#2545`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -1261,18 +1266,18 @@ Markdown はポーションの行の末尾に ` | Use now: yes → ID, …` / ` 
   "card_plays_finished_this_combat": 7,
   "card_plays_finished_this_turn_card_uids": ["THRUMMING_HATCHET#0", "THRUMMING_HATCHET#0"],
   "card_play_events_this_turn": [
-    { "phase": "started", "uid": "HAVOC#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1 },
+    { "phase": "started", "uid": "HAVOC#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1, "energy_value": 1 },
     { "phase": "started", "uid": "TAUNT#20", "is_auto_play": true, "is_dupe": false,
-      "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1 },
+      "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1, "energy_value": 1 },
     { "phase": "finished", "uid": "TAUNT#20", "is_auto_play": true, "is_dupe": false,
-      "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1 },
-    { "phase": "finished", "uid": "HAVOC#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1 }
+      "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1, "energy_value": 1 },
+    { "phase": "finished", "uid": "HAVOC#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1, "energy_value": 1 }
   ],
   "card_resolution_events": [
     { "kind": "draw", "uid": "STRIKE_IRONCLAD#1", "from_hand_draw": false, "turn_number": 1, "round": 1, "side": "player" },
     { "kind": "generated", "card_id": "BURN", "uid": "BURN#g1182", "creator": null, "turn_number": 1, "round": 1, "side": "enemy" },
     { "kind": "draw", "uid": "CASCADE#10", "from_hand_draw": true, "turn_number": 2, "round": 2, "side": "player" },
-    { "kind": "play", "phase": "started", "uid": "CASCADE#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1, "reservation": null, "turn_number": 2, "round": 2, "side": "player" },
+    { "kind": "play", "phase": "started", "uid": "CASCADE#10", "is_auto_play": false, "is_dupe": false, "target": null, "play_index": 0, "play_count": 1, "energy_value": 3, "reservation": null, "turn_number": 2, "round": 2, "side": "player" },
     { "kind": "auto_play_reservation", "call_id": 1, "parent_call_id": null,
       "parent": { "kind": "card", "model_id": "CASCADE", "uid": "CASCADE#10", "hidden_reason": null },
       "parent_play_started_index": 3, "requested_count": 2, "position": "top", "force_exhaust": false, "turn_number": 2, "round": 2, "side": "player" },
@@ -1280,7 +1285,7 @@ Markdown はポーションの行の末尾に ` | Use now: yes → ID, …` / ` 
     { "kind": "auto_play_reserved", "call_id": 1, "reserve_index": 1, "uid": "BURN#g1182", "turn_number": 2, "round": 2, "side": "player" },
     { "kind": "auto_play_dispatch", "call_id": 1, "reserve_index": 0, "uid": "TAUNT#20", "turn_number": 2, "round": 2, "side": "player" },
     { "kind": "play", "phase": "started", "uid": "TAUNT#20", "is_auto_play": true, "is_dupe": false,
-      "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1,
+      "target": { "combat_id": 12, "entity_id": "WRIGGLER_1" }, "play_index": 0, "play_count": 1, "energy_value": 1,
       "reservation": { "call_id": 1, "reserve_index": 0 }, "turn_number": 2, "round": 2, "side": "player" }
   ],
   "last_player_turn_card_uids": ["BOLAS#0", "BOLAS#0", "STRIKE_IRONCLAD#1"],
@@ -1307,7 +1312,7 @@ Markdown はポーションの行の末尾に ` | Use now: yes → ID, …` / ` 
 | `card_plays_finished_this_combat` | int（schema 1.5.0）。`History.CardPlaysFinished.Count()`。戦闘全体・**全 Player**（ターン・Player の条件なし）。v0.114.0 `sts2-ae309f85` の `GoldAxe.CanonicalVars`（`CalculatedDamageVar.WithMultiplier` の式そのもの）。完了（`CardModel.OnPlayWrapper` の `CardPlayFinished`）だけを数えるので、解決中の金の斧自身や、本文の途中の親の札は入らない。リプレイ・自動プレイ・スキップした選択の札も完了の entry の数だけ数える。 |
 | `any_manual_cards_played_this_turn` | bool。v0.114.0 `sts2-ae309f85` の `PaelsEye.AnyCardsPlayedThisTurn` の履歴条件。`History.CardPlaysFinished.Any(e => e.Actor == creature && e.HappenedThisTurn(combat) && !e.CardPlay.IsAutoPlay)`。空履歴は false。 |
 | `card_plays_finished_this_turn_card_uids` | `History.CardPlaysFinished.Where(e => e.HappenedThisTurn(combat))` の `CardPlay.Card` を既存の `GetStableCardUid` で変換する。次手番の `Bolas.BeforeHandDraw` / `ThrummingHatchet.BeforeHandDraw` の個体判定用。`CardPlay.Player == owner` を追加しない。 |
-| `card_play_events_this_turn` | `History.Entries` を元の順のまま走査し、`CardPlayStartedEntry` / `CardPlayFinishedEntry` のうち `e.HappenedThisTurn(combat) && e.CardPlay.Player == owner` のもの（開始・完了の集計と同じ条件）。各要素は下記。v0.114.0 `sts2-ae309f85` の `CombatHistory.CardPlayStarted/CardPlayFinished`、`CardPlay.IsAutoPlay/Target/PlayIndex/PlayCount`、`CardModel.OnPlayWrapper`。 |
+| `card_play_events_this_turn` | `History.Entries` を元の順のまま走査し、`CardPlayStartedEntry` / `CardPlayFinishedEntry` のうち `e.HappenedThisTurn(combat) && e.CardPlay.Player == owner` のもの（開始・完了の集計と同じ条件）。各要素は下記。v0.114.0 `sts2-ae309f85` の `CombatHistory.CardPlayStarted/CardPlayFinished`、`CardPlay.IsAutoPlay/Target/PlayIndex/PlayCount/Resources`、`CardModel.OnPlayWrapper`。 |
 | `card_resolution_events` | schema 1.6.0。`History.Entries` を元の順のまま走査し、所有者の `CardDrawnEntry`・`CardPlayStartedEntry` / `CardPlayFinishedEntry`・`CardGeneratedEntry` を戦闘全体（手番の条件なし）で出す。下の「[札の解決の通し列](#札の解決の通し列card_resolution_eventsschema-160)」。schema 1.8.0 で、山札からの自動プレイの予約の行と play の行の `reservation` を足した（「[自動プレイの予約](#自動プレイの予約card_resolution_events-の予約の行schema-180)」）。schema 3.18.0 で、全行に記録した手番 `turn_number`・`round`・`side` を足した。 |
 | `last_player_turn_card_uids` | `History.CardPlaysFinished.Where(e => e.HappenedLastPlayerTurn(owner))` の `CardPlay.Card` を既存の `GetStableCardUid` で変換する。`Bolas.BeforeHandDraw` / `ThrummingHatchet.BeforeHandDraw` がこの集合の札との個体一致を調べる。両クラスと同じく `CardPlay.Player == owner` を追加しない。 |
 | `cards_exhausted_this_turn` | `History.Entries.OfType<CardExhaustedEntry>()` で `e.HappenedThisTurn(combat) && e.Actor == creature`。`ForgottenRitual.WasCardExhaustedThisTurn` / `EvilEye.WasCardExhaustedThisTurn` の Any と同じ集合の件数。 |
@@ -1331,6 +1336,7 @@ Markdown はポーションの行の末尾に ` | Use now: yes → ID, …` / ` 
 | `is_dupe` | `CardPlay.Card.IsDupe`（bool、schema 3.14.0）。`CardModel.CreateDupe` が作った複製のプレイが true。`HistoryCourse.AfterAutoPrePlayPhaseEntered` は複製を飛ばして、前の手番に最後に完了した自分のアタックを選ぶ。リプレイ（`play_index` が増える同じ個体）は false |
 | `target` | `CardPlay.Target` が null のときだけ `null`。非 null は `{combat_id, entity_id}`。`combat_id` は `Creature.CombatId`、`entity_id` は敵（`Creature.IsEnemy`）なら `battle.enemies[]` と共通の安定 ID（死んで戦闘から消えた敵も最初に割り当てた ID）、敵でなければ `null` |
 | `play_index` / `play_count` | `CardPlay.PlayIndex` / `PlayCount`。リプレイの各回は別の要素（同じ uid で index が増える） |
+| `energy_value` | `CardPlay.Resources.EnergyValue`（int、schema 3.22.0）。このプレイが数えられるコスト。手で打った札は `CardModel.SpendResources` が払った量（`PlayCardAction.ExecuteAction`）、自動プレイは払わずに札のコスト `EnergyCost.GetAmountToSpend()`（`CardCmd.AutoPlay`。X コストの札は今のエナジー全部。`EnergySpent` は 0）。`FeralPower.AfterApplied` は、この手番に開始した自分のアタックのうちこの値が 0 のものを数える |
 
 順序は `CardModel.OnPlayWrapper` が記録したとおり（`BeforeCardPlayed` → 開始の記録 → 本文 → enchantment → affliction → 完了の記録 → `AfterCardPlayed`）。
 本文の中で自動プレイを待つ札（荒廃 `Havoc.OnPlay` → `CardPileCmd.AutoPlayFromDrawPile` → `CardCmd.AutoPlay`）では
@@ -1470,7 +1476,7 @@ Markdown の History 行には正の集計値と取得失敗を出す。未完�
   |---|---|---|
   | `draw` | `uid` | `CardDrawnEntry.Card` を手札・各パイルと共通の `GetStableCardUid` で変換 |
   | | `from_hand_draw` | `CardDrawnEntry.FromHandDraw`（bool）。手番の初めの通常のドロー（`CombatManager.SetupPlayerTurn` の `fromHandDraw: true`）なら true、札・レリック・パワーが引かせたドローは false |
-  | `play` | `phase` ほか | `card_play_events_this_turn` の要素と同じ `phase`・`uid`・`is_auto_play`・`is_dupe`・`target`・`play_index`・`play_count`（同じ `BuildCardPlayEvent` で作る） |
+  | `play` | `phase` ほか | `card_play_events_this_turn` の要素と同じ `phase`・`uid`・`is_auto_play`・`is_dupe`・`target`・`play_index`・`play_count`・`energy_value`（同じ `BuildCardPlayEvent` で作る） |
   | | `reservation` | schema 1.8.0。このプレイが山札からの自動プレイの予約の消化（`auto_play_dispatch`）から始まったなら `{ call_id, reserve_index }`、それ以外は null。下の「自動プレイの予約」 |
   | `auto_play_reservation` ほか | | schema 1.8.0。下の「自動プレイの予約」 |
   | `generated` | `card_id` | `CardGeneratedEntry.Card.Id.Entry` |
@@ -1622,10 +1628,11 @@ Markdown の History 行には正の集計値と取得失敗を出す。未完�
   "known": true,
   "combat_id": "3",            // CombatManager.CurrentCombatId
   "capacity": 2000,            // 1 戦闘で保持する行数（超えたら古い行から捨てる）
-  "default_window": 100,       // combat_log_since が無いときに返す行数（最後の N 行）
+  "default_window": 100,       // combat_log_since が無いときに返す最少の行数（最後の N 行。今の手番の頭まで広がる）
   "first_seq": 0,              // 保持している最も古い行の seq
   "next_seq": 182,             // 次の行の seq（= この戦闘で書いた行数）
   "window_first_seq": 82,      // rows[0] の seq
+  "turn_first_seq": 139,       // 今の本人側の手番の頭の seq（schema 3.22.0。手番 1 は 0）
   "since_truncated": false,    // combat_log_since が first_seq より古かった（間の行は捨てた）
   "rows": [
     { "seq": 140, "kind": "turn_phase", "round": 2, "side": "player", "phase": "setup_player_turn", "player_id": "1" },
@@ -1659,6 +1666,11 @@ Markdown の History 行には正の集計値と取得失敗を出す。未完�
   替わる）で空になり `seq` は 0 から。戦闘の外・戦闘の始まる前には行を書かない。
 - `?combat_log_since=<seq>`（GET の state だけ）: その `seq` から、保持している全行を返す。無ければ最後の `default_window` 行
   （100 行。state と dump を重くしないため。全行は `combat_log_since=0` と `ended_combat.combat_log` で取る）。
+  今の本人側の手番がそれより前から始まっていれば、窓は手番の頭まで広がる（`window_first_seq <= turn_first_seq`。schema 3.22.0）。
+- `turn_first_seq`（schema 3.22.0）は、本人側の手番の始まりの行（`kind: "turn_phase"`・`phase: "start_turn"`・`side: "player"`。
+  `CombatManager.StartTurn`。追加の手番も含む）のうち最後のものの `seq`。手番 1 は戦闘の開始の行も含めて 0 で、2 つ目の手番から動く。
+  敵の手番の間は直前の本人側の手番の頭のまま。その行が上限で捨てられた手番では `first_seq > turn_first_seq` になり、
+  窓は保持している先頭（`first_seq`）から始まる。このとき手番の初めの行は欠けている。`combat_log_since` を渡した読みの窓は広げない。
   捨てた行より前を求めたら `since_truncated: true` で、保持している先頭から返す。読み取りのたびに戻す（次の要求に持ち越さない）。
 - 共通の項目: `seq`・`kind`・`round`（`CombatState.RoundNumber`）・`side`（`CurrentSide`）。札は `{card_id, uid, pile}`
   （uid は state の他の行と同じ登録簿）、生き物は `{combat_id, entity_id | player_id | monster_id}`、モデル（listener・修正した
@@ -2946,6 +2958,7 @@ registry に無い札は `CARD_ID (uid unknown) from +1`、読取失敗は `null
 | `card` | `cards_in_hand_at_turn_end` | int | `Regret._cardsInHand` | 後悔（呪い）がターン終了時に写した手札の枚数（`BeforeSideTurnEnd`）。`OnTurnEndInHand` がその量のダメージを与えて 0 に戻す |
 | `power` | `amount_on_turn_start` | int | `PowerModel._amountOnTurnStart` | ターンの開始の前（`Creature.BeforeTurnStart`）に `Amount` を写した値。その後に付いたパワーは 0 のまま。`DrawCardsNextTurnPower.ModifyHandDraw` は 0 なら引く枚数を増やさない |
 | `power` | `covered_creature_ids` | uint[] | `InterceptPower.Data.coveredCreatures` | かばっている味方の `combat_id`（マルチプレイ） |
+| `power` | `zero_cost_attacks_played` | int | `FeralPower.Data.zeroCostAttacksPlayed` | 野性（`FERAL_POWER`）が数えた、この手番の 0 コストのアタックの数（schema 3.22.0）。付いたとき（`AfterApplied`）はその手番に開始した自分の 0 コストのアタックの全数、その後は手札に戻した札の数を足し、`AfterSideTurnStart` で 0 に戻る。`Amount` 以上なら次の札は戻らない（`ModifyCardPlayResultLocation`）。`display_amount` は `Max(0, Amount - この値)` なので、`Amount` を超えた分はこの欄だけに出る |
 | `power` | `applier_combat_id` | uint \| null | `PowerModel._applier` | パワーを付けた creature（schema 1.3.0。全パワー）。`PowerCmd.Apply` が新しい個体にだけ入れ、既存の個体に足すときは最初の付与元のまま。付与元の死で外れる（`ShrinkPower`・`ConstrictPower`・`HexPower`・`CoveredPower`・`GuardedPower`・`MagicBombPower` の `AfterDeath`）、付与元の攻撃だけに効く（`FlankingPower`・`KnockdownPower` の `ModifyDamageMultiplicative`、`ImpaledPower.AfterDamageReceived`）、付与元の札だけ数える（`StranglePower`・`OblivionPower` の `BeforeCardPlayed`、`TagTeamPower.ModifyCardPlayCount`）。付与元なしは null（理由なし） |
 | `power` | `target_combat_id` | uint \| null | `PowerModel._target` | インスタンスごとの対象のプレイヤーの creature（schema 1.3.0。全パワー）。付けるとき（`GremlinMerc`→泥棒、`TheInsatiable`→砂地獄、`Aeonglass`→`WitheringPresencePower`）か `SwipePower.Steal`・`SurprisePower` が入れる。`ThieveryPower.Steal`・`HeistPower.BeforeDeath`・`SwipePower.BeforeDeath`・`SandpitPower`・`WitheringPresencePower.AfterCardPlayed`・`PowerModel.IsVisible` が読む。対象なしは null（理由なし） |
 | `relic` | `status` | string | `RelicModel._status` | `Normal` / `Active` / `Disabled`（画面ではレリックの光り方）。`PaelsFlesh` が条件に使う |
@@ -4376,6 +4389,12 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 `CardModel.IsRemovable` は永劫を検査し、恒久デッキにある除去不能札は `CardModel.IsTransformable` も偽になる。
 公開範囲は提示時点のデッキと判定まで。取得後の対象選択・抽選・変化先の生成はゲームの効果処理が行う。
 
+祝福を選べる間は、レリックの種類によらず `player.deck[]` に強化後の表示 `upgrade_preview` も付く
+（schema 3.22.0。[選択前のデッキ表示](#選択前のデッキ表示schema-2190)）。
+オロバスの指先（`TOUCH_OF_OROBAS`）が置き換えるレリックは、行の `keywords[]` の `relic_id` で分かる。1 つ目が置き換わる初期レリック、
+2 つ目が置き換え後のレリック（例 `BURNING_BLOOD`・`BLACK_BLOOD`）。提示のとき `TouchOfOrobas.SetupForPlayer` が `StarterRelic`・`UpgradedRelic` の順に決め、
+それぞれの setter がそのレリックのホバーを足す。`AfterObtained` は同じ 2 つの値で `RelicCmd.Replace` を呼ぶ。
+
 #### 通常イベントの付与先（`enchantment_targets`、schema 2.16.0）
 
 単独・マルチの通常イベント9件で、現在のローカルイベントの未選択ページと照合できた初期行に
@@ -4528,6 +4547,11 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
 上限に達した札ではプレビューを省略する。強化可能で複製や必須表示の取得に失敗した場合は `upgrade_preview: null` と
 行の `unavailable_reasons`（例 `upgrade_preview.description`）、応答の `warnings` を返す。本文は整形に成功した表示を要する。
 候補集合の `known` は、プレビューの取得結果とは独立する。
+
+エンシェントの画面では、表示中で有効な未選択の祝福が一つでもあれば、強化可能な本人の各札に同じ `upgrade_preview` を返す（schema 3.22.0）。
+祝福の種類は問わず、`tags`・`is_removable`・`is_transformable` は付けない。会話中・部屋の移動中・選択後・Blitz には出さない。
+祝福の行か本人のデッキを照合できなければどの札にも付けず、`event.unavailable_reasons`（例 `player.deck[3].owner`）と `warnings` に理由を返す。
+使い道は、取得時にデッキの札を強化する祝福（`YummyCookie`・`SandCastle`・`Pomander`・`NeowsTalisman` の `AfterObtained`）を選ぶ前の評価。
 Markdown は選択肢のキー・要求数と候補位置または取得失敗、該当するデッキの個体ごとの表示を出す。
 
 ##### 札の本文の数値と付与

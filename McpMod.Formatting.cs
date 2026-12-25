@@ -617,8 +617,8 @@ public static partial class McpMod
         object? countObj = player.GetValueOrDefault("deck_count") ?? deck.Count;
         sb.AppendLine($"### Deck ({countObj} cards)");
 
-        if (deck.Any(card => card.ContainsKey("tags") || card.ContainsKey("upgrade_after") ||
-            card.ContainsKey("downgrade_preview")))
+        if (deck.Any(card => card.ContainsKey("tags") || card.ContainsKey("upgrade_preview") ||
+            card.ContainsKey("upgrade_after") || card.ContainsKey("downgrade_preview")))
         {
             foreach (var card in deck)
             {

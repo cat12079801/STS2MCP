@@ -388,7 +388,7 @@ public static partial class McpMod
         }
     }
 
-    // One CardPlay as the engine recorded it (CardPlay.IsAutoPlay/Target/PlayIndex/PlayCount).
+    // One CardPlay as the engine recorded it (CardPlay.IsAutoPlay/Target/PlayIndex/PlayCount/Resources).
     // Any unreadable value throws so the whole array becomes null: never a guessed target.
     private static Dictionary<string, object?> BuildCardPlayEvent(string phase, CardPlay play)
     {
@@ -413,7 +413,10 @@ public static partial class McpMod
             ["is_dupe"] = play.Card.IsDupe,
             ["target"] = target,
             ["play_index"] = play.PlayIndex,
-            ["play_count"] = play.PlayCount
+            ["play_count"] = play.PlayCount,
+            // The cost the play counts as: paid for a manual play (PlayCardAction), the card's cost for an auto-play
+            // that pays nothing (CardCmd.AutoPlay). FeralPower.AfterApplied counts this turn's Attacks where it is 0.
+            ["energy_value"] = play.Resources.EnergyValue
         };
     }
 

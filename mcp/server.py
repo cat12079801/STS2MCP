@@ -225,13 +225,15 @@ async def get_game_state(format: str = "markdown") -> str:
     play の行の reservation（{call_id, reserve_index} か null）を足した。まだ移していない山札の札は出さない。
     schema 3.18.0 で、その列の全行に記録した時点の turn_number（所有者）・round・side を、
     player.combat_history に orbs_channeled_this_combat（この戦闘で作ったオーブの {ID: 数}）を足した。
+    schema 3.22.0 で、play の行に energy_value（数えられるコスト。自動プレイは払わなくても札のコスト）を足した。
     schema 1.9.0 で、choice_source.await_chain（選択を待っている async の呼出しを内側から外へ並べた frames。
     Hook.AfterPlayerTurnStart / AfterShuffle の走っている段〔awaiting〕と後の段〔following〕、その段が始まったときの
     列での位置と後ろでいま走る listener〔山札にあった札は order: null〕、シャッフル・ドローの残り〔remaining_draws・
     from_hand_draw〕・山札からの自動プレイの予約〔reservation_call_id〕、手番の初めの残りの段、shuffle_origin）を足した。
     schema 1.10.0 で、battle.combat_log（戦闘の出来事の通し列。行は seq の順で、通知〔上書きする listener〕・履歴〔ドロー・
     プレイ・被ダメージ・ブロック・パワー・敵の行動など〕・山の移動・シャッフル・札／敵／HP／ブロック／エナジー／ポーション／
-    パワーの命令・Modify* の結果と修正したモデル・光った効果・手番の段階・選択の結果。既定は最後の 100 行、
+    パワーの命令・Modify* の結果と修正したモデル・光った効果・手番の段階・選択の結果。既定は最後の 100 行と
+    今の手番の全部〔turn_first_seq から〕、
     ?combat_log_since=<seq> でその seq から。山札の順は出さない）、全選択画面の decision_context（入口・開いた元・
     開いた時点の seq・choice_source）、player.potion_generation_pool、手札の energy_cost.x_value_if_played、
     ended_combat.combat_log を足した。

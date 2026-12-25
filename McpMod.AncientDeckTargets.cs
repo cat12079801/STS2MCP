@@ -38,6 +38,34 @@ public static partial class McpMod
         }
     }
 
+    // Several blessings upgrade deck cards as they are obtained (YummyCookie, SandCastle, Pomander, NeowsTalisman), so
+    // the upgraded cards are needed while the blessing is still being chosen. Same rows as at a rest site's Smith.
+    private static void AttachAncientDeckUpgradePreviews(Dictionary<string, object?> state,
+        IReadOnlyList<NEventOptionButton> buttons, EventRoom room, RunState run, Player? player,
+        Dictionary<string, object?>? playerState)
+    {
+        if (run.GameMode == GameMode.Blitz || RunManager.Instance.IsChangingRooms) return;
+        int index = 0;
+        while (index < buttons.Count && !(IsNodeVisible(buttons[index]) && buttons[index].IsEnabled &&
+            buttons[index].Option is { Relic: not null, IsLocked: false, IsProceed: false, WasChosen: false }))
+            index++;
+        if (index == buttons.Count) return;
+
+        string path = "event_room";
+        try
+        {
+            if (ReadCurrentEventOption(index, buttons[index], room, run, player, ref path, skipChosenPage: true) == null)
+                return;
+            var deck = ReadPublishedDeck(player, playerState, ref path, verifyInstances: true);
+            for (int i = 0; i < deck.Cards.Count; i++)
+            {
+                if (deck.Rows[i].GetValueOrDefault("is_upgradable") is true)
+                    AttachDeckUpgradePreview(deck.Rows[i], deck.Cards[i], $"player.deck[{i}]");
+            }
+        }
+        catch (Exception ex) { RecordInternalStateFailure(state, path, ex, "event"); }
+    }
+
     private static void AttachAncientDeckTargets(Dictionary<string, object?> option, bool isPresentedAncient,
         RelicModel relic, Player? localPlayer, Dictionary<string, object?>? playerState)
     {

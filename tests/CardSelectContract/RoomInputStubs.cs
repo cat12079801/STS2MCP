@@ -198,6 +198,8 @@ namespace STS2_MCP
             EventRoom room, RunState run, Player? player) => true;
         private static void AttachAncientDeckTargets(Dictionary<string, object?> row, bool visible, RelicModel relic, Player? player,
             Dictionary<string, object?>? playerState) { }
+        private static void AttachAncientDeckUpgradePreviews(Dictionary<string, object?> state, List<NEventOptionButton> buttons,
+            EventRoom room, RunState run, Player? player, Dictionary<string, object?>? playerState) { }
         private static void AttachEventEnchantmentOption(Dictionary<string, object?> row, int index, NEventOptionButton button,
             EventRoom room, RunState run, Player? player, Dictionary<string, object?>? playerState) { }
         private static void AttachEventDeckOptions(List<Dictionary<string, object?>> rows, List<NEventOptionButton> buttons,

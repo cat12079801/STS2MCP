@@ -137,6 +137,7 @@ public static partial class McpMod
         CheckEventBody();
         CheckArchitectInput();
         CheckAncientDialogue();
+        CheckAncientUpgradePreviews();
         Console.WriteLine("Event body contract checks passed (solo and multiplayer).");
         CheckEventEnchantmentOptions();
         CheckEventDeckOptions();

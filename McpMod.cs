@@ -173,7 +173,10 @@ public static partial class McpMod
     /// 3.21.0: Trial's merchant innocent option lists the current deck's upgradable cards, and the Shame added before
     /// the selector opens in deck_effect_targets.pending_additions (sts2#2531). Deck targets for Vakuu's Preserved Fog
     /// and deck positions on the removal grid it opens (sts2#2532).
-    public const string StateSchema = "3.21.0";
+    /// 3.22.0: battle.combat_log's default window reaches back to the current player turn's first row (turn_first_seq;
+    /// sts2#2538). energy_value on every card play row, and FeralPower's internal_state.zero_cost_attacks_played
+    /// (sts2#2540). upgrade_preview on player.deck while an Ancient's blessings are offered (sts2#2545).
+    public const string StateSchema = "3.22.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
@@ -920,7 +923,8 @@ public static partial class McpMod
             bool setupGuard = passive
                 && ReadFlagParam(new Dictionary<string, JsonElement>(), request, ScenarioSetupGuardKey, false);
             string? scenarioCardIds = request.QueryString[ScenarioCardIdsKey];
-            // ?combat_log_since=<seq>: battle.combat_log carries the rows from that seq on (default: the last window).
+            // ?combat_log_since=<seq>: battle.combat_log carries the rows from that seq on (default: the last window,
+            // widened to the whole current player turn).
             long? combatLogSince = long.TryParse(request.QueryString["combat_log_since"], System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out long since) ? since : null;
             var state = RunOnMainThreadBlocking(() =>
