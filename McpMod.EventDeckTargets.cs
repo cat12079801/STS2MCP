@@ -118,8 +118,6 @@ public static partial class McpMod
                     }
                 }
 
-                if (definition.DeckChangesFirst)
-                    Fail("rows", new InvalidOperationException("The deck changes before selection opens."));
                 if (deckError != null)
                     Fail(deckPath, deckError);
 
@@ -136,7 +134,7 @@ public static partial class McpMod
                         if (definition.PendingAddition != null)
                         {
                             path = EventPendingAdditionsKey;
-                            pending = [ReadEventPendingAddition(definition.PendingAddition, player!, deck.Cards.Count)];
+                            pending = [ReadEventPendingAddition(definition.PendingAddition, definition.Effect, player!, deck.Cards.Count)];
                         }
                     }
                     catch (Exception ex)
@@ -229,10 +227,13 @@ public static partial class McpMod
     private const string EventPendingAdditionsKey = "pending_additions";
 
     // CardPileCmd.AddCursesToDeck creates the card for its owner (RunState.CreateCard) and appends it to the deck.
-    // Read a separate copy; no card joins the run. Deck addition hooks are reported by random_effect_inputs.
-    // FromDeckForTransformation lists Type != Quest && IsTransformable, and CardModel.IsTransformable equals
-    // IsRemovable for a card in the deck. It is always true for this copy, which is in no pile.
-    private static Dictionary<string, object?> ReadEventPendingAddition(Type cardType, Player player, int deckIndex)
+    // Read a separate copy; no card joins the run. The row describes the card before any deck addition hook;
+    // the transform rows report those hooks in random_effect_inputs.
+    // FromDeckForUpgrade lists IsUpgradable. FromDeckForTransformation lists Type != Quest && IsTransformable, and
+    // CardModel.IsTransformable equals IsRemovable for a card in the deck. It is always true for this copy, which
+    // is in no pile. No removal row adds a card first.
+    private static Dictionary<string, object?> ReadEventPendingAddition(Type cardType, string effect, Player player,
+        int deckIndex)
     {
         var card = ModelDb.GetById<CardModel>(ModelDb.GetId(cardType)).ToMutable();
         card.Owner = player;
@@ -240,7 +241,12 @@ public static partial class McpMod
         {
             ["card_id"] = card.Id.Entry,
             ["deck_index"] = deckIndex,
-            ["eligible"] = card.Type != CardType.Quest && card.IsRemovable
+            ["eligible"] = effect switch
+            {
+                "upgrade" => card.IsUpgradable,
+                "transform" => card.Type != CardType.Quest && card.IsRemovable,
+                _ => throw new InvalidOperationException($"No selection condition for a card added before {effect}.")
+            }
         };
     }
 

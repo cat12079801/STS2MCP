@@ -170,7 +170,9 @@ public static partial class McpMod
     /// numbers whether or not the game has drawn them; the Mirror's candidates no longer go missing (sts2#2392).
     /// 3.19.0: Deck targets for Darv's Empty Cage and deck positions on the removal grid it opens (sts2#2425).
     /// 3.20.0: Registered UIDs and missing UID reasons for combat grid selection log rows (sts2#2477).
-    public const string StateSchema = "3.20.0";
+    /// 3.21.0: Trial's merchant innocent option lists the current deck's upgradable cards, and the Shame added before
+    /// the selector opens in deck_effect_targets.pending_additions (sts2#2531).
+    public const string StateSchema = "3.21.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

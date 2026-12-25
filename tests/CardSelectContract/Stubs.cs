@@ -37,6 +37,7 @@ namespace MegaCrit.Sts2.Core.Models
 namespace MegaCrit.Sts2.Core.Models.Cards
 {
     public sealed class Doubt() : CardModel("DOUBT");
+    public sealed class Shame() : CardModel("SHAME");
 }
 
 namespace MegaCrit.Sts2.Core.Entities.Cards

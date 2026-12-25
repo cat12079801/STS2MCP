@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.20.0",      // Contract version (semver) — see below
+  "schema": "3.21.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.20.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.21.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.20.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.21.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -365,6 +365,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   その祝福から開く削除一覧に [`cards[].deck_index`](#取得時のデッキ選択の位置schema-350) を加える（`sts2#2425`）。
 - **3.20.0** — [戦闘の格子選択の確定行](#戦闘の格子選択の-uidschema-3200)の `offered[]`・`chosen[]` に
   登録済みの `uid` を出す。対応を確認できない札は `uid: null` と行に欠測理由を出す（`sts2#2477`）。
+- **3.21.0** — 裁判の `MERCHANT` の無罪の行の[デッキ効果対象](#通常イベントのデッキ効果対象schema-2190)に、今のデッキの強化できる札と、
+  選択の前に足される羞恥の `pending_additions` を加える（`sts2#2531`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4469,14 +4471,16 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
   `known: false, rows: []` とし、`unavailable_reasons` と応答の `warnings` に欄と理由を返す。
   読めた枚数は保持し、枚数が読めなければ3つとも `null`。デッキの枚数・位置・ID・所有者・パイルを全件照合し、重複参照は失敗とする。
 - `result_card_id` は表の固定変化先だけに付く。ランダム変化の行は変化元だけを返す。
-  `Trial` の対象判決はゲームがデッキに呪いを足してから開く。`MERCHANT` の行は、選択前は要求2枚と `known: false, rows: []`、
-  `unavailable_reasons.rows` を返す。開いた一覧の位置は追加後のデッキを参照する。
-- `pending_additions`（schema 3.17.0）は `TRIAL.pages.NONDESCRIPT.options.INNOCENT` の行だけに付く。選択の前にデッキへ足される札の配列で、
-  いまは疑念の1件 `[{"card_id": "DOUBT", "deck_index": 23, "eligible": true}]`。`deck_index` は足された後の位置（今のデッキの枚数）、
-  `eligible` は選択の条件（`Type != Quest` かつデッキの中で `IsTransformable`）を満たし、一覧に加わるか。
-  この行の `rows` は足される前のデッキの変化元で、足される札を含まない。`rows` と `eligible` の札の合計が要求枚数以下なら、
-  `FromDeckForTransformation` は一覧を開かずに全部を返す。足される札の条件かデッキを読めなければ `known: false, rows: []`、`pending_additions: null` と理由。
-  札が入るときのフックの適用前の値で、フックを持つリスナーがあるときの欠測は `random_effect_inputs` の `transformations.hooks` に出る。
+  `Trial` の対象判決はゲームがデッキに呪いを足してから開く。開いた一覧の位置は追加後のデッキを参照する。
+- `pending_additions` は `Trial` の無罪の2行だけに付く。選択の前にデッキへ足される札の配列で、どちらも1件。
+  `TRIAL.pages.NONDESCRIPT.options.INNOCENT`（schema 3.17.0）は疑念 `[{"card_id": "DOUBT", "deck_index": 23, "eligible": true}]`、
+  `TRIAL.pages.MERCHANT.options.INNOCENT`（schema 3.21.0）は羞恥 `[{"card_id": "SHAME", "deck_index": 23, "eligible": false}]`。
+  `deck_index` は足された後の位置（今のデッキの枚数）、`eligible` は行の効果の選択の条件を満たし、一覧に加わるか。
+  条件は、強化が `IsUpgradable`、変化が `Type != Quest` かつデッキの中で `IsTransformable`。羞恥は `Shame.MaxUpgradeLevel` が 0 なので加わらない。
+  この2行の `rows` は足される前のデッキの対象で、足される札を含まない。`rows` と `eligible` の札の合計が要求枚数以下なら、
+  `FromDeckForUpgrade/FromDeckForTransformation` は一覧を開かずに全部を返す。足される札の条件かデッキを読めなければ `known: false, rows: []`、`pending_additions: null` と理由。
+  札が入るときのフックの適用前の値。変化の行は、フックを持つリスナーがあるときの欠測を `random_effect_inputs` の `transformations.hooks` に出す。
+  強化の行は `random_effect_inputs` を持たず、フックの有無を示さない。
 - 現在の部屋と `EventRoom.LocalMutableEvent.CanonicalInstance/Owner` を照合し、`NEventOptionButton.Event/Option` と
   `EventModel._currentOptions[index]` の参照を検査する。枚数の可変値は初期化済みの `EventModel._dynamicVars` を読む。
   イベント処理、セレクタ、変化先の生成、抽選はゲームの操作経路に属する。
@@ -4504,7 +4508,7 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
 | `SYMBIOTE` | INITIAL / KILL_WITH_FIRE | 変化、`Cards.IntValue` | `Symbiote.KillWithFire` |
 | `WOOD_CARVINGS` | INITIAL / BIRD、TORUS | 各変化1 | `WoodCarvings.Bird/Torus` は `FromDeckGeneric` に `IsTransformable && Rarity == Basic` を渡す。変化先は `PECK`、`TORIC_TOUGHNESS` |
 | `ENDLESS_CONVEYOR` | ALL / JELLY_LIVER | 変化1 | `EndlessConveyor.GenerateGrabSomethingOffTheBeltOption/GrabSomethingOffTheBelt/JellyLiver` が表示済みの料理を解決する |
-| `TRIAL` | MERCHANT / INNOCENT、NONDESCRIPT / INNOCENT | 強化2、変化2 | `Trial.Accept` が判決ページを提示し、`MerchantInnocent/NondescriptInnocent` が Shame／Doubt を追加してから選択を開く。変化の行は `pending_additions` を持つ |
+| `TRIAL` | MERCHANT / INNOCENT、NONDESCRIPT / INNOCENT | 強化2、変化2 | `Trial.Accept` が判決ページを提示し、`MerchantInnocent/NondescriptInnocent` が Shame／Doubt を追加してから選択を開く。どちらの行も `pending_additions` を持つ |
 
 #### 選択前のデッキ表示（schema 2.19.0）
 

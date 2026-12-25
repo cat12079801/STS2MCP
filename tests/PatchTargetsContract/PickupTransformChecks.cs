@@ -138,15 +138,19 @@ static class PickupTransformChecks
                         ? row["upgrade_after"] is Dictionary<string, object?> after && Equals(after["upgrade_level"], 1)
                         : !row.ContainsKey("upgrade_after")), "Astrolabe adds one upgrade to every upgradable option");
             }
-            // Trial.NondescriptInnocent's Doubt, read from the real canonical card without joining the run.
+            // The cards Trial adds before its selectors, read from the real canonical cards without joining the run.
             for (int pass = 0; pass < 2; pass++)
             {
-                Dictionary<string, object?> Pending(Type card) => (Dictionary<string, object?>)mod
-                    .GetMethod("ReadEventPendingAddition", Static)!.Invoke(null, [card, owner, owner.Deck.Cards.Count])!;
+                Dictionary<string, object?> Pending(Type card, string effect = "transform") => (Dictionary<string, object?>)mod
+                    .GetMethod("ReadEventPendingAddition", Static)!.Invoke(null, [card, effect, owner, owner.Deck.Cards.Count])!;
                 var doubt = Pending(typeof(Doubt));
                 check(Equals(doubt["card_id"], "DOUBT") && Equals(doubt["deck_index"], 2) && Equals(doubt["eligible"], true)
                     && doubt.Count == 3, "the real Doubt goes last and can be transformed");
                 check(Equals(Pending(typeof(AscendersBane))["eligible"], false), "an Eternal card in no pile is still not eligible");
+                var shame = Pending(typeof(Shame), "upgrade");
+                check(Equals(shame["card_id"], "SHAME") && Equals(shame["deck_index"], 2) && Equals(shame["eligible"], false)
+                    && shame.Count == 3, "the real Shame goes last and cannot be upgraded");
+                check(Equals(Pending(typeof(StrikeIronclad), "upgrade")["eligible"], true), "an upgradable card would join the upgrade list");
             }
             check(FieldsOfAll().SequenceEqual(fields), "reading leaves every field of the deck cards, enchantment and relic alone");
             check(Snapshot() == before && events == 0 && ReferenceEquals(strong.Enchantment, enchantment)

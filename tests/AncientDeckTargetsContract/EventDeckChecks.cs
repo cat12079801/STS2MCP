@@ -100,7 +100,7 @@ public static partial class McpMod
                 && row.EnumerateObject().Count() == 2), $"{effect}: same-response join");
             Check(result == null ? !effects.TryGetProperty("result_card_id", out _)
                 : effects.GetProperty("result_card_id").GetString() == result, $"{effect}: fixed result only");
-            Check(effects.TryGetProperty("pending_additions", out _) == pending, $"{effect}: pending additions only on the innocent verdict");
+            Check(effects.TryGetProperty("pending_additions", out _) == pending, $"{effect}: pending additions only on the innocent verdicts");
             if (failedPath != null)
                 Check(snapshot.State.GetProperty("warnings").EnumerateArray()
                     .Any(warning => warning.GetString()!.Contains($".deck_effect_targets.{failedPath}:")), $"{effect}: failure warning");
@@ -174,22 +174,59 @@ public static partial class McpMod
         Check(Read().Options.EnumerateArray().All(option => !option.TryGetProperty("deck_effect_targets", out _)),
             "Trial ACCEPT exposes no future candidates");
         Show(new Trial(), "MERCHANT.options.GUILTY", "MERCHANT.options.INNOCENT");
-        var merchant = Read();
-        Targets(merchant, 1, "upgrade", 2, [], failedPath: "rows");
-        Check(!merchant.Options[0].TryGetProperty("deck_effect_targets", out _)
-            && merchant.Options[1].GetProperty("deck_effect_targets").GetProperty("unavailable_reasons").GetProperty("rows").GetString()
-                == "InvalidOperationException: The deck changes before selection opens.", "merchant verdict keeps its undetermined upgrade targets");
-        Show(new Trial(), "NONDESCRIPT.options.GUILTY", "NONDESCRIPT.options.INNOCENT");
-        void Pending((JsonElement Options, JsonElement State, string Markdown) read, bool eligible)
+        void PendingCard((JsonElement Options, JsonElement State, string Markdown) read, string effect, int[] indices,
+            string cardId, bool eligible)
         {
-            Targets(read, 1, "transform", 2, transformable, pending: true);
+            Targets(read, 1, effect, 2, indices, pending: true);
             var added = read.Options[1].GetProperty("deck_effect_targets").GetProperty("pending_additions");
             Check(added.GetArrayLength() == 1 && added[0].EnumerateObject().Count() == 3
-                && added[0].GetProperty("card_id").GetString() == "DOUBT"
+                && added[0].GetProperty("card_id").GetString() == cardId
                 && added[0].GetProperty("deck_index").GetInt32() == cards.Length
-                && added[0].GetProperty("eligible").GetBoolean() == eligible, "Doubt goes after the current deck");
+                && added[0].GetProperty("eligible").GetBoolean() == eligible, $"{cardId} goes after the current deck");
             Check(!read.Options[0].TryGetProperty("deck_effect_targets", out _), "guilty has no deck selector");
         }
+        void Merchant((JsonElement Options, JsonElement State, string Markdown) read, bool eligible)
+        {
+            PendingCard(read, "upgrade", upgradable, "SHAME", eligible);
+            Check(!read.Options[1].TryGetProperty("random_effect_inputs", out _), "the merchant's innocent verdict draws nothing");
+        }
+        void MerchantFailed((JsonElement Options, JsonElement State, string Markdown) read, string path)
+        {
+            Targets(read, 1, "upgrade", 2, [], failedPath: path, pending: true);
+            Check(read.Options[1].GetProperty("deck_effect_targets").GetProperty("pending_additions").ValueKind == JsonValueKind.Null,
+                $"{path}: the addition is not known");
+        }
+        foreach (bool multiplayer in new[] { false, true })
+        {
+            var verdict = Read(multiplayer: multiplayer);
+            Merchant(verdict, eligible: false);
+            Check(verdict.Markdown.Contains("Added before selection: [10] `SHAME` (not selectable)")
+                && player.Deck!.Cards.Count == cards.Length && local.CurrentOptions.All(opt => !opt.WasChosen),
+                "reading the merchant verdict adds no card");
+        }
+        Check(local.Rng.Next() == new Random(EventModel.RngSeed).Next(), "reading the merchant verdict leaves the event RNG alone");
+        // FromDeckForUpgrade filters on IsUpgradable alone, so type and Eternal do not decide.
+        foreach (var type in new[] { CardType.Curse, CardType.Quest })
+        {
+            ModelDb.CardOverride = new("SHAME", type) { Eternal = true };
+            var upgradableAddition = Read();
+            Merchant(upgradableAddition, eligible: true);
+            Check(upgradableAddition.Markdown.Contains("[10] `SHAME` (selectable)"), "an upgradable addition joins the list");
+        }
+        ModelDb.CardOverride = null;
+        ModelDb.FailLookup = true;
+        MerchantFailed(Read(), "pending_additions");
+        ModelDb.FailLookup = false;
+        MerchantFailed(Read(state => state["deck_count"] = 0), "player.deck_count");
+        Merchant(Read(), eligible: false);
+        bool removalRejected = false;
+        try { ReadEventPendingAddition(typeof(MegaCrit.Sts2.Core.Models.Cards.Shame), "remove", player, cards.Length); }
+        catch (InvalidOperationException) { removalRejected = true; }
+        Check(removalRejected, "no removal row adds a card before its selector");
+
+        Show(new Trial(), "NONDESCRIPT.options.GUILTY", "NONDESCRIPT.options.INNOCENT");
+        void Pending((JsonElement Options, JsonElement State, string Markdown) read, bool eligible)
+            => PendingCard(read, "transform", transformable, "DOUBT", eligible);
         foreach (bool multiplayer in new[] { false, true })
         {
             var verdict = Read(multiplayer: multiplayer);

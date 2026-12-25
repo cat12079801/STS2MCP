@@ -164,6 +164,10 @@ public static partial class McpMod
         SetDeck([.. modelDeck, addedDoubt]);
         var trialList = new NDeckTransformSelectScreen(new NCardGrid(new CardModel[] { curse, addedDoubt, upgraded, strike }));
         Match(Read(trialList), 2, modelDeck.Length, 0, 1);
+        // Trial.MerchantInnocent: Shame is last in the deck but cannot be upgraded, so the list keeps the old positions.
+        SetDeck([.. modelDeck, new CardModel("SHAME") { Owner = player, IsUpgradable = false }]);
+        ShowEvent(new Trial(), "FromDeckForUpgrade", "MerchantInnocent");
+        Match(Read(upgrade), 1);
         SetDeck(modelDeck);
         ShowEvent(new EndlessConveyor(), "FromDeckForTransformation", "JellyLiver");
         Match(Read(transform), 2, 1);
