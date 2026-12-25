@@ -82,11 +82,13 @@ namespace STS2_MCP
             var next = new CombatAttempt(new object(), 8, "P");
             Check(CombatLogStore.Read(next, null, 3).TurnFirstSeq == 0, "別の戦闘は 0");
             CombatLogStore.Bind(next);
+            CombatLogStore.TryAppend(next, Row("hook"));
+            Check(CombatLogStore.Read(next, null, 3).TurnFirstSeq == 0, "新しい戦闘は、最初の手番の行より前でも 0（前の戦闘の頭を残さない）");
             CombatLogStore.TryAppend(next, Phase("start_turn"));
             read = CombatLogStore.Read(next, null, 3);
-            Check(read.TurnFirstSeq == 0 && read.Rows.Count == 1, "新しい戦闘で初めから数える");
+            Check(read.TurnFirstSeq == 0 && read.Rows.Count == 2, "新しい戦闘で初めから数える");
             CombatLogStore.TryAppend(next, Phase("start_turn"));
-            Check(CombatLogStore.Read(next, null, 3).TurnFirstSeq == 1, "新しい戦闘の 2 つ目の手番");
+            Check(CombatLogStore.Read(next, null, 3).TurnFirstSeq == 2, "新しい戦闘の 2 つ目の手番");
             CombatLogStore.Clear();
         }
 

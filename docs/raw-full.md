@@ -1664,7 +1664,7 @@ Markdown の History 行には正の集計値と取得失敗を出す。未完�
   その処理を行った順で、対になる行が隣り合うとは限らない（例: ドローは `pile_move` → `AfterCardChangedPiles` の `hook` →
   `draw` → `AfterCardDrawn` の `hook`）。対は `seq` の隣でなく札の `uid` で結ぶ。新しい戦闘（`CombatState` が
   替わる）で空になり `seq` は 0 から。戦闘の外・戦闘の始まる前には行を書かない。
-- `?combat_log_since=<seq>`（GET の state だけ）: その `seq` から、保持している全行を返す。無ければ最後の `default_window` 行
+- `?combat_log_since=<seq>`（GET の state だけ）: その `seq` から、保持している全行を返す。無ければ少なくとも最後の `default_window` 行
   （100 行。state と dump を重くしないため。全行は `combat_log_since=0` と `ended_combat.combat_log` で取る）。
   今の本人側の手番がそれより前から始まっていれば、窓は手番の頭まで広がる（`window_first_seq <= turn_first_seq`。schema 3.22.0）。
 - `turn_first_seq`（schema 3.22.0）は、本人側の手番の始まりの行（`kind: "turn_phase"`・`phase: "start_turn"`・`side: "player"`。
