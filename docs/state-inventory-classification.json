@@ -182,7 +182,7 @@
  },
  "CardModel._keywords": {
   "class": "exposed",
-  "note": "キーワードはカードの keywords（CardModel.HoverTips）に出る。恒久デッキでは Eternal が IsRemovable/IsTransformable を決め、対象の通常イベント・鍛冶・通常店の player.deck と event.options[].deck_effect_targets の削除・変化適格性、ダーヴの空っぽの檻の deck_targets.rows[].is_removable に反映する。"
+  "note": "キーワードはカードの keywords（CardModel.HoverTips）に出る。恒久デッキでは Eternal が IsRemovable/IsTransformable を決め、対象の通常イベント・鍛冶・通常店の player.deck と event.options[].deck_effect_targets の削除・変化適格性、ダーヴの空っぽの檻とヴァクーの瓶詰めの霧の deck_targets.rows[].is_removable に反映する。"
  },
  "CardModel._keywordsAddedFromOutside": {
   "class": "public",
@@ -619,7 +619,7 @@
  },
  "EventModel._currentOptions": {
   "class": "static/derived",
-  "note": "SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントのプレビュー、アーキテクトの input_ready、水晶玉の初期二択の standard_solo、ダーヴの空っぽの檻の deck_targets で表示中のボタンと現在のページの参照を照合する。"
+  "note": "SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントのプレビュー、アーキテクトの input_ready、水晶玉の初期二択の standard_solo、ダーヴの空っぽの檻とヴァクーの瓶詰めの霧の deck_targets で表示中のボタンと現在のページの参照を照合する。"
  },
  "EventModel._dynamicVars": {
   "class": "static/derived",

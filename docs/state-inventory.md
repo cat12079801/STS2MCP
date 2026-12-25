@@ -278,7 +278,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CardModel._hasSingleTurnRetain` | base | McpMod.CardDetails.cs:106 | mod-scan |
 | `CardModel._hasSingleTurnSly` | base | McpMod.CardDetails.cs:109 | mod-scan |
 | `CardModel._isDupe` | base | McpMod.StateAllowlist.Generated.cs:28 | allowlist |
-| `CardModel._keywords` | base | キーワードはカードの keywords（CardModel.HoverTips）に出る。恒久デッキでは Eternal が IsRemovable/IsTransformable を決め、対象の通常イベント・鍛冶・通常店の player.deck と event.options[].deck_effect_targets の削除・変化適格性、ダーヴの空っぽの檻の deck_targets.rows[].is_removable に反映する。 | manual |
+| `CardModel._keywords` | base | キーワードはカードの keywords（CardModel.HoverTips）に出る。恒久デッキでは Eternal が IsRemovable/IsTransformable を決め、対象の通常イベント・鍛冶・通常店の player.deck と event.options[].deck_effect_targets の削除・変化適格性、ダーヴの空っぽの檻とヴァクーの瓶詰めの霧の deck_targets.rows[].is_removable に反映する。 | manual |
 | `CardModel._keywordsAddedFromOutside` | base | McpMod.StateAllowlist.Generated.cs:31 | allowlist |
 | `CardModel._keywordsRemovedFromOutside` | base | McpMod.StateAllowlist.Generated.cs:34 | allowlist |
 | `CardModel._lastStarsSpent` | base | McpMod.StateAllowlist.Generated.cs:129 | allowlist |
@@ -349,9 +349,9 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.HeadlessRun.cs:169, McpMod.HeadlessRun.cs:178 … | manual |
 | `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
 | `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:239, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:232 … | manual |
-| `EventOption.IsLocked` | entity | McpMod.Actions.cs:2564, McpMod.Actions.cs:604, McpMod.AncientDeckTargets.cs:25 … | manual |
-| `EventOption.IsProceed` | entity | McpMod.AncientDeckTargets.cs:25, McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37 … | manual |
-| `EventOption.Relic` | entity | McpMod.AncientDeckTargets.cs:22, McpMod.EventRelicOffers.cs:131, McpMod.EventRelicOffers.cs:154 … | manual |
+| `EventOption.IsLocked` | entity | McpMod.Actions.cs:2564, McpMod.Actions.cs:604, McpMod.AncientDeckTargets.cs:26 … | manual |
+| `EventOption.IsProceed` | entity | McpMod.AncientDeckTargets.cs:26, McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37 … | manual |
+| `EventOption.Relic` | entity | McpMod.AncientDeckTargets.cs:22, McpMod.AncientDeckTargets.cs:24, McpMod.EventRelicOffers.cs:131 … | manual |
 | `EventOption.TextKey` | entity | McpMod.StateAllowlist.Generated.cs:143 | allowlist |
 | `EventOption.Title` | entity | McpMod.Actions.cs:1212, McpMod.Actions.cs:1497, McpMod.Actions.cs:2562 … | manual |
 | `EventOption.WasChosen` | entity | McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37, McpMod.EventEnchantmentTargets.cs:177 … | manual |
@@ -382,10 +382,10 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NTreasureRoomRelicCollection._isEmptyChest` | entity | McpMod.StateAllowlist.Generated.cs:155 | allowlist |
 | `NTreasureRoomRelicCollection._relicPickingCompleteTaskCompletionSource` | entity | RelicPickingFinished の Task の正常完了を通常退出できる条件に使う。 | manual |
 | `NTreasureRoomRelicHolder.Index` | entity | McpMod.RelicSelection.cs:114, McpMod.StateBuilder.cs:3753, McpMod.Treasure.cs:184 … | manual |
-| `NTreasureRoomRelicHolder.Relic` | entity | McpMod.AncientDeckTargets.cs:22, McpMod.EventRelicOffers.cs:131, McpMod.EventRelicOffers.cs:154 … | manual |
+| `NTreasureRoomRelicHolder.Relic` | entity | McpMod.AncientDeckTargets.cs:22, McpMod.AncientDeckTargets.cs:24, McpMod.EventRelicOffers.cs:131 … | manual |
 | `Player.Character` | entity | McpMod.Actions.cs:2560, McpMod.Actions.cs:2561, McpMod.Actions.cs:2562 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:76 | allowlist |
-| `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:54, McpMod.CardIdentity.cs:158, McpMod.CardSelection.cs:156 … | mod-scan |
+| `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:55, McpMod.CardIdentity.cs:158, McpMod.CardSelection.cs:156 … | mod-scan |
 | `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:83, McpMod.Profile.cs:329, McpMod.Wiki.cs:74 | mod-scan |
 | `Player.DiscoveredPotions` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:331 | mod-scan |
 | `Player.DiscoveredRelics` | entity | McpMod.Compendium.cs:84, McpMod.Profile.cs:330, McpMod.Wiki.cs:78 | mod-scan |
@@ -416,7 +416,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RunManager.IsChangingRooms` | entity | McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72, McpMod.CrystalSphere.cs:124 … | manual |
 | `RunState.Acts` | entity | McpMod.StateAllowlist.Generated.cs:169 | allowlist |
 | `RunState.CurrentMapCoord` | entity | McpMod.BattlePotionRewardContext.cs:48, McpMod.FakeMerchant.cs:202, McpMod.FakeMerchant.cs:91 | manual |
-| `RunState.GameMode` | entity | McpMod.Actions.cs:1101, McpMod.AncientDeckTargets.cs:24, McpMod.AncientDialogueScenario.cs:108 … | manual |
+| `RunState.GameMode` | entity | McpMod.Actions.cs:1101, McpMod.AncientDeckTargets.cs:25, McpMod.AncientDialogueScenario.cs:108 … | manual |
 | `RunState.Modifiers` | entity | McpMod.StateAllowlist.Generated.cs:103 | allowlist |
 | `RunState._currentActIndex` | entity | McpMod.AncientDialogueScenario.cs:76, McpMod.BossRewardExit.cs:75, McpMod.CrystalSphere.cs:166 … | manual |
 | `RunState._players` | entity | Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。水晶玉の初期二択と球の standard_solo では参加者1人と本人の参照の一致を確かめる。 | manual |
@@ -661,7 +661,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `DollRoom.DollChoice.relic` | RelicModel | entity | OptionFromChoice に渡る正規レリック。表示中のタイトルキーとホバーの参照が一致する行の relic_offer.gain に使う。 |
 | `EventModel.Owner` | Player? | entity | BeginEvent が結び付けるプレイヤー。通常イベントの候補と対象一覧、アーキテクトの input_ready で本人との参照照合に使う。 |
 | `EventModel._canonicalInstance` | EventModel | entity | ToMutable が保存する作成元。CanonicalInstance を部屋の CanonicalEvent と照合する。 |
-| `EventModel._currentOptions` | List<EventOption>? | entity | SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントのプレビュー、アーキテクトの input_ready、水晶玉の初期二択の standard_solo、ダーヴの空っぽの檻の deck_targets で表示中のボタンと現在のページの参照を照合する。 |
+| `EventModel._currentOptions` | List<EventOption>? | entity | SetEventState が用意する現在の選択肢。CurrentOptions の遅延初期化を避け、通常イベントのプレビュー、アーキテクトの input_ready、水晶玉の初期二択の standard_solo、ダーヴの空っぽの檻とヴァクーの瓶詰めの霧の deck_targets で表示中のボタンと現在のページの参照を照合する。 |
 | `EventModel._dynamicVars` | DynamicVarSet? | entity | DeepCloneFields が所有イベント用に複製した変数集合。選択肢の照合後、PushVigorousAmount と Cards の IntValue を付与量と要求枚数に使う。FieldOfManSizedHoles.Resist と Symbiote.KillWithFire は Cards.IntValue を deck_effect_targets の要求枚数に使う。 |
 | `EventModel._isFinished` | bool | entity | IsFinished が立つと NEventRoom.SetOptions が続行ボタンを作る。付与先の読み取りは初期ページに限り、deck_effect_targets は照合済みの後続ページも扱う。 |
 | `EventRoom.CanonicalEvent` | EventModel | entity | 部屋が保持する正規モデルの参照。event_id の出典で、通常イベントの付与先・デッキ効果候補と開いた対象一覧でローカル個体の作成元を照合する。 |

@@ -376,6 +376,75 @@ public static partial class McpMod
 
         Console.WriteLine($"Empty Cage deck selection: {Checks - cageChecks} checks passed (included in CardSelectContract)");
 
+        // PreservedFog.AfterObtained: FromDeckForRemoval(3) lists curses first and leaves Eternal cards out.
+        int fogChecks = Checks;
+        var defend = new CardModel("DEFEND") { Owner = player };
+        var eternal = new CardModel("ASCENDERS_BANE") { Owner = player, Type = CardType.Curse };
+        SetDeck([strike, eternal, sameStrike, clumsy, defend]);
+        var vakuu = ShowEvent(new Vakuu(), "FromDeckForRemoval", "unused");
+        var vakuuRoom = run.CurrentRoom;
+        var fog = OpenContext("FromDeckForRemoval", "relic", "PreservedFog", "PRESERVED_FOG", "AfterObtained");
+        fog["call_stack"] = new List<string> { "AncientEventModel.<RelicOption" };
+        var fogGrid = new NDeckCardSelectScreen(new NCardGrid(new[] { clumsy, strike, sameStrike, defend })) { PreviewAtLimit = true };
+        fogGrid.SetPrefs(3, 3);
+        foreach (int pick in new[] { 2, 0, 1 })
+        {
+            state = Read(fogGrid);
+            Match(state, 3, 0, 2, 4);
+            Check(state["preview_showing"] is false && !state.ContainsKey("pickup_transform"), "Preserved Fog waits for the third card");
+            Check(Equals(ExecuteSelectGridCard(fogGrid, pick)["status"], "ok"), "Preserved Fog selects by the screen index");
+        }
+        state = Read(fogGrid);
+        Match(state, 3, 0, 2, 4);
+        Check(Equals(state["selected_count"], 3) && Equals(state["required_count"], 3) && state["preview_showing"] is true
+            && state["can_confirm"] is true && Rows(state).Select(row => (bool)row["selected"]!).SequenceEqual([true, true, true, false])
+            && ((List<Dictionary<string, object?>>)state["preview_cards"]!).Count == 3, "three selections open the confirmation preview");
+        DeckDecision!["selector"] = "FromDeckGeneric";
+        DeckDecision["outer_selectors"] = new List<string> { "FromDeckForRemoval" };
+        Match(Read(fogGrid), 3, 0, 2, 4);
+        DeckDecision["outer_selectors"] = new List<string>();
+        Unconfirmed(fogGrid);
+        DeckDecision["selector"] = "FromDeckForRemoval";
+        foreach (string source in new[] { "RelicReward.OnSelect", "RelicConsoleCmd.Process" })
+        {
+            fog["call_stack"] = new List<string> { source };
+            Unconfirmed(fogGrid);
+        }
+        fog["call_stack"] = new List<string> { "AncientEventModel.RelicOption" };
+        foreach (string field in new[] { "kind", "model_type", "model_id" })
+        {
+            var expected = fog[field];
+            fog[field] = "other";
+            Check(Rows(Read(fogGrid)).All(row => !row.ContainsKey("deck_index")), $"Preserved Fog requires the opener's {field}");
+            fog[field] = expected;
+        }
+        (fog["model_type"], fog["model_id"]) = ("EmptyCage", "EMPTY_CAGE");
+        Check(Rows(Read(fogGrid)).All(row => !row.ContainsKey("deck_index")), "Empty Cage has no positions in Vakuu's room");
+        (fog["model_type"], fog["model_id"]) = ("PreservedFog", "PRESERVED_FOG");
+        run.CurrentRoom = darvRoom;
+        Check(Rows(Read(fogGrid)).All(row => !row.ContainsKey("deck_index")), "Preserved Fog has no positions in Darv's room");
+        run.CurrentRoom = vakuuRoom;
+        vakuu.IsFinished = true;
+        Unconfirmed(fogGrid);
+        vakuu.IsFinished = false;
+        run.GameMode = GameMode.Blitz;
+        Check(Rows(Read(fogGrid)).All(row => !row.ContainsKey("deck_index")), "Preserved Fog in Blitz has no positions");
+        run.GameMode = GameMode.Standard;
+        UnresolvedRows([clumsy, strike, copy, defend], 2, "a display-identical copy invalidates the Preserved Fog join");
+        Match(Read(fogGrid), 3, 0, 2, 4);
+        _headlessRun = new HeadlessRunView();
+        try
+        {
+            var result = new Dictionary<string, object?>();
+            AttachHeadlessGrid(result, run, new HeadlessGrid("FromDeckForRemoval", [clumsy, strike, sameStrike, defend], [2, 0], 3, 3,
+                Cancelable: false, ManualConfirm: false, Preview: false, null, null, null, null));
+            state = (Dictionary<string, object?>)result["card_select"]!;
+            Match(state, 3, 0, 2, 4);
+            Check(Equals(state["selected_count"], 2), "headless Preserved Fog keeps the same positions and selection");
+        }
+        finally { _headlessRun = null; }
+        Console.WriteLine($"Preserved Fog deck selection: {Checks - fogChecks} checks passed (included in CardSelectContract)");
+
         DeckDecision = null;
         LocalContext.NetId = null;
         NOverlayStack.Instance!.Top = null;

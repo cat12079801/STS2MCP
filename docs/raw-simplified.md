@@ -505,7 +505,8 @@ schema 3.7.0 から、イベントの選択行・デッキ行・報酬などの 
 [ホバーの契約](raw-full.md#keyword-object)
 
 表示中の対象エンシェントの選択肢に `options[].deck_targets` が付く。各行は `player.deck` の同じ位置に対応する。
-schema 3.5.0 からはパエルの歯を含む。歯は行の `is_removable` と対応するデッキ行の `is_upgradable` が両方真の札を数える。
+パエルの歯（schema 3.5.0）、ダーヴの空っぽの檻（schema 3.19.0）、ヴァクーの瓶詰めの霧（schema 3.21.0）を含む。
+檻と霧は `is_removable` が真の札が削除の対象になる。歯は行の `is_removable` と対応するデッキ行の `is_upgradable` が両方真の札を数える。
 値を読むときは `known` を確認する。
 [契約と出典](raw-full.md#エンシェントのデッキ対象deck_targetsschema-1170)
 
@@ -605,6 +606,7 @@ schema 3.5.0 では、本人の通常店のドリーの鏡、パエルの歯、�
 [取得元と選択画面の照合条件](raw-full.md#取得時のデッキ選択の位置schema-350)
 
 schema 3.16.0 では、ネオーのポマンダーと若葉、ダーヴのアストロラーベ、タンクスのかぎ爪を祝福の選択肢から取ったときの候補にも `deck_index` が付く。
+ダーヴの空っぽの檻（schema 3.19.0）とヴァクーの瓶詰めの霧（schema 3.21.0）の削除一覧も同じ。
 変化の3種は `card_select.pickup_transform`（`known`、`source`、`unavailable_reasons`、デッキ札ごとの `rows[].candidates`、
 ゲームへ渡る順の `selected_indices`）を返す。[変化の選択の契約](raw-full.md#エンシェントの祝福で開く変化の選択schema-3160)
 

@@ -44,6 +44,7 @@ namespace MegaCrit.Sts2.Core.Models.Events
     public sealed class Neow() : AncientEventModel(new("NEOW"), new("Neow"));
     public sealed class Tanx() : AncientEventModel(new("TANX"), new("Tanx"));
     public sealed class Darv() : AncientEventModel(new("DARV"), new("Darv"));
+    public sealed class Vakuu() : AncientEventModel(new("VAKUU"), new("Vakuu"));
 }
 
 namespace MegaCrit.Sts2.Core.Models.Relics
@@ -51,6 +52,7 @@ namespace MegaCrit.Sts2.Core.Models.Relics
     public sealed class DollysMirror : RelicModel;
     public sealed class PaelsTooth : RelicModel;
     public sealed class EmptyCage : RelicModel;
+    public sealed class PreservedFog : RelicModel;
     public sealed class YummyCookie : RelicModel;
     public sealed class Pomander : RelicModel;
     public sealed class NewLeaf : RelicModel;

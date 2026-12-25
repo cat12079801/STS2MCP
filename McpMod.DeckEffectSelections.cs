@@ -48,10 +48,10 @@ public static partial class McpMod
     }
 
     private static Player? ReadDeckEffectSelectionPlayer(NCardGridSelectionScreen screen, RunState run, Player? player,
-        Dictionary<string, object?> decision, out string? unavailable, out bool emptyCage)
+        Dictionary<string, object?> decision, out string? unavailable, out bool ancientRemoval)
     {
         unavailable = null;
-        emptyCage = false;
+        ancientRemoval = false;
         if (run.GameMode == GameMode.Blitz) return null;
 
         var room = run.CurrentRoom;
@@ -81,12 +81,13 @@ public static partial class McpMod
         // matching relic opts those screens into the deck-position contract.
         bool tooth = canonical is Pael && screen is NDeckCardSelectScreen
             && IsPickupRelicOpener(opener, nameof(PaelsTooth), "PAELS_TOOTH");
-        emptyCage = canonical is Darv && screen is NDeckCardSelectScreen
-            && IsPickupRelicOpener(opener, nameof(EmptyCage), "EMPTY_CAGE");
+        ancientRemoval = screen is NDeckCardSelectScreen
+            && ((canonical is Darv && IsPickupRelicOpener(opener, nameof(EmptyCage), "EMPTY_CAGE"))
+                || (canonical is Vakuu && IsPickupRelicOpener(opener, nameof(PreservedFog), "PRESERVED_FOG")));
         bool cookie = canonical is Tezcatara && screen is NDeckUpgradeSelectScreen
             && IsPickupRelicOpener(opener, nameof(YummyCookie), "YUMMY_COOKIE");
         var pickup = MatchAncientPickup(screen, run, decision);
-        if (!shop && !smith && !tooth && !emptyCage && !cookie && pickup == null && !eventOptions.Any(ScreenMatches))
+        if (!shop && !smith && !tooth && !ancientRemoval && !cookie && pickup == null && !eventOptions.Any(ScreenMatches))
             return null;
 
         unavailable = "The screen has no matching local, out-of-combat deck selection context.";
@@ -121,11 +122,11 @@ public static partial class McpMod
                 if (localEvent == null || localEvent.IsFinished || !ReferenceEquals(localEvent.CanonicalInstance, canonical)
                     || !ReferenceEquals(localEvent.Owner, player))
                     return null;
-                if (tooth || emptyCage || cookie || pickup != null)
+                if (tooth || ancientRemoval || cookie || pickup != null)
                 {
                     if (opener.GetValueOrDefault("method") is not nameof(RelicModel.AfterObtained)
-                        || (emptyCage && !IsAncientRelicOptionOpener(opener))
-                        || (tooth || emptyCage ? !RemovalSelector()
+                        || (ancientRemoval && !IsAncientRelicOptionOpener(opener))
+                        || (tooth || ancientRemoval ? !RemovalSelector()
                             : !Equals(decision.GetValueOrDefault("selector"), pickup?.Result != null ? transform : upgrade)))
                         return null;
                 }

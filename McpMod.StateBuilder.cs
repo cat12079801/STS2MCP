@@ -3430,7 +3430,7 @@ public static partial class McpMod
         state["decision_context"] = decision;
 
         Player? deckPlayer = ReadDeckEffectSelectionPlayer(screen, runState, localPlayer, decision,
-            out string? deckIndexUnavailable, out bool emptyCage);
+            out string? deckIndexUnavailable, out bool ancientRemoval);
         bool deckEffectSelection = deckPlayer != null;
         bool enchantSelection = screen is NDeckEnchantSelectScreen && runState.GameMode != GameMode.Blitz;
         if (enchantSelection && screen is NDeckEnchantSelectScreen enchantScreen)
@@ -3441,7 +3441,7 @@ public static partial class McpMod
         if (deckIndexUnavailable != null)
             RecordInternalStateFailure(state, "deck_index", new InvalidOperationException(deckIndexUnavailable), "card_select");
         state["cards"] = BuildCardSelectCardRows(screen, selection, deckPlayer, enchantSelection, deckEffectSelection,
-            completeDeckJoinState: emptyCage && deckEffectSelection ? state : null);
+            completeDeckJoinState: ancientRemoval && deckEffectSelection ? state : null);
         // The set's own enumeration is what CompleteSelection hands to the relic.
         AttachPickupTransform(state, screen, MatchAncientPickup(screen, runState, decision), deckPlayer,
             deckIndexUnavailable, selection);

@@ -367,6 +367,8 @@ and changing the meaning or shape of an existing field is MAJOR.
   登録済みの `uid` を出す。対応を確認できない札は `uid: null` と行に欠測理由を出す（`sts2#2477`）。
 - **3.21.0** — 裁判の `MERCHANT` の無罪の行の[デッキ効果対象](#通常イベントのデッキ効果対象schema-2190)に、今のデッキの強化できる札と、
   選択の前に足される羞恥の `pending_additions` を加える（`sts2#2531`）。
+  ヴァクーの瓶詰めの霧の祝福に [`deck_targets`](#エンシェントのデッキ対象deck_targetsschema-1170)、
+  その祝福から開く削除一覧に [`cards[].deck_index`](#取得時のデッキ選択の位置schema-350) を加える（`sts2#2532`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4368,6 +4370,7 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 | `PANDORAS_BOX` | `is_basic_strike_or_defend` と `is_removable` は `CardModel.IsBasicStrikeOrDefend` と `CardModel.IsRemovable`。 `PandorasBox.AfterObtained` は両方が真の全個体を変化させる。 |
 | `PAELS_TOOTH`（3.5.0） | `is_removable` は `CardModel.IsRemovable`。 `PaelsTooth.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForRemoval` は、同じ位置の `player.deck[].is_upgradable` と両方が真の札を対象にする。 |
 | `EMPTY_CAGE`（3.19.0） | `is_removable` は `CardModel.IsRemovable`。ダーヴの本人の祝福で、表示中かつ有効な未選択の行に出す。現在の部屋、本人の未完了イベント、ボタンと現在の選択肢の参照を照合する。 `EmptyCage.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForRemoval` は、削除可否が真の札を対象にする。 |
+| `PRESERVED_FOG`（3.21.0） | `is_removable` は `CardModel.IsRemovable`。ヴァクーの本人の祝福で、空っぽの檻と同じ条件の行に出す。 `PreservedFog.AfterObtained` は `CardSelectCmd.FromDeckForRemoval` で削除可否が真の札から3枚を除き、その後に愚行（`FOLLY`）1枚をデッキへ足す。愚行は行の `keywords` に札として出る。 |
 
 `EnchantmentModel.CanEnchant` は札の種類・プレイ不可・既存付加を検査する。
 `CardModel.IsRemovable` は永劫を検査し、恒久デッキにある除去不能札は `CardModel.IsTransformable` も偽になる。
@@ -5021,13 +5024,14 @@ Combat-pile screens retain their game class name as `screen_type` (e.g. `NCombat
 | 通常店の `DOLLYS_MIRROR` | `NDeckCardSelectScreen` | `FromDeckGeneric` |
 | `PAEL` の `PAELS_TOOTH` | `NDeckCardSelectScreen` | `FromDeckForRemoval` または外側が同メソッドの `FromDeckGeneric` |
 | `DARV` の `EMPTY_CAGE`（schema 3.19.0） | `NDeckCardSelectScreen` | `FromDeckForRemoval` または `outer_selectors` に同メソッドがある `FromDeckGeneric` |
+| `VAKUU` の `PRESERVED_FOG`（schema 3.21.0） | `NDeckCardSelectScreen` | `FromDeckForRemoval` または `outer_selectors` に同メソッドがある `FromDeckGeneric` |
 | `TEZCATARA` の `YUMMY_COOKIE` | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
 | `NEOW` の `POMANDER`（schema 3.16.0） | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
 | `NEOW` の `NEW_LEAF`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 | `DARV` の `ASTROLABE`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 | `TANX` の `CLAWS`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 
-schema 3.16.0 の4組と空っぽの檻は、`opener.call_stack` に `AncientEventModel.RelicOption`（非同期の続きは `AncientEventModel.<RelicOption`）が
+schema 3.16.0 の4組と空っぽの檻・瓶詰めの霧は、`opener.call_stack` に `AncientEventModel.RelicOption`（非同期の続きは `AncientEventModel.<RelicOption`）が
 あるときだけ対象になる。ネオーの骨などの報酬一覧（`RelicReward.OnSelect`）と開発コンソール（`RelicConsoleCmd.Process`）から得た
 同じレリックの画面には、位置も `pickup_transform` も出さない。Blitz は対象外。
 
@@ -5035,7 +5039,7 @@ schema 3.16.0 の4組と空っぽの檻は、`opener.call_stack` に `AncientEve
 適用対象の画面で文脈を確認できない場合は、画面側の `unavailable_reasons.deck_index` を使う。
 対象の古代で取得フックを示す文脈がない場合は位置を省略する。付与画面では既存の位置と効果 ID・量を使う。
 
-空っぽの檻では、本人の未完了のダーヴの部屋を照合する。実機は `NCardGridSelectionScreen._grid` の `NCardGrid._cards`、
+空っぽの檻と瓶詰めの霧では、本人の未完了のダーヴ・ヴァクーの部屋をそれぞれ照合する。実機は `NCardGridSelectionScreen._grid` の `NCardGrid._cards`、
 画面なしのゲーム本体は `GridCards` の順に候補を読む。ゲームは呪いを先頭に並べるため、`deck_index` の並びは画面順と異なりうる。
 候補すべての所有者・パイル・参照が対応した場合に全位置を返す。一覧を読めない場合や、候補の一部でも対応しない場合は
 `card_select.unavailable_reasons.deck_index` に理由を出し、位置は全行で無効になる。照合に失敗した行にも理由が付く。
@@ -5043,6 +5047,7 @@ schema 3.16.0 の4組と空っぽの檻は、`opener.call_stack` に `AncientEve
 v0.115.0 の `CardSelectCmd` では、鏡・歯・クッキーは適格数がそれぞれ1・5・4枚以下なら自動選択し、
 超えるとその枚数を選ぶ画面を開く。クッキーの適格札は `player.deck[].is_upgradable` が真の札。
 空っぽの檻は、生存時に削除可能な札が2枚以下なら一覧を開かず全対象を削除し、3枚以上なら2枚を選ぶ一覧を開く。
+瓶詰めの霧は、同じく3枚以下なら一覧を開かず全対象を削除し、4枚以上なら3枚を選ぶ一覧を開く。愚行は削除が済んだ後に足されるので、一覧には出ない。
 王家の印とパンチダガーは適格数が1枚以下なら自動選択し、2枚以上で1枚を選ぶ。付与量はそれぞれ1と5。
 木札は適格札があると0〜3枚の手動選択を開き、選択した各札に3を付与する。候補がある状態で0枚のまま開いた
 プレビューを確定すると、`NDeckEnchantSelectScreen.ConfirmSelection` が画面を閉じず MOD はエラーを返す。

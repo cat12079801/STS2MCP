@@ -130,7 +130,8 @@ public static partial class McpMod
         ModelDb.FailLookup = false;
         Check(RowsFor(new BeautifulBracelet()).GetArrayLength() == cards.Length, "next read recovers independently");
 
-        CheckEmptyCageOffer();
+        CheckAncientRemovalOffer<Darv>(new EmptyCage(), "Empty Cage", new Vakuu());
+        CheckAncientRemovalOffer<Vakuu>(new PreservedFog(), "Preserved Fog", new Darv());
         CheckWiring();
         Console.WriteLine($"Ancient deck targets: {_checks} checks passed.");
         CheckEventBody();
@@ -150,7 +151,8 @@ public static partial class McpMod
         Console.WriteLine($"AncientDeckTargetsContract: {_checks} checks passed");
     }
 
-    private static void CheckEmptyCageOffer()
+    private static void CheckAncientRemovalOffer<TEvent>(RelicModel relic, string name, AncientEventModel otherOwner)
+        where TEvent : AncientEventModel, new()
     {
         CardModel[] cards =
         [
@@ -162,11 +164,11 @@ public static partial class McpMod
         var run = new RunState();
         var player = new Player(new CardPile(cards)) { RunState = run };
         run.Players = [player];
-        var canonical = new Darv();
-        var local = new Darv { CanonicalInstance = canonical, Owner = player };
+        var canonical = new TEvent();
+        var local = new TEvent { CanonicalInstance = canonical, Owner = player };
         var room = new EventRoom(canonical, local);
         run.CurrentRoom = room;
-        var option = new EventOption(new("空っぽの檻"), new("2枚削除")) { Relic = new EmptyCage() };
+        var option = new EventOption(new(name), new("削除")) { Relic = relic };
         var button = new NEventOptionButton(option) { Event = local };
         var layout = new NAncientEventLayout();
         var ui = new NEventRoom { Layout = layout, Buttons = [button] };
@@ -190,56 +192,63 @@ public static partial class McpMod
         local.CurrentOptions = [option];
         var offered = Read();
         Check(offered.Option.TryGetProperty("deck_targets", out var targets),
-            "DARV's available Empty Cage option publishes deck_targets");
+            $"{name}: the available option publishes deck_targets");
         Check(targets.GetProperty("known").GetBoolean() && !targets.GetProperty("unavailable_reasons").EnumerateObject().Any(),
-            "Empty Cage has a verified local deck");
+            $"{name} has a verified local deck");
         var rows = targets.GetProperty("rows");
         Check(rows.EnumerateArray().Select(row => row.GetProperty("deck_index").GetInt32()).SequenceEqual([0, 1, 2, 3])
             && rows.EnumerateArray().Select(row => row.GetProperty("card_id").GetString()).SequenceEqual(cards.Select(card => card.Id.Entry)),
-            "Empty Cage joins every public deck position and ID");
+            $"{name} joins every public deck position and ID");
         Check(rows[0].GetProperty("enchantment_id").ValueKind == JsonValueKind.Null
-            && rows[1].GetProperty("enchantment_id").GetString() == "MOMENTUM", "Empty Cage includes the enchantment ID");
+            && rows[1].GetProperty("enchantment_id").GetString() == "MOMENTUM", $"{name} includes the enchantment ID");
         CheckBools(rows, "is_removable", [true, true, true, false]);
 
         button.Visible = false;
-        Absent("hidden button has no Empty Cage targets");
+        Absent($"hidden button has no {name} targets");
         button.Visible = true;
         button.IsEnabled = false;
-        Absent("disabled button has no Empty Cage targets");
+        Absent($"disabled button has no {name} targets");
         button.IsEnabled = true;
         layout.Hitbox!.Visible = layout.Hitbox.IsEnabled = true;
-        Absent("dialogue has no Empty Cage targets");
+        Absent($"dialogue has no {name} targets");
         layout.Hitbox.Visible = layout.Hitbox.IsEnabled = false;
         option.WasChosen = true;
-        Absent("used button has no Empty Cage targets");
+        Absent($"used button has no {name} targets");
         option.WasChosen = false;
         foreach (var invalid in new[] { option with { IsLocked = true }, option with { IsProceed = true } })
         {
             local.CurrentOptions = [invalid];
             ui.Buttons = [new(invalid) { Event = local }];
-            Absent("locked and proceed options have no Empty Cage targets");
+            Absent($"locked and proceed options have no {name} targets");
         }
         ui.Buttons = [button];
         local.CurrentOptions = [option with { }];
-        Absent("a stale button has no Empty Cage targets");
+        Absent($"a stale button has no {name} targets");
         local.CurrentOptions = [option];
         local.Owner = new Player(player.Deck) { NetId = 2, RunState = run };
-        Absent("another player's offer has no Empty Cage targets");
+        Absent($"another player's offer has no {name} targets");
         local.Owner = player;
         local.IsFinished = true;
-        Absent("finished DARV has no Empty Cage targets");
+        Absent($"the finished event has no {name} targets");
         local.IsFinished = false;
         RunManager.Instance.IsChangingRooms = true;
-        Absent("changing rooms has no Empty Cage targets");
+        Absent($"changing rooms has no {name} targets");
         RunManager.Instance.IsChangingRooms = false;
         run.GameMode = GameMode.Blitz;
-        Absent("Blitz has no Empty Cage targets");
+        Absent($"Blitz has no {name} targets");
         run.GameMode = GameMode.Standard;
         var other = new AncientEventModel(new("OTHER"), new("別のエンシェント")) { Owner = player, CurrentOptions = [option] };
         var otherRoom = new EventRoom(other, other);
         run.CurrentRoom = otherRoom;
         button.Event = other;
-        Absent("another Ancient has no Empty Cage targets", otherRoom);
+        Absent($"another Ancient has no {name} targets", otherRoom);
+        otherOwner.CanonicalInstance = otherOwner;
+        otherOwner.Owner = player;
+        otherOwner.CurrentOptions = [option];
+        var swappedRoom = new EventRoom(otherOwner, otherOwner);
+        run.CurrentRoom = swappedRoom;
+        button.Event = otherOwner;
+        Absent($"{name} offered by the other removal relic's Ancient has no targets", swappedRoom);
         run.CurrentRoom = room;
         button.Event = local;
 
@@ -256,7 +265,7 @@ public static partial class McpMod
         cards[2].FailRemovalRead = true;
         CheckFailure(Read(), "rows[2].is_removable", optionIndex: 0);
         cards[2].FailRemovalRead = false;
-        Check(offered.Snapshot.GetRawText() == Read().Snapshot.GetRawText(), "Empty Cage recovers after read errors");
+        Check(offered.Snapshot.GetRawText() == Read().Snapshot.GetRawText(), $"{name} recovers after read errors");
         NEventRoom.Instance = null;
     }
 

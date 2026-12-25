@@ -19,9 +19,10 @@ public static partial class McpMod
     private static bool IsAncientDeckOfferInScope(int index, NEventOptionButton button,
         EventRoom room, RunState run, Player? player)
     {
-        if (button.Option.Relic is not EmptyCage)
+        if (button.Option.Relic is not (EmptyCage or PreservedFog))
             return true;
-        if (room.CanonicalEvent is not Darv || run.GameMode == GameMode.Blitz || !button.IsEnabled
+        if ((button.Option.Relic, room.CanonicalEvent) is not ((EmptyCage, Darv) or (PreservedFog, Vakuu))
+            || run.GameMode == GameMode.Blitz || !button.IsEnabled
             || button.Option.IsLocked || button.Option.IsProceed)
             return false;
 
@@ -41,7 +42,7 @@ public static partial class McpMod
         RelicModel relic, Player? localPlayer, Dictionary<string, object?>? playerState)
     {
         if (!isPresentedAncient || relic is not (BeautifulBracelet or ElectricShrymp or NeowsTalisman
-            or LeafyPoultice or Astrolabe or PandorasBox or PaelsTooth or EmptyCage))
+            or LeafyPoultice or Astrolabe or PandorasBox or PaelsTooth or EmptyCage or PreservedFog))
             return;
 
         var rows = new List<Dictionary<string, object?>>();
@@ -101,6 +102,7 @@ public static partial class McpMod
                         break;
                     case PaelsTooth:
                     case EmptyCage:
+                    case PreservedFog:
                         Read("is_removable", () => card.IsRemovable);
                         break;
                 }
