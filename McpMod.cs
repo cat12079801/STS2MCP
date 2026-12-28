@@ -178,7 +178,8 @@ public static partial class McpMod
     /// (sts2#2540). upgrade_preview on player.deck while an Ancient's blessings are offered (sts2#2545).
     /// 3.23.0: player.pets rows for every other registered pet (Pael's Legion, Byrdpip, Byrdine) in PlayerCombatState.Pets
     /// order, and combat_id on Osty's row (sts2#2580).
-    public const string StateSchema = "3.23.0";
+    /// 3.24.0: event.map exposes the first act's map during Neow's event (sts2#2731).
+    public const string StateSchema = "3.24.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

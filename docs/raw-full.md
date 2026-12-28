@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.23.0",      // Contract version (semver) — see below
+  "schema": "3.24.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.23.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.24.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.23.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.24.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -376,6 +376,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   エンシェントの祝福を選ぶ画面の `player.deck[]` に[強化後の表示](#選択前のデッキ表示schema-2190) `upgrade_preview` を加える（`sts2#2545`）。
 - **3.23.0** — 所有者の [`pets`](#戦闘中のペットschema-3230) に、オスティ・ワッピー以外のペットの行を `PlayerCombatState.Pets` の順で加え、
   オスティの行に `combat_id` を加える（`sts2#2580`）。
+- **3.24.0** — ネオーの画面に[第 1 層の地図 `event.map`](#ネオーの地図schema-3240) を加える（`sts2#2731`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4278,6 +4279,7 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
     "is_ancient": true,
     "in_dialogue": false,        // true = click to advance dialogue first
     "body": "Event description text...",
+    "map": { ... },             // schema 3.24.0: only for Neow
     "options": [
       {
         "index": 0,
@@ -4304,6 +4306,14 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 本文が未設定、または取得・整形で例外が起きた場合も `null`。例外の詳細は状態の `warnings` に載る。
 エンシェントの会話進行は `in_dialogue` で示す。`options[].index` は UI のボタンの列挙順で、終了ページの「続ける」も含む。
 イベントが開いた報酬一覧の結果は、一覧が閉じた後に [`event.closed_rewards`](#部屋へ戻る報酬return_room--closed_rewardsschema-3150) に出る。
+
+#### ネオーの地図（schema 3.24.0）
+
+ネオーでは、上部バーの地図ボタンで見られる第 1 層の地図を、地図を開く前から `event.map` に返す。
+マップ画面の [`map`](#map--map-navigation) と同じ項目を使い、マルチプレイでは `potion_reward_context` を省略する。
+通常の画面で、地図を一度も開いていない時点では `next_options: []`、`travel_enabled: false` になる。
+一度開くと `next_options` は地図ノードの状態を反映し、画面なしのホストでは既存の地図の読み方に従う。
+`event.map` は部屋にいる間の参照用で、移動操作はマップ画面で行う。
 
 #### 水晶玉の初期二択（schema 3.9.0）
 

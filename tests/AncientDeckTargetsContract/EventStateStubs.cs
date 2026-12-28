@@ -1,3 +1,5 @@
+global using MegaCrit.Sts2.Core.Multiplayer.Game;
+
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
@@ -109,6 +111,7 @@ namespace MegaCrit.Sts2.Core.Localization.DynamicVars
 
 namespace MegaCrit.Sts2.Core.Models.Events
 {
+    public sealed class Neow() : AncientEventModel(new("NEOW"), new("ネオー"));
     public sealed class Darv() : AncientEventModel(new("DARV"), new("ダーヴ"));
     public sealed class Vakuu() : AncientEventModel(new("VAKUU"), new("ヴァクー"));
     public sealed class CrystalSphere() : EventModel(new("CRYSTAL_SPHERE"), new("水晶玉"));
@@ -242,6 +245,11 @@ namespace MegaCrit.Sts2.Core.Context
 namespace MegaCrit.Sts2.Core.Multiplayer.Game
 {
     public enum NetGameType { None, Singleplayer, Host, Client, Replay }
+
+    public static class NetGameTypeExtensions
+    {
+        public static bool IsMultiplayer(this NetGameType type) => type is NetGameType.Host or NetGameType.Client;
+    }
 }
 
 namespace MegaCrit.Sts2.Core.Runs

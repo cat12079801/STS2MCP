@@ -2444,6 +2444,13 @@ public static partial class McpMod
         state["event_name"] = SafeGetText(() => eventModel.Title);
         state["is_ancient"] = isAncient;
 
+        if (eventModel is Neow)
+        {
+            // Use the same session check as multiplayer state routing to omit the solo potion context.
+            state["map"] = BuildMapState(runState,
+                includePotionRewardContext: RunManager.Instance.NetService?.Type.IsMultiplayer() != true);
+        }
+
         // Check dialogue state for ancients
         bool inDialogue = false;
         var uiRoom = NEventRoom.Instance;

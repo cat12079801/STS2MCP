@@ -2,6 +2,7 @@ using System.Text.Json;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
@@ -11,6 +12,46 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    // The contract compiles BuildEventState itself and substitutes its map reader.
+    private static Dictionary<string, object?> BuildMapState(RunState run, bool includePotionRewardContext)
+    {
+        var map = new Dictionary<string, object?>
+        {
+            ["nodes"] = new[] { new { type = "Ancient" } }
+        };
+        if (includePotionRewardContext)
+            map["potion_reward_context"] = new { standard_projection = true };
+        return map;
+    }
+
+    private static void CheckNeowMap()
+    {
+        var net = RunManager.Instance.NetService;
+        var run = new RunState();
+        (EventModel Model, bool HasMap)[] cases = [(new Neow(), true), (new CrystalSphere(), false), (new Darv(), false)];
+        foreach (var type in new[] { NetGameType.Singleplayer, NetGameType.Host, NetGameType.Client })
+        {
+            net.Type = type;
+            foreach (var (model, hasMap) in cases)
+            {
+                var local = new EventModel(model.Id, model.Title) { CanonicalInstance = model };
+                var room = new EventRoom(model, local);
+                var state = type == NetGameType.Singleplayer
+                    ? BuildEventState(room, run, null, null)
+                    : BuildMultiplayerEventState(room, run, null, null);
+                var evt = JsonSerializer.SerializeToElement(state, WireOptions);
+                Check(evt.TryGetProperty("map", out var map) == hasMap, $"{type}/{model.Id.Entry}: event.map");
+                if (!hasMap) continue;
+
+                Check(map.GetProperty("nodes")[0].GetProperty("type").GetString() == "Ancient",
+                    $"{type}: map reader output");
+                Check(map.TryGetProperty("potion_reward_context", out _) == (type == NetGameType.Singleplayer),
+                    $"{type}: solo potion context");
+            }
+        }
+        net.Type = NetGameType.Singleplayer;
+    }
+
     private static void CheckEventBody()
     {
         foreach (bool multiplayer in new[] { false, true })

@@ -1,4 +1,5 @@
 global using System.Diagnostics;
+global using MegaCrit.Sts2.Core.Multiplayer.Game;
 
 using System.Text.Json;
 using Godot;
@@ -19,6 +20,11 @@ namespace MegaCrit.Sts2.Core.Multiplayer.Game
 {
     public enum NetGameType { Singleplayer, Host }
     public sealed class NetService { public NetGameType Type { get; set; } }
+
+    public static class NetGameTypeExtensions
+    {
+        public static bool IsMultiplayer(this NetGameType type) => type == NetGameType.Host;
+    }
 }
 
 namespace MegaCrit.Sts2.Core.Entities.Ancients

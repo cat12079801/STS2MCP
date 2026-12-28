@@ -135,6 +135,7 @@ public static partial class McpMod
         CheckWiring();
         Console.WriteLine($"Ancient deck targets: {_checks} checks passed.");
         CheckEventBody();
+        CheckNeowMap();
         CheckArchitectInput();
         CheckAncientDialogue();
         CheckAncientUpgradePreviews();

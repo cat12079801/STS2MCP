@@ -26,6 +26,9 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
+    private static Dictionary<string, object?> BuildMapState(RunState run, bool includePotionRewardContext)
+        => throw new InvalidOperationException("Map reads are outside the room input contract.");
+
     private static void RunRoomInputChecks()
     {
         int initialChecks = Checks;
