@@ -4311,8 +4311,10 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 
 ネオーでは、上部バーの地図ボタンで見られる第 1 層の地図を、地図を開く前から `event.map` に返す。
 マップ画面の [`map`](#map--map-navigation) と同じ項目を使い、マルチプレイでは `potion_reward_context` を省略する。
+マルチのマップ画面が加える `votes`・`all_voted`・`players` は含まない。
 通常の画面で、地図を一度も開いていない時点では `next_options: []`、`travel_enabled: false` になる。
 一度開くと `next_options` は地図ノードの状態を反映し、画面なしのホストでは既存の地図の読み方に従う。
+画面なしのホストの `travel_enabled` は常に `true` なので、移動できるかの判定に使わない。
 `event.map` は部屋にいる間の参照用で、移動操作はマップ画面で行う。
 
 #### 水晶玉の初期二択（schema 3.9.0）

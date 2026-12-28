@@ -457,6 +457,8 @@ SACRIFICE の完了、REROLL の継続、中断はそれぞれ別に記録する
 
 `event.body` はローカルプレイヤーの現在のページの本文。取得できないときは `null`（schema 2.9.1）。
 
+ネオーでは、第 1 層の地図を `event.map` に返す（schema 3.24.0）。[ネオーの地図](raw-full.md#ネオーの地図schema-3240)
+
 `event.closed_rewards`（schema 3.15.0）は、この訪問で最後に閉じた報酬一覧の `room_id`・`session_id`・`selection_history`。無ければ省略する。
 
 水晶玉の初期二択を現在のイベントと照合できる間、`event.standard_solo` が標準・非カスタム・修飾子なしで本人1人の単人接続かを示す（schema 3.9.0）。マルチで照合できたときは `false`。
