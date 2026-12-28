@@ -309,7 +309,7 @@ public-missing を行ごとの Harmony の patch にせず、次の 3 つの共�
 | `manual:CombatManager.CurrentCombatId` | battle.attempt_identity | McpMod.CombatLog.cs:23 |
 | `manual:CombatState.IterateHookListeners` | <screen>.choice_source.hook.remaining_listeners / player.jack_observation_context.{combat,run} / player.abundance_observation_context.{combat,run} / player.discovery_observation_context.{combat,run} | McpMod.ChoicePotionContext.cs:105, McpMod.ChoiceSource.cs:394, McpMod.JackObservationContext.cs:127, McpMod.JackObservationContext.cs:130 |
 | `manual:EntropyPower.selection_stage` | <screen>.decision_context.choice_source.await_chain の hook{awaiting, following, listener} | McpMod.ChoiceAwaitChain.cs:60, McpMod.DecisionContext.cs:249 |
-| `manual:EventModel.CurrentOptions` | event.options と対象の event.options[].deck_targets | McpMod.StateBuilder.cs:692, McpMod.StateBuilder.cs:2503, McpMod.AncientDeckTargets.cs:147 |
+| `manual:EventModel.CurrentOptions` | event.options と対象の event.options[].deck_targets | McpMod.StateBuilder.cs:692, McpMod.StateBuilder.cs:2503, McpMod.AncientDeckTargets.cs:151 |
 | `manual:PotionModel.OnUseWrapper` | battle.combat_log[kind=potion_used] と hook BeforePotionUsed・AfterPotionUsed の行 | McpMod.CombatLogPatches.cs:413, McpMod.CombatLogPatches.cs:89, McpMod.CombatLogPatches.cs:71 |
 | `manual:PowerModel.Flash` | battle.combat_log[kind=flash]{model} | McpMod.CombatLogPatches.cs:345 |
 | `manual:RelicModel.Flash` | battle.combat_log[kind=flash]{model} | McpMod.CombatLogPatches.cs:344 |

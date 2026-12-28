@@ -179,7 +179,8 @@ public static partial class McpMod
     /// 3.23.0: player.pets rows for every other registered pet (Pael's Legion, Byrdpip, Byrdine) in PlayerCombatState.Pets
     /// order, and combat_id on Osty's row (sts2#2580).
     /// 3.24.0: event.map exposes the first act's map during Neow's event (sts2#2731).
-    public const string StateSchema = "3.24.0";
+    /// 3.25.0: Neow's PreciseScissors and PrecariousShears offer deck targets and removal selection deck indices (sts2#2783).
+    public const string StateSchema = "3.25.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

@@ -290,6 +290,8 @@ namespace MegaCrit.Sts2.Core.Models.Relics
     public sealed class PaelsTooth : RelicModel;
     public sealed class EmptyCage : RelicModel;
     public sealed class PreservedFog : RelicModel;
+    public sealed class PreciseScissors : RelicModel;
+    public sealed class PrecariousShears : RelicModel;
     public sealed class OtherRelic : RelicModel;
     public sealed class OrobasTipRelic(string id) : RelicModel
     {

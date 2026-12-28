@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.24.0",      // Contract version (semver) — see below
+  "schema": "3.25.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.24.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.25.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.24.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.25.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -377,6 +377,8 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.23.0** — 所有者の [`pets`](#戦闘中のペットschema-3230) に、オスティ・ワッピー以外のペットの行を `PlayerCombatState.Pets` の順で加え、
   オスティの行に `combat_id` を加える（`sts2#2580`）。
 - **3.24.0** — ネオーの画面に[第 1 層の地図 `event.map`](#ネオーの地図schema-3240) を加える（`sts2#2731`）。
+- **3.25.0** — ネオーの精密なハサミ・危険な大鋏の祝福に[札ごとの削除可否](#エンシェントのデッキ対象deck_targetsschema-1170)を、
+  祝福から開く削除一覧に[デッキ位置](#取得時のデッキ選択の位置schema-350)を加える（`sts2#2783`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4418,6 +4420,8 @@ Markdown は読み取れたデッキの枚数か取得失敗の項目を選択�
 | `PAELS_TOOTH`（3.5.0） | `is_removable` は `CardModel.IsRemovable`。 `PaelsTooth.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForRemoval` は、同じ位置の `player.deck[].is_upgradable` と両方が真の札を対象にする。 |
 | `EMPTY_CAGE`（3.19.0） | `is_removable` は `CardModel.IsRemovable`。ダーヴの本人の祝福で、表示中かつ有効な未選択の行に出す。現在の部屋、本人の未完了イベント、ボタンと現在の選択肢の参照を照合する。 `EmptyCage.AfterObtained` が呼ぶ `CardSelectCmd.FromDeckForRemoval` は、削除可否が真の札を対象にする。 |
 | `PRESERVED_FOG`（3.21.0） | `is_removable` は `CardModel.IsRemovable`。ヴァクーの本人の祝福で、空っぽの檻と同じ条件の行に出す。 `PreservedFog.AfterObtained` は `CardSelectCmd.FromDeckForRemoval` で削除可否が真の札から3枚を除き、その後に愚行（`FOLLY`）1枚をデッキへ足す。愚行は行の `keywords` に札として出る。 |
+| `PRECISE_SCISSORS`（3.25.0） | `is_removable` は `CardModel.IsRemovable`。ネオーの本人の祝福で、空っぽの檻と同じ条件の行に出す。 `PreciseScissors.AfterObtained` は `CardSelectCmd.FromDeckForRemoval` で削除可否が真の札から1枚を選ばせる。 |
+| `PRECARIOUS_SHEARS`（3.25.0） | `is_removable` は `CardModel.IsRemovable`。ネオーの本人の祝福で、精密なハサミと同じ条件の行に出す。 `PrecariousShears.AfterObtained` は `CardSelectCmd.FromDeckForRemoval` で削除可否が真の札から2枚を選ばせる。 |
 
 `EnchantmentModel.CanEnchant` は札の種類・プレイ不可・既存付加を検査する。
 `CardModel.IsRemovable` は永劫を検査し、恒久デッキにある除去不能札は `CardModel.IsTransformable` も偽になる。
@@ -5083,13 +5087,14 @@ Combat-pile screens retain their game class name as `screen_type` (e.g. `NCombat
 | `PAEL` の `PAELS_TOOTH` | `NDeckCardSelectScreen` | `FromDeckForRemoval` または外側が同メソッドの `FromDeckGeneric` |
 | `DARV` の `EMPTY_CAGE`（schema 3.19.0） | `NDeckCardSelectScreen` | `FromDeckForRemoval` または `outer_selectors` に同メソッドがある `FromDeckGeneric` |
 | `VAKUU` の `PRESERVED_FOG`（schema 3.21.0） | `NDeckCardSelectScreen` | `FromDeckForRemoval` または `outer_selectors` に同メソッドがある `FromDeckGeneric` |
+| `NEOW` の `PRECISE_SCISSORS`・`PRECARIOUS_SHEARS`（schema 3.25.0） | `NDeckCardSelectScreen` | `FromDeckForRemoval` または `outer_selectors` に同メソッドがある `FromDeckGeneric` |
 | `TEZCATARA` の `YUMMY_COOKIE` | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
 | `NEOW` の `POMANDER`（schema 3.16.0） | `NDeckUpgradeSelectScreen` | `FromDeckForUpgrade` |
 | `NEOW` の `NEW_LEAF`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 | `DARV` の `ASTROLABE`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 | `TANX` の `CLAWS`（schema 3.16.0） | `NDeckTransformSelectScreen` | `FromDeckForTransformation` |
 
-schema 3.16.0 の4組と空っぽの檻・瓶詰めの霧は、`opener.call_stack` に `AncientEventModel.RelicOption`（非同期の続きは `AncientEventModel.<RelicOption`）が
+schema 3.16.0 の4組と空っぽの檻・瓶詰めの霧・精密なハサミ・危険な大鋏は、`opener.call_stack` に `AncientEventModel.RelicOption`（非同期の続きは `AncientEventModel.<RelicOption`）が
 あるときだけ対象になる。ネオーの骨などの報酬一覧（`RelicReward.OnSelect`）と開発コンソール（`RelicConsoleCmd.Process`）から得た
 同じレリックの画面には、位置も `pickup_transform` も出さない。Blitz は対象外。
 
@@ -5097,7 +5102,7 @@ schema 3.16.0 の4組と空っぽの檻・瓶詰めの霧は、`opener.call_stac
 適用対象の画面で文脈を確認できない場合は、画面側の `unavailable_reasons.deck_index` を使う。
 対象の古代で取得フックを示す文脈がない場合は位置を省略する。付与画面では既存の位置と効果 ID・量を使う。
 
-空っぽの檻と瓶詰めの霧では、本人の未完了のダーヴ・ヴァクーの部屋をそれぞれ照合する。実機は `NCardGridSelectionScreen._grid` の `NCardGrid._cards`、
+空っぽの檻はダーヴ、瓶詰めの霧はヴァクー、精密なハサミと危険な大鋏はネオーで、本人の未完了イベントと照合する。実機は `NCardGridSelectionScreen._grid` の `NCardGrid._cards`、
 画面なしのゲーム本体は `GridCards` の順に候補を読む。ゲームは呪いを先頭に並べるため、`deck_index` の並びは画面順と異なりうる。
 候補すべての所有者・パイル・参照が対応した場合に全位置を返す。一覧を読めない場合や、候補の一部でも対応しない場合は
 `card_select.unavailable_reasons.deck_index` に理由を出し、位置は全行で無効になる。照合に失敗した行にも理由が付く。

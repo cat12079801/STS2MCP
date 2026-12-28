@@ -445,6 +445,54 @@ public static partial class McpMod
         finally { _headlessRun = null; }
         Console.WriteLine($"Preserved Fog deck selection: {Checks - fogChecks} checks passed (included in CardSelectContract)");
 
+        int neowRemovalChecks = Checks;
+        ShowEvent(new Neow(), "FromDeckForRemoval", "unused");
+        var neowRoom = run.CurrentRoom;
+        CardModel[] neowCandidates = [clumsy, strike, sameStrike, defend];
+        _headlessRun = new HeadlessRunView();
+        try
+        {
+            foreach (var (type, id, count) in new[]
+            {
+                ("PreciseScissors", "PRECISE_SCISSORS", 1),
+                ("PrecariousShears", "PRECARIOUS_SHEARS", 2)
+            })
+            {
+                var neowOpener = OpenContext("FromDeckGeneric", "relic", type, id, "AfterObtained");
+                neowOpener["call_stack"] = new List<string> { "AncientEventModel.<RelicOption" };
+                DeckDecision!["outer_selectors"] = new List<string> { "FromDeckForRemoval" };
+                var grid = new NDeckCardSelectScreen(new NCardGrid(neowCandidates));
+                grid.SetPrefs(count, count);
+                state = Read(grid);
+                Match(state, 3, 0, 2, 4);
+                Check(Equals(state["required_count"], count) && !state.ContainsKey("pickup_transform"),
+                    $"{type} publishes positions on Neow's removal screen");
+
+                Dictionary<string, object?> ReadHeadless()
+                {
+                    DeckDecision!["selector"] = "FromDeckForRemoval";
+                    DeckDecision["outer_selectors"] = new List<string>();
+                    var result = new Dictionary<string, object?>();
+                    AttachHeadlessGrid(result, run, new HeadlessGrid("FromDeckForRemoval", neowCandidates, [], count, count,
+                        Cancelable: false, ManualConfirm: false, Preview: false, null, null, null, null));
+                    return (Dictionary<string, object?>)result["card_select"]!;
+                }
+
+                Match(ReadHeadless(), 3, 0, 2, 4);
+                neowOpener["call_stack"] = new List<string> { "RelicReward.OnSelect" };
+                Unconfirmed(grid);
+                Check(Rows(ReadHeadless()).All(row => !row.ContainsKey("deck_index")), $"reward {type} has no headless positions");
+
+                neowOpener["call_stack"] = new List<string> { "AncientEventModel.RelicOption" };
+                run.CurrentRoom = darvRoom;
+                Check(Rows(Read(grid)).All(row => !row.ContainsKey("deck_index")), $"{type} has no positions in Darv's room");
+                Check(Rows(ReadHeadless()).All(row => !row.ContainsKey("deck_index")), $"{type} has no headless positions in Darv's room");
+                run.CurrentRoom = neowRoom;
+            }
+        }
+        finally { _headlessRun = null; }
+        Console.WriteLine($"Neow removal deck selection: {Checks - neowRemovalChecks} checks passed (included in CardSelectContract)");
+
         DeckDecision = null;
         LocalContext.NetId = null;
         NOverlayStack.Instance!.Top = null;

@@ -83,7 +83,9 @@ public static partial class McpMod
             && IsPickupRelicOpener(opener, nameof(PaelsTooth), "PAELS_TOOTH");
         ancientRemoval = screen is NDeckCardSelectScreen
             && ((canonical is Darv && IsPickupRelicOpener(opener, nameof(EmptyCage), "EMPTY_CAGE"))
-                || (canonical is Vakuu && IsPickupRelicOpener(opener, nameof(PreservedFog), "PRESERVED_FOG")));
+                || (canonical is Vakuu && IsPickupRelicOpener(opener, nameof(PreservedFog), "PRESERVED_FOG"))
+                || (canonical is Neow && (IsPickupRelicOpener(opener, nameof(PreciseScissors), "PRECISE_SCISSORS")
+                    || IsPickupRelicOpener(opener, nameof(PrecariousShears), "PRECARIOUS_SHEARS"))));
         bool cookie = canonical is Tezcatara && screen is NDeckUpgradeSelectScreen
             && IsPickupRelicOpener(opener, nameof(YummyCookie), "YUMMY_COOKIE");
         var pickup = MatchAncientPickup(screen, run, decision);

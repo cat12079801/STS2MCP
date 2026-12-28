@@ -132,6 +132,8 @@ public static partial class McpMod
 
         CheckAncientRemovalOffer<Darv>(new EmptyCage(), "Empty Cage", new Vakuu());
         CheckAncientRemovalOffer<Vakuu>(new PreservedFog(), "Preserved Fog", new Darv());
+        CheckAncientRemovalOffer<Neow>(new PreciseScissors(), "Precise Scissors", new Darv());
+        CheckAncientRemovalOffer<Neow>(new PrecariousShears(), "Precarious Shears", new Vakuu());
         CheckWiring();
         Console.WriteLine($"Ancient deck targets: {_checks} checks passed.");
         CheckEventBody();

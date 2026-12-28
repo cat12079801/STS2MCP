@@ -348,8 +348,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.HeadlessRun.cs:169, McpMod.HeadlessRun.cs:178 … | manual |
 | `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
 | `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:239, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:232 … | manual |
-| `EventOption.IsLocked` | entity | McpMod.Actions.cs:2564, McpMod.Actions.cs:604, McpMod.AncientDeckTargets.cs:26 … | manual |
-| `EventOption.IsProceed` | entity | McpMod.AncientDeckTargets.cs:26, McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37 … | manual |
+| `EventOption.IsLocked` | entity | McpMod.Actions.cs:2564, McpMod.Actions.cs:604, McpMod.AncientDeckTargets.cs:27 … | manual |
+| `EventOption.IsProceed` | entity | McpMod.AncientDeckTargets.cs:27, McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37 … | manual |
 | `EventOption.Relic` | entity | McpMod.AncientDeckTargets.cs:22, McpMod.AncientDeckTargets.cs:24, McpMod.EventRelicOffers.cs:131 … | manual |
 | `EventOption.TextKey` | entity | McpMod.StateAllowlist.Generated.cs:146 | allowlist |
 | `EventOption.Title` | entity | McpMod.Actions.cs:1212, McpMod.Actions.cs:1497, McpMod.Actions.cs:2562 … | manual |
@@ -384,7 +384,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `NTreasureRoomRelicHolder.Relic` | entity | McpMod.AncientDeckTargets.cs:22, McpMod.AncientDeckTargets.cs:24, McpMod.EventRelicOffers.cs:131 … | manual |
 | `Player.Character` | entity | McpMod.Actions.cs:2560, McpMod.Actions.cs:2561, McpMod.Actions.cs:2562 … | mod-scan |
 | `Player.Creature` | entity | McpMod.StateAllowlist.Generated.cs:79 | allowlist |
-| `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:83, McpMod.CardIdentity.cs:158, McpMod.CardSelection.cs:156 … | mod-scan |
+| `Player.Deck` | entity | McpMod.AncientDeckTargets.cs:85, McpMod.CardIdentity.cs:158, McpMod.CardSelection.cs:156 … | mod-scan |
 | `Player.DiscoveredCards` | entity | McpMod.Compendium.cs:83, McpMod.Profile.cs:329, McpMod.Wiki.cs:74 | mod-scan |
 | `Player.DiscoveredPotions` | entity | McpMod.Compendium.cs:85, McpMod.Profile.cs:331 | mod-scan |
 | `Player.DiscoveredRelics` | entity | McpMod.Compendium.cs:84, McpMod.Profile.cs:330, McpMod.Wiki.cs:78 | mod-scan |
@@ -412,10 +412,10 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `PlayerCombatState._stars` | entity | McpMod.StateBuilder.cs:1753, McpMod.StateBuilder.cs:1755 | mod-scan |
 | `RelicTrader._newRelics` | entity | McpMod.EventRelicOffers.cs:250 | manual |
 | `RelicTrader._ownedRelics` | entity | McpMod.EventRelicOffers.cs:248 | manual |
-| `RunManager.IsChangingRooms` | entity | McpMod.AncientDeckTargets.cs:47, McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72 … | manual |
+| `RunManager.IsChangingRooms` | entity | McpMod.AncientDeckTargets.cs:48, McpMod.AncientDialogue.cs:25, McpMod.AncientDialogueScenario.cs:72 … | manual |
 | `RunState.Acts` | entity | McpMod.StateAllowlist.Generated.cs:172 | allowlist |
 | `RunState.CurrentMapCoord` | entity | McpMod.BattlePotionRewardContext.cs:48, McpMod.FakeMerchant.cs:202, McpMod.FakeMerchant.cs:91 | manual |
-| `RunState.GameMode` | entity | McpMod.Actions.cs:1101, McpMod.AncientDeckTargets.cs:25, McpMod.AncientDeckTargets.cs:47 … | manual |
+| `RunState.GameMode` | entity | McpMod.Actions.cs:1101, McpMod.AncientDeckTargets.cs:26, McpMod.AncientDeckTargets.cs:48 … | manual |
 | `RunState.Modifiers` | entity | McpMod.StateAllowlist.Generated.cs:106 | allowlist |
 | `RunState._currentActIndex` | entity | McpMod.AncientDialogueScenario.cs:76, McpMod.BossRewardExit.cs:75, McpMod.CrystalSphere.cs:166 … | manual |
 | `RunState._players` | entity | Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。水晶玉の初期二択と球の standard_solo では参加者1人と本人の参照の一致を確かめる。 | manual |
