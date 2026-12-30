@@ -1,6 +1,10 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.CardRewardAlternatives;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace MegaCrit.Sts2.Core.Entities.Cards
 {
@@ -20,15 +24,20 @@ namespace MegaCrit.Sts2.Core.Entities.Players
         public int HitPoints { get; set; } = 45;
         public MegaCrit.Sts2.Core.Runs.RunState RunState { get; set; } = null!;
         public ulong NetId { get; init; } = 1;
-        public bool IsActiveForHooks => true;
+        public bool IsActiveForHooks { get; set; } = true;
         public CreatureState Creature { get; } = new();
         public UnlockState UnlockState { get; } = new();
         public IReadOnlyList<RelicModel> Relics { get; set; } = [];
-        public IReadOnlyList<PotionModel> Potions { get; set; } = [];
+        public IReadOnlyList<PotionModel?> PotionSlots { get; set; } = [];
+        public IEnumerable<PotionModel> Potions => PotionSlots.OfType<PotionModel>();
         public List<string> RelicBag { get; } = ["sentinel", "second"];
         public List<string> RewardQueue { get; } = [];
     }
-    public sealed class CreatureState { public int MaxHp { get; set; } = 80; }
+    public sealed class CreatureState
+    {
+        public int MaxHp { get; set; } = 80;
+        public object? CombatState { get; set; }
+    }
     public sealed record CardPile(IReadOnlyList<CardModel> Cards);
 }
 
@@ -37,7 +46,21 @@ namespace MegaCrit.Sts2.Core.Models
     public sealed record ModelId(string Entry);
     public abstract class AbstractModel
     {
-        public virtual bool TryModifyCardRewardOptions() => false;
+        public virtual ModelId Id => new(GetType().Name);
+        public virtual CardCreationOptions ModifyCardRewardCreationOptions(Player player, CardCreationOptions options) => options;
+        public virtual CardCreationOptions ModifyCardRewardCreationOptionsLate(Player player, CardCreationOptions options) => options;
+        public virtual decimal ModifyCardRewardUpgradeOdds(Player player, CardModel card, decimal odds) => odds;
+        public virtual bool TryModifyCardRewardOptions(Player player, List<CardCreationResult> cards, CardCreationOptions options) => false;
+        public virtual bool TryModifyCardRewardOptionsLate(Player player, List<CardCreationResult> cards, CardCreationOptions options) => false;
+        public virtual Task AfterModifyingCardRewardOptions() => Task.CompletedTask;
+        public virtual bool TryModifyCardRewardAlternatives(Player player, CardReward reward, List<CardRewardAlternative> alternatives) => false;
+        public virtual bool TryModifyRewards(Player player, List<Reward> rewards, AbstractRoom? room) => false;
+        public virtual bool TryModifyRewardsLate(Player player, List<Reward> rewards, AbstractRoom? room) => false;
+        public virtual Task AfterModifyingRewards() => Task.CompletedTask;
+        public virtual bool ShouldAllowSelectingMoreCardRewards(Player player, CardReward reward) => false;
+        public virtual bool ShouldAddToDeck(CardModel card) => true;
+        public virtual Task AfterAddToDeckPrevented(CardModel card) => Task.CompletedTask;
+        public virtual Task AfterPotionDiscarded(PotionModel potion) => Task.CompletedTask;
         public virtual bool TryModifyCardBeingAddedToDeck(CardModel card, out CardModel? replacement)
         {
             replacement = null;
@@ -53,8 +76,8 @@ namespace MegaCrit.Sts2.Core.Models
     }
     public abstract class RelicModel : AbstractModel
     {
-        public virtual ModelId Id => new(GetType().Name);
         public bool IsMelted { get; set; }
+        public bool HasBeenRemovedFromState { get; set; }
         public virtual MegaCrit.Sts2.Core.Localization.LocString Title => new("relics", Id.Entry + ".title");
         public string DynamicDescription => "";
         public bool IsTradable { get; set; } = true;
@@ -80,7 +103,7 @@ namespace MegaCrit.Sts2.Core.Models
     }
     public class CardModel(string id, CardType type) : AbstractModel
     {
-        public ModelId Id { get; } = new(id);
+        public override ModelId Id { get; } = new(id);
         public CardType Type { get; } = type;
         public CardTag[] CanonicalTags { get; init; } = [];
         public bool IsBasic { get; init; }
@@ -104,6 +127,7 @@ namespace MegaCrit.Sts2.Core.Models
         public CardRarity Rarity => IsBasic ? CardRarity.Basic : BaseRarity;
         public Player? Owner { get; set; }
         public CardPile? Pile { get; set; }
+        public bool HasBeenRemovedFromState { get; set; }
         public string Title => Id.Entry;
         public string? StarCost { get; init; }
         public bool IsMutable => true;
@@ -173,7 +197,9 @@ namespace MegaCrit.Sts2.Core.Models
 
     public class EnchantmentModel(string id) : AbstractModel
     {
-        public ModelId Id { get; } = new(id);
+        public override ModelId Id { get; } = new(id);
+        public bool HasCard => Card != null;
+        public CardModel? Card { get; set; }
         public int Calls { get; private set; }
         public int Amount { get; set; }
         public string Status { get; set; } = "Active";

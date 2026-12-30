@@ -18,7 +18,8 @@ public static partial class McpMod
 {
     private sealed class ChangingCardReward : RelicModel
     {
-        public override bool TryModifyCardRewardOptions() => throw new InvalidOperationException("Do not invoke the hook.");
+        public override bool TryModifyCardRewardOptions(Player player, List<CardCreationResult> cards, CardCreationOptions options)
+            => throw new InvalidOperationException("Do not invoke the hook.");
     }
 
     private sealed class LatePileChange : AbstractModel
@@ -212,6 +213,7 @@ public static partial class McpMod
             "one eligible already upgraded card can advance a level");
         multi.Owner = player;
         multi.Pile = player.Deck;
+        enchantment.Card = multi;
 
         var courier = new PotionCourier();
         Show(courier, new PotionCourier { CanonicalInstance = courier }, "INITIAL.options.RANSACK");
@@ -258,7 +260,7 @@ public static partial class McpMod
             study.GetProperty("candidates")[0].GetProperty("multiplicity").GetInt32() == 1 &&
             study.GetProperty("rarity_odds").GetString() == "regular_encounter_base" &&
             touch.GetProperty("candidates")[0].GetProperty("id").GetString() == "ZERO", "reward filter, run constraint, distinct and base odds");
-        player.Relics = [new ChangingCardReward()];
+        player.Relics = [new ChangingCardReward { Owner = player }];
         Check(Reason(Inputs(Read().Options), "card_rewards.hooks"), "read stock hook metadata without invoking a hook");
         player.Relics = [];
         RunSubscriberCount = 1;
@@ -269,7 +271,7 @@ public static partial class McpMod
             && input.GetProperty("unavailable_reasons").TryGetProperty(path, out var reason)
             && reason.GetString()!.StartsWith("An active model or external subscriber", StringComparison.Ordinal);
 
-        var bingBong = new BingBong();
+        var bingBong = new BingBong { Owner = player };
         player.Relics = [bingBong];
         Check(HookUncertain(Inputs(Read().Options), "card_rewards.hooks"), "BingBong can duplicate the Automaton's card");
 

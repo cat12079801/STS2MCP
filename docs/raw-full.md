@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.25.0",      // Contract version (semver) — see below
+  "schema": "3.26.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.25.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.26.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.25.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.26.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -379,6 +379,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.24.0** — ネオーの画面に[第 1 層の地図 `event.map`](#ネオーの地図schema-3240) を加える（`sts2#2731`）。
 - **3.25.0** — ネオーの精密なハサミ・危険な大鋏の祝福に[札ごとの削除可否](#エンシェントのデッキ対象deck_targetsschema-1170)を、
   祝福から開く削除一覧に[デッキ位置](#取得時のデッキ選択の位置schema-350)を加える（`sts2#2783`）。
+- **3.26.0** — [通常イベントのカード報酬](#通常イベントの無作為効果の入力schema-2200)に組ごとの生成経路とフックの対象・作用・判定根拠を加える（`sts2#2946`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4637,7 +4638,7 @@ MOD は、付与があって戦闘の山に無い札（`CardModel.CombatState` �
 | `PotionCourier.Ransack`、`Wellspring.Bottle`、`WuppyInTrouble.Ignore`、`TheLegendsWereTrue.SlowlyFindAnExit`、`EndlessConveyor.SuspiciousCondiment` | 本人の `player.potion_generation_pool` から `potion_candidates[]`（`id/rarity/multiplicity`）を作る。 `potion_draw_rule: "uniform"`、`potion_draw_count: 1`。運び屋だけ `Uncommon` |
 | `WhisperingHollow.Gold`、`WarHistorianRepy.UnlockChest` | `potion_draw_rule: "independent_reward_rarity_rolls"`、`potion_draw_count: 2`。各 `PotionReward.Populate` は `PotionFactory.CreateRandomPotions` のレア度分岐の後に同レア度から1本。 `potion_rarity_thresholds` は `rare_at_most: 0.1` と `uncommon_at_most: 0.35`（Rare を先に照合し、残りは Common）。歴史家の宝箱のレリックには別途欠測理由を返す |
 | `MuseumOfTorture.TakeRelic`、`TrashHeap.Grab/DiveIn`、`DollRoom.ChooseRandom/TakeSomeTime/Examine` | `card_candidates` または `relic_candidates`。博物館は解放済み `CurseCardPool` にマルチ制約と `CanBeGeneratedByModifiers` を適用する。ガラクタは `TrashHeap.Cards/Relics` の固定集合。人形は `DollRoom._dolls` の固定集合で、`draw_count` は順に 1・2・3、後者2行は `choose_from_draw: true` |
-| `InfestedAutomaton.Study/TouchCore`、`WaterfallOfObviousSecrets.Negotiate`、`BrainLeech.ShareKnowledge/Rip`、`RoomFullOfCheese.Gorge`、`ColorfulPhilosophers.OfferRewards`、`TheFutureOfPotions.Trade`、`EndlessConveyor.FriedEel` | `card_rewards[]` に各生成の入力を返す。下記の規則を適用する |
+| `InfestedAutomaton.Study/TouchCore`、`WaterfallOfObviousSecrets.Negotiate`、`BrainLeech.ShareKnowledge/Rip`、`RoomFullOfCheese.Gorge`、`ColorfulPhilosophers.OfferRewards`、`TheFutureOfPotions.Trade`、`EndlessConveyor.FriedEel` | `card_rewards[]` に各生成の入力を返す。schema 3.26.0 から `hook_check` と、組ごとの生成経路・フックの判定を返す |
 
 強化対象の行は既存の `upgrade_preview`（`name/description/cost/star_cost/keywords`）と、
 `CardCmd.Upgrade` が行う `CardModel.FinalizeUpgradeInternal` 後のデッキ表示 `upgrade_after` を持つ。
@@ -4656,16 +4657,48 @@ MOD は、付与があって戦闘の山に無い札（`CardModel.CombatState` �
 ポーション交換では現在の行に表示された札種とレア度を使い、`trade_potion_id/trade_card_type/trade_card_rarity` と
 生成後の `upgrade_after_generation: true` を返す。 `BrainLeech.Rip` の `reward_batches` は報酬画面の回数。
 
-候補の札形はフック適用前。 `CardPileCmd.Add` と `CardCmd.Transform` が呼ぶ
+変化と固定候補の札形はフック適用前。 `CardPileCmd.Add` と `CardCmd.Transform` が呼ぶ
 `TryModifyCardBeingAddedToDeck`、`TryModifyCardBeingAddedToDeckLate`、`AfterCardChangedPiles`、
 `AfterCardChangedPilesLate` のいずれかを上書きするランのリスナー、または外部のランフック購読がある場合は
 `known: false` を返す。候補は返し、理由を変化では `transformations.hooks`、博物館とガラクタの山の札では
-`card_candidates.hooks`、札報酬では `card_rewards.hooks` に入れる。リスナーは `RunState.IterateHookListeners` の
+`card_candidates.hooks` に入れる。リスナーは `RunState.IterateHookListeners` の
 戦闘外の構成に従って調べ、`RunState.Dominion` も含める。各フックの発動条件は試行せず、付随効果のリスナーも含めて保留する。
 例えば `BingBong.AfterCardChangedPiles` はデッキに入った札を複製し、`FrozenEgg.TryModifyCardBeingAddedToDeck` は適格なパワー札を強化する。
 
-札報酬は `CardFactory.CreateForReward`・`RewardsSet.GenerateWithoutOffering` の生成や提示を変更し得るリスナーでも
-`card_rewards.hooks` に欠測理由を返す。先行する報酬選択の後で内容が決まる場合は `card_rewards.later_batches`。
+札報酬の基礎候補もフック適用前。各組を行の `index`・`source` と `group_index`（配列の0始まりの位置）で識別する。
+
+| 欄（schema 3.26.0） | 意味 |
+|---|---|
+| `random_effect_inputs.hook_check` | `version: 1`、`complete`、`issues[]`。検査を完遂した場合は `complete: true`。作用があっても検査は完遂し得る。外部購読は `external_subscriber`、情報取得不能は `inspection_failed` を `issues[].code` に返す。各 issue は対象情報を持ち、全組に適用する |
+| `card_rewards[i].creation_source`、`reward_context` | `CardCreationOptions.Source`（現行の対象行は `Other`）と報酬一覧の部屋引数。 `BrainLeech.Rip`、`TheFutureOfPotions.Trade`、`ColorfulPhilosophers.OfferRewards` は `custom_null_room`。 `RewardsCmd.OfferCustom` が使う `RewardsSet.WithCustomRewards` は `Room` を設定しない。直接取得・格子選択は `no_reward_set` |
+| `card_rewards[i].hook_effects[]` | `target_kind/model_id/owner_id/position` と、本体の上書き名 `method`、作用 `effect`、判定 `verdict`、根拠 `reason_code`。対象とメソッドを列挙順・検査表順に返す。同じ ID の所持品も個体の位置で区別する |
+| `card_rewards[i].hooks_clear` | 検査完遂、`issues` が空、全効果が `inactive` の組だけ真。ひとつでも偽なら、行の `unavailable_reasons["card_rewards.hooks"]` に組番号、判定根拠、検査失敗の要約を返す |
+
+`owner_id` はプレイヤー ID の文字列。 `position` は `deck_card` と `enchantment` ではデッキまたは付与元の位置、
+`relic` ではレリック一覧の位置、`potion` では空きを含む瓶スロット。 `modifier`、`badge`、`run_model` の位置は
+それぞれの一覧内の0始まりで、`dominion` は位置を持たない。ランの対象は `owner_id: null`。
+`candidate_card` と `candidate_enchantment` は取得前の候補を ID で示し、デッキ位置は `null`。照合不能な対象は
+読めた種別と位置を返し、特定できない ID・所有者を `null`、効果を `unidentified_target` として扱う。
+
+`effect` は `candidates`（母集団・枚数・付与・報酬構成）、`upgrade`、`alternatives`、
+`on_acquire`（追加可否・差し替え・取得後）、`on_discard`。 `verdict` は作用なしと確認した `inactive`、
+作用すると確認した `applies`、作用の可能性を残す `unresolved`。代表的な出典と根拠を以下に示す。
+
+| 本体の実装 | 観測で使う根拠 |
+|---|---|
+| `AmethystAubergine/LavaRock/PrayerWheel/WhiteStar/BlackStar/WongosMysteryTicket.TryModifyRewards` | `custom_null_room` では `room_null`、直接取得と格子選択では `not_called` |
+| `LastingCandy.TryModifyCardRewardOptions` | `Other` では `source_other` |
+| `PrismaticGem/DingyRug.ModifyCardRewardCreationOptions` | プール変更禁止なら `no_pool_modifications`、札報酬フラグが無ければ `not_card_reward`。未知の上書きはフラグがあっても調べる |
+| `SpoilsMap/SovereignBlade.AfterCardChangedPiles` | 既存デッキ個体は新規札と異なるため `different_card`。候補自身の追加後通知も本体型で検査する |
+| `PaelsWing.TryModifyCardRewardAlternatives`、`Driftwood.TryModifyRewardsLate` | 本人の報酬画面で `sacrifice`、`reroll` |
+| `BookOfFiveRings/LuckyFysh.AfterCardChangedPiles`、`MoltenEgg/ToxicEgg/FrozenEgg.TryModifyCardRewardOptionsLate` と `TryModifyCardBeingAddedToDeck` | 取得後の回復・金、提示時と取得時の強化は `unresolved`。カウンタと抽選済みの候補を読まない |
+
+`RunState.IterateHookListeners(null)` と `RunState.Contains` の列挙範囲を調べ、上書きの有無は `AbstractModel` の
+シグネチャと仮想スロットを照合する。報酬の生成・効果・購読者の実行は行わない。 `hook_check` が未完遂でも取得済みの
+組と候補を返す。生成規則が取得できないときは組を省き、組の母集団のみ取得できないときはその `candidates: null` を返す。
+全組の `hooks_clear` が真でも別の欠測理由があれば行の `known` は偽。先行する報酬選択の後で内容が決まる場合は
+`card_rewards.later_batches`。Markdown は組ごとの作用と根拠を表示する。
+
 `RelicFactory.PullNextRelicFromFront` を使う行はレリック候補を未取得とする。
 戦闘の結果に依存する `BattlewornDummy.Resume` と `PunchOff.Fight` も、選択前から結果を確定できない理由を返す。
 次の皿のような即時効果の後に続く新しいページは、そのページの現在の選択肢から読む。

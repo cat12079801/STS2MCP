@@ -257,6 +257,8 @@ async def get_game_state(format: str = "markdown") -> str:
     schema 3.24.0 では、ネオーの画面に第 1 層の地図を event.map として出す。
     schema 3.25.0 では、ネオーの精密なハサミ・危険な大鋏の祝福に event.options[].deck_targets.rows[].is_removable、
     祝福から開く削除一覧に card_select.cards[].deck_index を出す。
+    schema 3.26.0 では、イベントのカード報酬に random_effect_inputs.hook_check と、各 card_rewards[] の
+    creation_source、reward_context、group_index、hook_effects、hooks_clear を出す。
     schema 1.17.0 は表示中の対象エンシェント6候補に event.options[].deck_targets を出す。
     各行は player.deck の位置・ID と対応し、候補ごとの札の判定と既存のエンチャント ID を持つ。
     schema 1.18.0 は無色ポーションを持つ戦闘に player.colorless_potion_generation_pool を出す。

@@ -25,73 +25,81 @@ public static partial class McpMod
         nameof(AbstractModel.AfterCardChangedPilesLate)
     };
 
+    private enum EventCardRewardContext { NoRewardSet, CustomNullRoom }
+
     private sealed record EventCardReward(CardCreationOptions Options, int Draw, int Choose,
-        string Destination, bool UpgradeAfterGeneration = false);
+        string Destination, EventCardRewardContext Context, bool UpgradeAfterGeneration = false, PotionModel? DiscardedPotion = null);
 
     private static void AttachEventCardRewards(Dictionary<string, object?> inputs, int index,
-        EventRandomOption definition, EventModel localEvent, EventOption option, Dictionary<string, string> reasons)
+        EventRandomOption definition, EventModel localEvent, EventOption option, Player player,
+        List<Dictionary<string, object?>> issues, Dictionary<string, string> reasons, Action<string, Exception> fail)
     {
-        var player = localEvent.Owner ?? throw new InvalidOperationException("Local event owner is unavailable.");
         var rewards = ReadEventCardRewardRules(inputs, index, definition, localEvent, option, player);
         var rows = new List<Dictionary<string, object?>>();
+        inputs["card_rewards"] = rows;
+        var populations = new List<CardModel[]>();
         foreach (var reward in rewards)
         {
+            int group = rows.Count;
             var rules = reward.Options;
             bool uniform = rules.RarityOdds == CardRarityOddsType.Uniform;
             bool rollsUpgrade = !rules.Flags.HasFlag(CardCreationFlags.NoUpgradeRoll);
-            // CardFactory.CreateForReward uses Except(blacklist), even for the first draw.
-            // A reward population therefore has set semantics, unlike transformations.
-            var candidates = BuildEventCardCandidates(rules.GetPossibleCards(player).Distinct()
-                .Where(card => card.IsAllowedInRun(player.RunState))
-                .Where(card => !uniform || card.Rarity is not (CardRarity.Basic or CardRarity.Ancient)), player,
-                includeUpgrade: rollsUpgrade || reward.UpgradeAfterGeneration);
             var row = new Dictionary<string, object?>
             {
+                ["group_index"] = group,
+                ["creation_source"] = rules.Source.ToString(),
+                ["reward_context"] = reward.Context == EventCardRewardContext.CustomNullRoom ? "custom_null_room" : "no_reward_set",
                 ["draw_count"] = reward.Draw,
                 ["choose_count"] = reward.Choose,
                 ["destination"] = reward.Destination,
                 ["flags"] = rules.Flags.ToString(),
                 ["rarity_odds"] = uniform ? "uniform" : "regular_encounter_base",
-                ["candidates"] = candidates
+                ["candidates"] = null,
+                ["hook_effects"] = new List<Dictionary<string, object?>>(),
+                ["hooks_clear"] = false
             };
-            if (!uniform)
+            rows.Add(row);
+            CardModel[] population = [];
+            try
             {
-                float rare = CardRarityOdds.RegularRareOdds;
-                row["rarity_thresholds"] = new Dictionary<string, float>
+                // CardFactory.CreateForReward uses Except(blacklist), even for the first draw.
+                population = rules.GetPossibleCards(player).Distinct()
+                    .Where(card => card.IsAllowedInRun(player.RunState))
+                    .Where(card => !uniform || card.Rarity is not (CardRarity.Basic or CardRarity.Ancient)).ToArray();
+                var candidates = BuildEventCardCandidates(population, player,
+                    includeUpgrade: rollsUpgrade || reward.UpgradeAfterGeneration);
+                row["candidates"] = candidates;
+                if (candidates.Count < reward.Draw)
+                    reasons[$"card_rewards[{group}].candidates"] = "The base pool cannot fill the reward.";
+                if (!uniform)
                 {
-                    ["rare_below"] = rare,
-                    ["uncommon_below"] = rare + CardRarityOdds.regularUncommonOdds
-                };
+                    float rare = CardRarityOdds.RegularRareOdds;
+                    row["rarity_thresholds"] = new Dictionary<string, float>
+                    {
+                        ["rare_below"] = rare,
+                        ["uncommon_below"] = rare + CardRarityOdds.regularUncommonOdds
+                    };
+                }
+                if (rollsUpgrade)
+                {
+                    row["upgrade_thresholds"] = new Dictionary<string, decimal>
+                    {
+                        ["rare_at_most"] = 0m,
+                        ["nonrare_at_most"] = player.RunState.CurrentActIndex *
+                            AscensionHelper.GetValueIfAscension(AscensionLevel.Scarcity, 0.125m, 0.25m)
+                    };
+                }
             }
-            if (rollsUpgrade)
+            catch (Exception ex)
             {
-                row["upgrade_thresholds"] = new Dictionary<string, decimal>
-                {
-                    ["rare_at_most"] = 0m,
-                    ["nonrare_at_most"] = player.RunState.CurrentActIndex *
-                        AscensionHelper.GetValueIfAscension(AscensionLevel.Scarcity, 0.125m, 0.25m)
-                };
+                AddEventCardHookIssue(issues, "inspection_failed", "group", group);
+                fail("card_rewards", ex);
             }
             if (reward.UpgradeAfterGeneration) row["upgrade_after_generation"] = true;
-            if (candidates.Count < reward.Draw)
-                reasons[$"card_rewards[{rows.Count}].candidates"] = "The base pool cannot fill the reward.";
-            rows.Add(row);
+            populations.Add(population);
         }
-        inputs["card_rewards"] = rows;
 
-        var hooks = new HashSet<string>(EventDeckAdditionHooks, StringComparer.Ordinal)
-        {
-            "TryModifyCardRewardOptions", "TryModifyCardRewardOptionsLate"
-        };
-        if (rewards.Any(reward => !reward.Options.Flags.HasFlag(CardCreationFlags.NoCardPoolModifications)))
-            hooks.UnionWith(new[] { "ModifyCardRewardCreationOptions", "ModifyCardRewardCreationOptionsLate" });
-        if (rewards.Any(reward => !reward.Options.Flags.HasFlag(CardCreationFlags.NoUpgradeRoll)))
-            hooks.Add("ModifyCardRewardUpgradeOdds");
-        if (rewards.Any(reward => reward.Destination == "reward"))
-            hooks.UnionWith(new[] { "TryModifyCardRewardAlternatives", "TryModifyRewards", "TryModifyRewardsLate" });
-        if (definition.Source == "TheFutureOfPotions.Trade")
-            hooks.Add("AfterPotionDiscarded");
-        CheckEventCardHooks(player, reasons, "card_rewards.hooks", hooks, "generation, reward options or deck addition");
+        InspectEventCardRewardHooks(localEvent, player, rewards, populations, rows, issues);
         if (inputs.GetValueOrDefault("reward_batches") is int batches && batches > 1)
             reasons["card_rewards.later_batches"] = "Later batches follow a reward choice that can change the run.";
     }
@@ -134,24 +142,27 @@ public static partial class McpMod
         CardPoolModel[] character = [player.Character.CardPool];
         const CardCreationFlags fixedPool = CardCreationFlags.NoRarityModification | CardCreationFlags.NoCardPoolModifications;
         const CardCreationFlags cardReward = CardCreationFlags.IsCardReward;
+        const EventCardRewardContext direct = EventCardRewardContext.NoRewardSet;
+        const EventCardRewardContext custom = EventCardRewardContext.CustomNullRoom;
         return definition.Source switch
         {
             "InfestedAutomaton.Study" =>
-                [new(CardCreationOptions.ForNonCombatWithDefaultOdds(character, card => card.Type == CardType.Power), 1, 1, "deck")],
+                [new(CardCreationOptions.ForNonCombatWithDefaultOdds(character, card => card.Type == CardType.Power), 1, 1, "deck", direct)],
             "InfestedAutomaton.TouchCore" =>
                 [new(CardCreationOptions.ForNonCombatWithDefaultOdds(character, HasZeroCanonicalCost)
-                    .WithFlags(CardCreationFlags.NoCardPoolModifications), 1, 1, "deck")],
+                    .WithFlags(CardCreationFlags.NoCardPoolModifications), 1, 1, "deck", direct)],
             "WaterfallOfObviousSecrets.Negotiate" =>
-                [new(CardCreationOptions.ForNonCombatWithUniformOdds(character, card => card.Rarity == CardRarity.Rare), 1, 1, "deck")],
+                [new(new CardCreationOptions(character, CardCreationSource.Other, CardRarityOddsType.Uniform,
+                    card => card.Rarity == CardRarity.Rare).WithFlags(CardCreationFlags.NoUpgradeRoll), 1, 1, "deck", direct)],
             "BrainLeech.ShareKnowledge" =>
                 [new(CardCreationOptions.ForNonCombatWithDefaultOdds(character),
-                    ReadEventRewardCount(localEvent, "FromCardChoiceCount"), 1, "grid")],
+                    ReadEventRewardCount(localEvent, "FromCardChoiceCount"), 1, "grid", direct)],
             "BrainLeech.Rip" => ReadBrainLeechRip(inputs, localEvent),
             "RoomFullOfCheese.Gorge" =>
                 [new(CardCreationOptions.ForNonCombatWithUniformOdds(character, card => card.Rarity == CardRarity.Common)
-                    .WithFlags(CardCreationFlags.NoRarityModification), 8, 2, "grid")],
+                    .WithFlags(CardCreationFlags.NoRarityModification), 8, 2, "grid", direct)],
             "EndlessConveyor.FriedEel" =>
-                [new(CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()]), 1, 1, "deck")],
+                [new(CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()]), 1, 1, "deck", direct)],
             "ColorfulPhilosophers.OfferRewards" => ReadPhilosopherRewards(definition.Key, localEvent),
             "TheFutureOfPotions.Trade" => ReadPotionTrade(inputs, index, option, player),
             _ => throw new InvalidOperationException("Card reward rule is unavailable.")
@@ -161,7 +172,7 @@ public static partial class McpMod
         {
             state["reward_batches"] = ReadEventRewardCount(model, "RewardCount");
             return [new(CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])
-                .WithFlags(fixedPool | cardReward), 3, 1, "reward")];
+                .WithFlags(fixedPool | cardReward), 3, 1, "reward", custom)];
         }
 
         EventCardReward[] ReadPhilosopherRewards(string key, EventModel model)
@@ -171,7 +182,7 @@ public static partial class McpMod
             int count = ReadEventRewardCount(model, "Cards");
             return new[] { CardRarity.Common, CardRarity.Uncommon, CardRarity.Rare }.Select(rarity =>
                 new EventCardReward(new CardCreationOptions([pool], CardCreationSource.Other, CardRarityOddsType.Uniform,
-                    card => card.Rarity == rarity).WithFlags(fixedPool | cardReward), count, 1, "reward")).ToArray();
+                    card => card.Rarity == rarity).WithFlags(fixedPool | cardReward), count, 1, "reward", custom)).ToArray();
         }
 
         EventCardReward[] ReadPotionTrade(Dictionary<string, object?> state, int optionIndex, EventOption shown, Player owner)
@@ -194,7 +205,8 @@ public static partial class McpMod
             state["trade_card_type"] = type.ToString();
             state["trade_card_rarity"] = rarity.ToString();
             return [new(CardCreationOptions.ForNonCombatWithUniformOdds(character, card =>
-                card.Rarity == rarity && card.Type == type).WithFlags(fixedPool | cardReward), 3, 1, "reward", true)];
+                card.Rarity == rarity && card.Type == type).WithFlags(fixedPool | cardReward), 3, 1, "reward", custom,
+                UpgradeAfterGeneration: true, DiscardedPotion: potion)];
         }
     }
 

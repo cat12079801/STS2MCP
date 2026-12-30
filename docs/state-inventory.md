@@ -336,7 +336,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Creature.SlotName` | entity | McpMod.EnemyMoveContext.cs:106, McpMod.EnemyMoveContext.cs:94 | mod-scan |
 | `Creature._block` | entity | McpMod.CombatLogPatches.cs:911, McpMod.MultiplayerState.cs:416, McpMod.PetsState.cs:119 … | mod-scan |
 | `Creature._currentHp` | entity | McpMod.CombatLogPatches.cs:866, McpMod.CombatLogPatches.cs:909, McpMod.FakeMerchant.cs:283 … | mod-scan |
-| `Creature._maxHp` | entity | McpMod.CombatLogPatches.cs:867, McpMod.CombatLogPatches.cs:910, McpMod.EventRandomInputs.cs:58 … | mod-scan |
+| `Creature._maxHp` | entity | McpMod.CombatLogPatches.cs:867, McpMod.CombatLogPatches.cs:910, McpMod.EventRandomInputs.cs:60 … | mod-scan |
 | `Creature._powers` | entity | McpMod.StateAllowlist.Generated.cs:140 | allowlist |
 | `CrystalSphereCell.X` | entity | McpMod.CrystalSphere.cs:134, McpMod.CrystalSphere.cs:146, McpMod.CrystalSphere.cs:206 … | manual |
 | `CrystalSphereCell.Y` | entity | McpMod.CrystalSphere.cs:134, McpMod.CrystalSphere.cs:146, McpMod.CrystalSphere.cs:206 … | manual |
@@ -346,8 +346,8 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `CrystalSphereMinigame._divinationCount` | entity | McpMod.CrystalSphere.cs:194, McpMod.HeadlessSphere.cs:131, McpMod.HeadlessSphere.cs:140 … | manual |
 | `EncounterModel.ShouldGiveRewards` | entity | McpMod.BattlePotionRewardContext.cs:42, McpMod.StateBuilder.cs:883 | manual |
 | `EventModel.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.HeadlessRun.cs:169, McpMod.HeadlessRun.cs:178 … | manual |
-| `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.EventCardRewards.cs:180, McpMod.EventCardRewards.cs:183 … | manual |
-| `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:239, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:232 … | manual |
+| `EventOption.Description` | entity | McpMod.CrystalSphereRewards.cs:96, McpMod.EventCardRewards.cs:191, McpMod.EventCardRewards.cs:194 … | manual |
+| `EventOption.HoverTips` | entity | McpMod.EventRandomInputs.cs:246, McpMod.EventRelicOffers.cs:172, McpMod.EventRelicOffers.cs:232 … | manual |
 | `EventOption.IsLocked` | entity | McpMod.Actions.cs:2564, McpMod.Actions.cs:604, McpMod.AncientDeckTargets.cs:27 … | manual |
 | `EventOption.IsProceed` | entity | McpMod.AncientDeckTargets.cs:27, McpMod.CrystalSphereEvent.cs:29, McpMod.EventDeckTargets.cs:37 … | manual |
 | `EventOption.Relic` | entity | McpMod.AncientDeckTargets.cs:22, McpMod.AncientDeckTargets.cs:24, McpMod.EventRelicOffers.cs:131 … | manual |
@@ -390,7 +390,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `Player.DiscoveredRelics` | entity | McpMod.Compendium.cs:84, McpMod.Profile.cs:330, McpMod.Wiki.cs:78 | mod-scan |
 | `Player.MaxEnergy` | entity | McpMod.StateBuilder.cs:1227 | mod-scan |
 | `Player.NetId` | entity | McpMod.BurningPactContinuation.cs:113, McpMod.CardIdentity.cs:164, McpMod.ChoiceAwaitChain.cs:235 … | mod-scan |
-| `Player.UnlockState` | entity | McpMod.EventCardRewards.cs:169, McpMod.EventRandomInputs.cs:91, McpMod.GenerationPool.cs:41 … | mod-scan |
+| `Player.UnlockState` | entity | McpMod.EventCardRewards.cs:180, McpMod.EventRandomInputs.cs:93, McpMod.GenerationPool.cs:41 … | mod-scan |
 | `Player._canUseOrRemovePotions` | entity | McpMod.PotionUsabilityLive.cs:166, McpMod.RewardPotionState.cs:199, McpMod.RewardPotionState.cs:279 | mod-scan |
 | `Player._gold` | entity | McpMod.FakeMerchant.cs:264, McpMod.FakeMerchant.cs:283, McpMod.MultiplayerState.cs:411 … | mod-scan |
 | `Player._potionSlots` | entity | McpMod.StateAllowlist.Generated.cs:164 | allowlist |
@@ -588,7 +588,7 @@ MOD の箇所の `[only T]` は、その読み取りが届く派生の型（`!T`
 | `RelicModel._canonicalInstance` | base | McpMod.EventRelicOffers.cs:238 | mod-scan |
 | `RelicModel._dynamicVars` | base | McpMod.StateAllowlist.Generated.cs:170 | allowlist |
 | `RelicModel._floorAddedToDeck` | base | McpMod.StateAllowlist.Generated.cs:97 | allowlist |
-| `RelicModel._isMelted` | base | McpMod.EventCardRewards.cs:125, McpMod.PetsState.cs:73, McpMod.StateBuilder.cs:1841 | mod-scan |
+| `RelicModel._isMelted` | base | McpMod.EventCardRewardHooks.cs:227, McpMod.EventCardRewards.cs:133, McpMod.PetsState.cs:73 … | mod-scan |
 | `RelicModel._isWax` | base | McpMod.StateAllowlist.Generated.cs:100 | allowlist |
 | `RelicModel._status` | base | McpMod.StateAllowlist.Generated.cs:103 | allowlist |
 | `RuinedHelmet._usedThisCombat` | ironclad | McpMod.RelicCombatState.cs:98 | mod-scan |

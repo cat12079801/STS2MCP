@@ -145,6 +145,7 @@ public static partial class McpMod
         CheckEventEnchantmentOptions();
         CheckEventDeckOptions();
         CheckEventRandomInputs();
+        CheckEventCardRewardHooks();
         Console.WriteLine("Event random effect inputs contract checks passed.");
         CheckEventOptionKeys();
         CheckEventRelicOffers();

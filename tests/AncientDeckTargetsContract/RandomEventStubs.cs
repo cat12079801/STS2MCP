@@ -4,14 +4,18 @@ using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace STS2_MCP
 {
     public static partial class McpMod
     {
         private static int RunSubscriberCount;
+        internal static readonly List<Func<AbstractModel>> RunSubscribers = [];
+        private static bool FailRunSubscriberRead;
         private static int CountModHookSubscribers(string field) => field == "_runHookSubscribers"
-            ? RunSubscriberCount : throw new InvalidOperationException("Expected the run hook registry.");
+            && !FailRunSubscriberRead ? RunSubscriberCount + RunSubscribers.Count
+                : throw new InvalidOperationException("Cannot read the run hook registry.");
     }
 }
 
@@ -88,8 +92,11 @@ namespace MegaCrit.Sts2.Core.Models.Relics
 
     public sealed class FrozenEgg : RelicModel
     {
+        public override bool TryModifyCardRewardOptionsLate(Player player, List<CardCreationResult> cards, CardCreationOptions options)
+            => throw STS2_MCP.EventCardRewardHookProbe.Executed();
+
         public override bool TryModifyCardBeingAddedToDeck(CardModel card, out CardModel? replacement)
-            => throw new InvalidOperationException("Do not invoke FrozenEgg's replacement hook.");
+            => throw STS2_MCP.EventCardRewardHookProbe.Executed();
     }
 }
 
@@ -109,9 +116,11 @@ namespace MegaCrit.Sts2.Core.Entities.Potions
 
 namespace MegaCrit.Sts2.Core.Models
 {
-    public sealed class PotionModel(string id, PotionRarity rarity) : AbstractModel
+    public class PotionModel(string id, PotionRarity rarity) : AbstractModel
     {
-        public ModelId Id { get; } = new(id);
+        public override ModelId Id { get; } = new(id);
+        public Player? Owner { get; set; }
+        public bool HasBeenRemovedFromState { get; set; }
         public PotionRarity Rarity { get; } = rarity;
         public LocString Title { get; } = new(id);
     }
@@ -131,7 +140,11 @@ namespace MegaCrit.Sts2.Core.Models
 
 namespace MegaCrit.Sts2.Core.Models.CardPools
 {
-    public sealed class ColorlessCardPool : CardPoolModel;
+    public sealed class ColorlessCardPool : CardPoolModel
+    {
+        public override IEnumerable<CardModel> GetUnlockedCards(UnlockState unlocks, int constraint) =>
+            [new("COLORLESS_1", CardType.Attack), new("COLORLESS_2", CardType.Skill), new("COLORLESS_3", CardType.Power)];
+    }
     public sealed class CurseCardPool : CardPoolModel
     {
         public override IEnumerable<CardModel> GetUnlockedCards(UnlockState unlocks, int constraint) =>
@@ -154,7 +167,7 @@ namespace MegaCrit.Sts2.Core.Factories
 namespace MegaCrit.Sts2.Core.Runs
 {
     [Flags]
-    public enum CardCreationFlags { NoUpgradeRoll = 1, NoCardPoolModifications = 2, NoRarityModification = 4, IsCardReward = 8 }
+    public enum CardCreationFlags { NoUpgradeRoll = 1, NoCardPoolModifications = 2, NoRarityModification = 4, IsCardReward = 8, NoModifyHooks = 16, IsFromCombat = 32 }
     public enum CardCreationSource { Other }
     public enum CardRarityOddsType { Uniform, RegularEncounter }
 

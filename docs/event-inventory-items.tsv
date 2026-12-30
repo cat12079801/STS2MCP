@@ -137,7 +137,7 @@ computed:CardFactory.CreateForMerchant	exposed	item	core	MegaCrit.Sts2.Core.Fact
 computed:CardFactory.CreateForReward	exposed	item	ironclad	MegaCrit.Sts2.Core.Factories/CardFactory.cs:90	7	0			
 computed:CardFactory.CreateRandomCardForTransform	exposed	item	ironclad	MegaCrit.Sts2.Core.Factories/CardFactory.cs:178	2	0			
 computed:CardFactory.FilterForCombat	exposed	item	core	MegaCrit.Sts2.Core.Factories/CardFactory.cs:160	0	0			McpMod.GenerationPool.cs:28,McpMod.GenerationPool.cs:30,McpMod.GenerationPool.cs:32,McpMod.GenerationPool.cs:35,McpMod.GenerationPool.cs:94
-computed:CardFactory.GetDefaultTransformationOptions	exposed	item	core	MegaCrit.Sts2.Core.Factories/CardFactory.cs:171	0	0			McpMod.EventRandomInputs.cs:305,McpMod.PickupTransformCandidates.cs:29,McpMod.TransformationOptions.cs:47,McpMod.TransformationOptionsTable.cs:13
+computed:CardFactory.GetDefaultTransformationOptions	exposed	item	core	MegaCrit.Sts2.Core.Factories/CardFactory.cs:171	0	0			McpMod.EventRandomInputs.cs:312,McpMod.PickupTransformCandidates.cs:29,McpMod.TransformationOptions.cs:47,McpMod.TransformationOptionsTable.cs:13
 computed:CardFactory.GetDistinctForCombat	exposed	item	ironclad	MegaCrit.Sts2.Core.Factories/CardFactory.cs:120	17	15			
 computed:CardFactory.GetForCombat	exposed	item	ironclad	MegaCrit.Sts2.Core.Factories/CardFactory.cs:141	4	1			
 computed:Hook.ModifyAttackHitCount	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1366	1	0			
@@ -145,9 +145,9 @@ computed:Hook.ModifyBlock	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs
 computed:Hook.ModifyCardBeingAddedToDeck	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1414	4	0			
 computed:Hook.ModifyCardPlayCount	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1441	4	4			
 computed:Hook.ModifyCardPlayResultLocation	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1460	3	1			McpMod.BurningPactContinuation.cs:25,McpMod.BurningPactContinuation.cs:28,McpMod.CombatLogPatches.cs:251,McpMod.CombatLogPatches.cs:661
-computed:Hook.ModifyCardRewardAlternatives	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1479	1	0			McpMod.EventCardRewards.cs:91
-computed:Hook.ModifyCardRewardCreationOptions	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1495	2	0			McpMod.EventCardRewards.cs:87
-computed:Hook.ModifyCardRewardUpgradeOdds	hidden	item	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:1539	0	0			McpMod.EventCardRewards.cs:89
+computed:Hook.ModifyCardRewardAlternatives	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1479	1	0			
+computed:Hook.ModifyCardRewardCreationOptions	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1495	2	0			
+computed:Hook.ModifyCardRewardUpgradeOdds	hidden	item	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:1539	0	0			
 computed:Hook.ModifyDamage	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1552	24	19			McpMod.CardDamageInput.cs:65,McpMod.CardDamageInput.cs:158,McpMod.CardDamageInput.cs:181
 computed:Hook.ModifyEnergyCostInCombat	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1640	6	8			
 computed:Hook.ModifyEnergyGain	out_of_scope	rule:other-char-hook	other-only	MegaCrit.Sts2.Core.Hooks/Hook.cs:1672	0	1			
@@ -174,7 +174,7 @@ computed:Hook.ModifyPreBlockDamageTarget	exposed	item	other-only	MegaCrit.Sts2.C
 computed:Hook.ModifyRestSiteHealAmount	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2014	1	0			
 computed:Hook.ModifyRestSiteHealRewards	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2043	2	0			
 computed:Hook.ModifyRestSiteOptions	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2027	8	0			
-computed:Hook.ModifyRewards	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2059	7	0			McpMod.EventCardRewards.cs:91
+computed:Hook.ModifyRewards	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2059	7	0			
 computed:Hook.ModifyShuffleOrder	hidden	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2109	1	0			
 computed:Hook.ModifyStarCost	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2120	1	1			
 computed:Hook.ModifySummonAmount	out_of_scope	rule:other-char-hook	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:2137	0	0			
@@ -208,7 +208,7 @@ computed:Hook.ShouldProcurePotion	internal	item	ironclad	MegaCrit.Sts2.Core.Hook
 computed:Hook.ShouldRefillMerchantEntry	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2544	1	0			
 computed:Hook.ShouldStopCombatFromEnding	internal	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2563	5	0			
 computed:Hook.ShouldTakeExtraTurn	internal	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:2578	2	0			
-computed:Hook.TryModifyCardRewardOptions	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1511	10	0			McpMod.EventCardRewards.cs:84
+computed:Hook.TryModifyCardRewardOptions	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1511	10	0			
 computed:Hook.TryReplaceDefaultRoomRewards	exposed	item	core	MegaCrit.Sts2.Core.Hooks/Hook.cs:2084	0	0			
 computed:PotionFactory.CreateRandomPotionInCombat	hidden	item	ironclad	MegaCrit.Sts2.Core.Factories/PotionFactory.cs:64	1	0			
 computed:PotionFactory.CreateRandomPotionOutOfCombat	hidden	item	ironclad	MegaCrit.Sts2.Core.Factories/PotionFactory.cs:30	2	0			McpMod.EntropicBrew.cs:44
@@ -308,7 +308,7 @@ hook:Hook.AfterOrbChanneled	out_of_scope	rule:other-char-hook	other-only	MegaCri
 hook:Hook.AfterOrbEvoked	out_of_scope	rule:other-char-hook	other-only	MegaCrit.Sts2.Core.Hooks/Hook.cs:921	0	1	1		
 hook:Hook.AfterOstyRevived	out_of_scope	rule:other-char-hook	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:933	1	0			
 hook:Hook.AfterPlayerTurnStart	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:945	20	9	1	ChoicesParadox,EntropyPower,GamblingChip,ToastyMittens	McpMod.ChoiceAwaitChain.cs:33,McpMod.ChoiceAwaitChain.cs:40,McpMod.ChoiceAwaitChain.cs:54,McpMod.ChoiceAwaitChain.cs:60,McpMod.ChoiceAwaitChain.cs:79
-hook:Hook.AfterPotionDiscarded	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1023	1	0			McpMod.CombatLogPatches.cs:69,McpMod.EventCardRewards.cs:93
+hook:Hook.AfterPotionDiscarded	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1023	1	0			McpMod.CombatLogPatches.cs:69
 hook:Hook.AfterPotionProcured	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1035	1	0			McpMod.CombatLogPatches.cs:70
 hook:Hook.AfterPotionUsed	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1059	2	0			McpMod.CombatLogPatches.cs:71
 hook:Hook.AfterPowerAmountChanged	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1083	7	5	1		McpMod.CombatLogPatches.cs:72
@@ -345,7 +345,7 @@ hook:Hook.BeforeSideTurnEnd	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.
 hook:Hook.BeforeSideTurnStart	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1207	24	10			McpMod.CombatLogPatches.cs:92
 manual:CardModel.OnPlayWrapper	exposed	item	ironclad	MegaCrit.Sts2.Core.Models/CardModel.cs:2049	0	0			
 manual:CardPileCmd.DrawInternal	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardPileCmd.cs:1011	0	0			
-manual:CardReward	exposed	item	ironclad	MegaCrit.Sts2.Core.Rewards/CardReward.cs:34	0	0			McpMod.Actions.cs:917,McpMod.HeadlessRun.cs:362,McpMod.Rewards.cs:52,McpMod.StateBuilder.cs:3780
+manual:CardReward	exposed	item	ironclad	MegaCrit.Sts2.Core.Rewards/CardReward.cs:34	0	0			McpMod.Actions.cs:917,McpMod.EventCardRewardHooks.cs:51,McpMod.EventCardRewardHooks.cs:58,McpMod.HeadlessRun.cs:362,McpMod.Rewards.cs:52
 manual:CardSelectCmd.skip_and_result	exposed	item	ironclad	MegaCrit.Sts2.Core.Commands/CardSelectCmd.cs:68	0	0			
 manual:CombatManager.CurrentCombatId	exposed	item	core	MegaCrit.Sts2.Core.Combat/CombatManager.cs:176	0	0			McpMod.CombatLog.cs:38
 manual:CombatState.IterateHookListeners	exposed	item	ironclad	MegaCrit.Sts2.Core.Combat/CombatState.cs:439	0	0			

@@ -28,6 +28,8 @@ public static partial class McpMod
             ["source"] = definition.Source,
             ["unavailable_reasons"] = reasons
         };
+        var hookIssues = definition.Kind == EventRandomKind.CardRewards
+            ? new List<Dictionary<string, object?>>() : null;
         void Fail(string field, Exception error)
         {
             reasons[field] = Flatten($"{error.GetType().Name}: {error.Message}");
@@ -113,7 +115,7 @@ public static partial class McpMod
                     break;
                 case EventRandomKind.CardRewards:
                     path = "card_rewards";
-                    AttachEventCardRewards(inputs, index, definition, localEvent, shownOption, reasons);
+                    AttachEventCardRewards(inputs, index, definition, localEvent, shownOption, owner, hookIssues!, reasons, Fail);
                     break;
                 case EventRandomKind.ShownRemoval:
                     path = EventRemovalDeckIndexKey;
@@ -121,7 +123,12 @@ public static partial class McpMod
                     break;
             }
         }
-        catch (Exception ex) { Fail(path, ex); }
+        catch (Exception ex)
+        {
+            if (hookIssues != null) AddEventCardHookIssue(hookIssues, "inspection_failed", path);
+            Fail(path, ex);
+        }
+        if (hookIssues != null) FinishEventCardRewardHookCheck(inputs, hookIssues, reasons);
         if (definition.Kind == EventRandomKind.ChestRewards) reasons["relic_candidates"] = RelicBagUnavailable;
         inputs["known"] = reasons.Count == 0;
         option["random_effect_inputs"] = inputs;
@@ -398,6 +405,7 @@ public static partial class McpMod
         foreach (string key in new[] { "transformations", "card_candidates", "relic_candidates", "potion_candidates", "card_rewards" })
             if (inputs.GetValueOrDefault(key) is List<Dictionary<string, object?>> rows)
                 sb.AppendLine($"    - {key}: {rows.Count}");
+        FormatEventCardRewardHooksMarkdown(sb, inputs);
         if (inputs["unavailable_reasons"] is Dictionary<string, string> reasons)
             foreach (var (key, reason) in reasons) sb.AppendLine($"    - {key}: {reason}");
     }

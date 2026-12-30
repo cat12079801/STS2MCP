@@ -180,7 +180,8 @@ public static partial class McpMod
     /// order, and combat_id on Osty's row (sts2#2580).
     /// 3.24.0: event.map exposes the first act's map during Neow's event (sts2#2731).
     /// 3.25.0: Neow's PreciseScissors and PrecariousShears offer deck targets and removal selection deck indices (sts2#2783).
-    public const string StateSchema = "3.25.0";
+    /// 3.26.0: event card rewards expose generation context and per-group hook effects (sts2#2946).
+    public const string StateSchema = "3.26.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

@@ -81,7 +81,7 @@ namespace MegaCrit.Sts2.Core.Models.Relics
     }
     public sealed class ForgottenSoul() : TestRelic("FORGOTTEN_SOUL");
     public sealed class ChosenCheese() : TestRelic("CHOSEN_CHEESE");
-    public sealed class FresnelLens() : TestRelic("FRESNEL_LENS");
+    public sealed partial class FresnelLens() : TestRelic("FRESNEL_LENS");
     public sealed class BoneTea() : TestRelic("BONE_TEA");
     public sealed class EmberTea() : TestRelic("EMBER_TEA");
     public sealed class TeaOfDiscourtesy() : TestRelic("TEA_OF_DISCOURTESY");
@@ -91,7 +91,7 @@ namespace MegaCrit.Sts2.Core.Models.Relics
     public sealed class Wuppy() : TestRelic("WUPPY");
     public sealed class BathTowel() : TestRelic("BATH_TOWEL");
     public sealed class BathRobes() : TestRelic("BATH_ROBES");
-    public sealed class WongosMysteryTicket() : TestRelic("WONGOS_MYSTERY_TICKET");
+    public sealed partial class WongosMysteryTicket() : TestRelic("WONGOS_MYSTERY_TICKET");
     public sealed class HistoryCourse() : TestRelic("HISTORY_COURSE");
     public sealed class BigMushroom() : TestRelic("BIG_MUSHROOM");
     public sealed class FragrantMushroom() : TestRelic("FRAGRANT_MUSHROOM");

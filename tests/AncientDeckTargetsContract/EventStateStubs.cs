@@ -124,7 +124,9 @@ namespace MegaCrit.Sts2.Core.Models.Events
 
 namespace MegaCrit.Sts2.Core.Rooms
 {
-    public sealed class EventRoom(EventModel canonical, EventModel local)
+    public abstract class AbstractRoom;
+
+    public sealed class EventRoom(EventModel canonical, EventModel local) : AbstractRoom
     {
         public EventModel CanonicalEvent { get; } = canonical;
         public bool FailLocalRead { get; set; }
@@ -267,8 +269,8 @@ namespace MegaCrit.Sts2.Core.Runs
     public sealed class RunState : IRunState
     {
         public IReadOnlyList<Player> Players { get; set; } = [];
-        public IReadOnlyList<AbstractModel> RunModels { get; } = [];
-        public IReadOnlyList<AbstractModel> BadgeModels { get; } = [];
+        public IReadOnlyList<AbstractModel> RunModels { get; set; } = [];
+        public IReadOnlyList<AbstractModel> BadgeModels { get; set; } = [];
         public IReadOnlyList<AbstractModel> Modifiers { get; set; } = [];
         public AbstractModel? Dominion { get; set; }
         public int CurrentActIndex { get; set; }
@@ -276,6 +278,11 @@ namespace MegaCrit.Sts2.Core.Runs
         public MegaCrit.Sts2.Core.Rooms.EventRoom? CurrentRoom { get; set; }
         public GameMode GameMode { get; set; }
         public bool IsCustomGame { get; set; }
+        public IEnumerable<AbstractModel> IterateHookListeners(object? combatState)
+        {
+            foreach (var subscriber in STS2_MCP.McpMod.RunSubscribers) yield return subscriber();
+            throw new InvalidOperationException("Do not invoke the game listener iterator or its subscribers.");
+        }
     }
 
     public sealed class RunManager
