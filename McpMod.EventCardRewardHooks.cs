@@ -92,8 +92,8 @@ public static partial class McpMod
         return overrides.ToArray();
     }
 
-    private static void InspectEventCardRewardHooks(EventModel localEvent, Player owner, EventCardReward[] rewards,
-        List<CardModel[]> populations, List<Dictionary<string, object?>> rows, List<Dictionary<string, object?>> issues)
+    private static List<EventCardHookListener> ReadEventCardRewardHookRoster(EventModel localEvent, Player owner,
+        EventCardReward[] rewards, List<Dictionary<string, object?>> issues)
     {
         for (int group = 0; group < rewards.Length; group++)
         {
@@ -138,6 +138,33 @@ public static partial class McpMod
         }
         else AddEventCardHookIssue(issues, "inspection_failed", "run_context");
 
+        return listeners;
+    }
+
+    private static HashSet<CardType> ReadEventCardRewardEggTypes(List<EventCardHookListener> listeners, Player owner)
+    {
+        var types = new HashSet<CardType>();
+        foreach (var listener in listeners)
+        {
+            // The hook inspection reports unverified relics. Derive displays only
+            // from stock relic instances whose ownership could be verified.
+            if (listener.Target.Kind != "relic" || !listener.OwnerVerified ||
+                listener.Target.ModelId == null || !ReferenceEquals(listener.Owner, owner))
+                continue;
+            switch (listener.Instance)
+            {
+                case MoltenEgg: types.Add(CardType.Attack); break;
+                case ToxicEgg: types.Add(CardType.Skill); break;
+                case FrozenEgg: types.Add(CardType.Power); break;
+            }
+        }
+        return types;
+    }
+
+    private static void InspectEventCardRewardHooks(List<EventCardHookListener> listeners, Player owner,
+        EventCardReward[] rewards, List<CardModel[]> populations, List<Dictionary<string, object?>> rows,
+        List<Dictionary<string, object?>> issues)
+    {
         var seen = new HashSet<AbstractModel>(ReferenceEqualityComparer.Instance);
         foreach (var listener in listeners)
         {

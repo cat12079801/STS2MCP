@@ -133,9 +133,11 @@ namespace MegaCrit.Sts2.Core.Models
         public bool IsMutable => true;
         public bool FailClone { get; set; }
         public bool FailUpgradedDescription { get; set; }
+        public bool FailFinalUpgradeDescription { get; init; }
         public bool FailUpgradedCost { get; set; }
         public bool FailRemovalRead { get; set; }
         public int[] Clones { get; } = [0];
+        public int[] Upgrades { get; } = [0];
         public CardModel ToMutable()
         {
             Clones[0]++;
@@ -144,6 +146,7 @@ namespace MegaCrit.Sts2.Core.Models
         public void UpgradeInternal(bool silent)
         {
             if (!silent) throw new InvalidOperationException("preview must be silent");
+            Upgrades[0]++;
             _level++;
             _finalized = false;
         }
@@ -156,7 +159,8 @@ namespace MegaCrit.Sts2.Core.Models
         public IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> HoverTips { get; init; } = [];
         public string Description => "Card description";
         public string ReadCost() => FailUpgradedCost ? throw new InvalidOperationException("cannot read cost") : "1";
-        public string GetDescriptionForPile(PileType pile) => FailUpgradedDescription && !_finalized
+        public string GetDescriptionForPile(PileType pile) => (FailUpgradedDescription && !_finalized) ||
+            (FailFinalUpgradeDescription && _finalized && IsUpgraded)
             ? throw new FormatException("Cannot format upgraded description")
             : $"Next level {_level}" + (FinalDisplayDiffers ? (_finalized ? " (final)" : " (preview)") : "");
         public bool Eternal { get; init; }

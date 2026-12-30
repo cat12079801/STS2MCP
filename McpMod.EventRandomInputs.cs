@@ -262,24 +262,31 @@ public static partial class McpMod
             : Equals(left, right);
 
     private static Dictionary<string, object?>? ReadEventUpgradeStage(CardModel copy, int previousLevel,
-        Action<string, Exception> fail, out Dictionary<string, object?>? preview, bool includePreview = true)
+        Action<string, Exception> fail, out Dictionary<string, object?>? preview, bool includePreview = true,
+        Action<string>? readField = null)
     {
+        readField?.Invoke("upgrade");
         copy.UpgradeInternal(silent: true);
         if (copy.CurrentUpgradeLevel != previousLevel + 1)
             throw new InvalidOperationException("Upgrade did not increase the level by one.");
         preview = includePreview
             ? ReadDeckDecisionDisplay(copy, PileType.Hand, (key, error) => fail($"upgrade_preview.{key}", error))
             : null;
+        readField?.Invoke("finalize");
         copy.FinalizeUpgradeInternal();
-        return ReadEventDeckStage(copy, (key, error) => fail(includePreview ? $"upgrade_after.{key}" : key, error));
+        return ReadEventDeckStage(copy, (key, error) => fail(includePreview ? $"upgrade_after.{key}" : key, error), readField);
     }
 
-    private static Dictionary<string, object?>? ReadEventDeckStage(CardModel copy, Action<string, Exception> fail)
+    private static Dictionary<string, object?>? ReadEventDeckStage(CardModel copy, Action<string, Exception> fail,
+        Action<string>? readField = null)
     {
         var row = ReadDeckDecisionDisplay(copy, PileType.Deck, fail);
         if (row == null) return null;
+        readField?.Invoke("upgrade_level");
         row["upgrade_level"] = copy.CurrentUpgradeLevel;
+        readField?.Invoke("max_upgrade_level");
         row["max_upgrade_level"] = copy.MaxUpgradeLevel;
+        readField?.Invoke("is_upgradable");
         row["is_upgradable"] = copy.IsUpgradable;
         return row;
     }
@@ -318,22 +325,48 @@ public static partial class McpMod
     }
 
     private static List<Dictionary<string, object?>> BuildEventCardCandidates(IEnumerable<CardModel> cards, Player owner,
-        bool includeUpgrade = false)
-        => cards.GroupBy(card => card.Id.Entry, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal)
+        bool includeUpgrade = false, IReadOnlySet<CardType>? eggTypes = null)
+        => cards.GroupBy(card => eggTypes == null ? card.Id.Entry : ReadEventCardRewardField(card, "id", () =>
+                card?.Id?.Entry is { } id && !string.IsNullOrWhiteSpace(id)
+                    ? id : throw new InvalidOperationException("Candidate ID is unavailable.")), StringComparer.Ordinal)
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
             .Select(group =>
             {
-                var canonical = group.First();
-                var copy = canonical.ToMutable();
-                copy.Owner = owner;
-                var row = ReadEventDeckStage(copy, (_, error) => throw error)!;
-                row["id"] = canonical.Id.Entry;
-                row["type"] = canonical.Type.ToString();
-                row["rarity"] = canonical.Rarity.ToString();
-                row["multiplicity"] = group.Count();
-                if (includeUpgrade && copy.IsUpgradable)
-                    row["upgrade_after"] = ReadEventUpgradeStage(copy, copy.CurrentUpgradeLevel,
-                        (_, error) => throw error, out _, includePreview: false);
-                return row;
+                string field = "copy", stage = "";
+                try
+                {
+                    var canonical = group.First();
+                    var copy = canonical.ToMutable();
+                    field = "owner";
+                    copy.Owner = owner;
+                    var row = ReadEventDeckStage(copy, Fail, ReadField)!;
+                    row["id"] = group.Key;
+                    field = "type";
+                    var type = canonical.Type;
+                    row["type"] = type.ToString();
+                    field = "rarity";
+                    row["rarity"] = canonical.Rarity.ToString();
+                    row["multiplicity"] = group.Count();
+                    if ((includeUpgrade || eggTypes?.Contains(type) == true) && row["is_upgradable"] is true)
+                    {
+                        stage = "upgrade_after.";
+                        row["upgrade_after"] = ReadEventUpgradeStage(copy, (int)row["upgrade_level"]!,
+                            Fail, out _, includePreview: false, readField: ReadField);
+                    }
+                    return row;
+                }
+                catch (Exception ex) when (eggTypes != null)
+                {
+                    throw new InvalidOperationException($"candidate {group.Key}.{stage}{field}: {ex.Message}", ex);
+                }
+
+                void ReadField(string key) => field = key;
+
+                void Fail(string key, Exception error)
+                {
+                    field = key;
+                    throw error;
+                }
             }).ToList();
 
     private static IEnumerable<T> ReadTrashHeapPool<T>(string property) =>

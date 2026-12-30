@@ -137,7 +137,10 @@ public static partial class McpMod
         var cards = (from rarity in rarities
             from type in new[] { CardType.Attack, CardType.Skill, CardType.Power }
             from i in Enumerable.Range(0, 3)
-            select new CardModel($"{rarity}_{type}_{i}", type) { BaseRarity = rarity, CanonicalCost = i }).ToArray();
+            select new CardModel($"{rarity}_{type}_{i}", type)
+            {
+                BaseRarity = rarity, CanonicalCost = i, FinalDisplayDiffers = true, StarCost = "X"
+            }).ToArray();
         var pools = colors.Select(color => new CardPoolModel { Cards = cards, EnergyColorName = color.ToLowerInvariant() }).ToArray();
         player.Character.CardPool = pools[1];
         player.UnlockState.CharacterCardPools = pools;
@@ -246,7 +249,69 @@ public static partial class McpMod
                         $"{label}: Markdown exposes the group proof");
                 }
             }
+            CheckEggDisplays(baseline, routes);
             Hold();
+        }
+
+        void CheckEggDisplays(JsonElement baseline, RewardRoute[] routes)
+        {
+            var eggs = new RelicModel[] { new ToxicEgg(), new FrozenEgg() };
+            Hold(eggs);
+            var before = cards.ToDictionary(card => card.Id.Entry, card => card.Upgrades[0]);
+            var upgrades = new Dictionary<string, int>();
+            var withEggs = Read().Options;
+            for (int i = 0; i < routes.Length; i++)
+            {
+                var route = routes[i];
+                var input = Input(withEggs, i);
+                var groups = Groups(input);
+                var plainGroups = Groups(Input(baseline, i));
+                bool rollsUpgrade = !route.Flags.HasFlag(CardCreationFlags.NoUpgradeRoll);
+                bool usuallyUpgrades = rollsUpgrade || route == trade;
+                Check(Complete(input) && !Known(input) && input.GetProperty("hook_check").GetProperty("version").GetInt32() == 1,
+                    $"{route.Key}: known egg instances leave the two effects unresolved");
+                for (int group = 0; group < groups.GetArrayLength(); group++)
+                {
+                    var row = groups[group];
+                    var plain = plainGroups[group];
+                    bool hasThresholds = row.TryGetProperty("upgrade_thresholds", out var thresholds);
+                    Check(hasThresholds == rollsUpgrade && (!hasThresholds ||
+                        thresholds.GetRawText() == plain.GetProperty("upgrade_thresholds").GetRawText()), $"{route.Key}: upgrade odds stay the same");
+                    Check(!Clear(row) && eggs.All(egg =>
+                        EffectsFor(row, egg.Id.Entry).Length == 2 &&
+                        HasEffect(row, egg.Id.Entry, "upgrade", "unresolved", "egg_upgrade") &&
+                        HasEffect(row, egg.Id.Entry, "on_acquire", "unresolved", "egg_upgrade")),
+                        $"{route.Key}: both unresolved egg effects remain for both types");
+                    var candidates = row.GetProperty("candidates");
+                    var plainCandidates = plain.GetProperty("candidates");
+                    Check(candidates.GetArrayLength() == plainCandidates.GetArrayLength(), $"{route.Key}: the population is preserved");
+                    for (int j = 0; j < candidates.GetArrayLength(); j++)
+                    {
+                        var candidate = candidates[j];
+                        var original = plainCandidates[j];
+                        bool expectedUpgrade = usuallyUpgrades || candidate.GetProperty("type").GetString() is "Skill" or "Power";
+                        bool hasUpgrade = candidate.TryGetProperty("upgrade_after", out var after);
+                        Check(candidate.EnumerateObject().Where(field => field.Name != "upgrade_after")
+                            .All(field => field.Value.GetRawText() == original.GetProperty(field.Name).GetRawText()) &&
+                            original.TryGetProperty("upgrade_after", out _) == usuallyUpgrades && hasUpgrade == expectedUpgrade,
+                            $"{route.Key}: preserve the original form and add the eligible one-step display");
+                        if (!hasUpgrade) continue;
+                        var id = candidate.GetProperty("id").GetString()!;
+                        upgrades[id] = upgrades.GetValueOrDefault(id) + 1;
+                        Check(after.GetProperty("upgrade_level").GetInt32() == 1 && after.GetProperty("max_upgrade_level").GetInt32() == 1 &&
+                            !after.GetProperty("is_upgradable").GetBoolean() && Is(after, "name", id) && Is(after, "cost", "1") &&
+                            after.GetProperty("keywords").ValueKind == JsonValueKind.Array &&
+                            (id.StartsWith("COLORLESS_", StringComparison.Ordinal) ? Is(after, "description", "Next level 1") :
+                                Is(after, "star_cost", "X") && Is(after, "description", "Next level 1 (final)")),
+                            $"{route.Key}/{id}: the finalized display and upgrade state are published");
+                    }
+                }
+            }
+            Check(cards.All(card => card.Upgrades[0] - before[card.Id.Entry] == upgrades.GetValueOrDefault(card.Id.Entry) &&
+                card.CurrentUpgradeLevel == 0 && card.Owner == null), "each form is calculated once on a copy, including overlapping routes");
+            Check(Read().Options.GetRawText() == withEggs.GetRawText(), "re-reading the same egg input gives identical output");
+            Hold(new ToxicEgg { IsMelted = true }, new FrozenEgg { HasBeenRemovedFromState = true });
+            Check(Read().Options.GetRawText() == baseline.GetRawText(), "melted and removed eggs leave the no-egg result");
         }
 
         Show(new BrainLeech(), new BrainLeech(), share, rip);
@@ -272,6 +337,40 @@ public static partial class McpMod
         CheckPage(eel);
 
         Show(new BrainLeech(), new BrainLeech(), share, rip);
+        var originalCharacterPool = player.Character.CardPool;
+        var cappedAttack = new CardModel("CAPPED_ATTACK", CardType.Attack) { UpgradeLevel = 1 };
+        var nonUpgradeableAttack = new CardModel("NO_UPGRADE_ATTACK", CardType.Attack) { MaxUpgradeLevel = 0 };
+        var multilevelSkill = new CardModel("MULTILEVEL_SKILL", CardType.Skill) { UpgradeLevel = 1, MaxUpgradeLevel = 3 };
+        player.Character.CardPool = new CardPoolModel { Cards = [.. cards, cappedAttack, nonUpgradeableAttack, multilevelSkill] };
+        Hold(new MoltenEgg(), new ToxicEgg());
+        var eligible = Groups(Input(Read().Options))[0].GetProperty("candidates").EnumerateArray()
+            .ToDictionary(row => row.GetProperty("id").GetString()!);
+        Check(eligible["Common_Attack_0"].TryGetProperty("upgrade_after", out _) &&
+            !eligible["Common_Power_0"].TryGetProperty("upgrade_after", out _) &&
+            !eligible[cappedAttack.Id.Entry].TryGetProperty("upgrade_after", out _) &&
+            !eligible[nonUpgradeableAttack.Id.Entry].TryGetProperty("upgrade_after", out _) &&
+            cappedAttack.Upgrades[0] == 0 && nonUpgradeableAttack.Upgrades[0] == 0 &&
+            eligible[multilevelSkill.Id.Entry].GetProperty("upgrade_after").GetProperty("upgrade_level").GetInt32() == 2 &&
+            multilevelSkill.Upgrades[0] == 1 && multilevelSkill.CurrentUpgradeLevel == 1,
+            "Molten Egg recognizes attacks and a matching card below its cap gains exactly one stage");
+        player.Character.CardPool = originalCharacterPool;
+
+        player.Relics = [new MoltenEgg()];
+        var eggOwnerMissing = Input(Read().Options);
+        Check(!Complete(eggOwnerMissing) && !Known(eggOwnerMissing) && HasIssue(eggOwnerMissing, "inspection_failed", "relic") &&
+            EffectsFor(Groups(eggOwnerMissing)[0], "MOLTEN_EGG").Count(effect =>
+                Is(effect, "verdict", "unresolved") && Is(effect, "reason_code", "unidentified_target")) == 2 &&
+            Groups(eggOwnerMissing)[0].GetProperty("candidates").EnumerateArray().All(card => !card.TryGetProperty("upgrade_after", out _)),
+            "an egg with an unverifiable owner leaves an explicit inspection failure");
+        Hold();
+        run.Players = [player, other];
+        other.Relics = [new MoltenEgg { Owner = other }];
+        var foreignEgg = Input(Read().Options);
+        Check(Known(foreignEgg) && HasEffect(Groups(foreignEgg)[0], "MOLTEN_EGG", "upgrade", "inactive", "different_owner") &&
+            Groups(foreignEgg)[0].GetProperty("candidates").EnumerateArray().All(card => !card.TryGetProperty("upgrade_after", out _)),
+            "another player's verified egg does not apply to this owner");
+        run.Players = [player];
+
         Hold(new PaelsWing(), new Driftwood(), new SilkenTress(), new SilverCrucible(), new PrismaticGem(), new DingyRug(), new LavaLamp());
         var routeSpecific = Read().Options;
         JsonElement shareGroup = Groups(Input(routeSpecific))[0], ripGroup = Groups(Input(routeSpecific, 1))[0];
@@ -417,13 +516,42 @@ public static partial class McpMod
         var populationFailed = Input(Read().Options);
         Check(!Complete(populationFailed) && !Known(populationFailed) && HasReason(populationFailed, "card_rewards") &&
             HasIssue(populationFailed, "inspection_failed", "group") &&
+            populationFailed.GetProperty("unavailable_reasons").GetProperty("card_rewards").GetString()!
+                .Contains("group 1: candidate BAD_PREVIEW.copy", StringComparison.Ordinal) &&
             Groups(populationFailed)[0].GetProperty("candidates").ValueKind == JsonValueKind.Array &&
             Groups(populationFailed)[1].GetProperty("candidates").ValueKind == JsonValueKind.Null &&
             Groups(populationFailed)[2].GetProperty("candidates").ValueKind == JsonValueKind.Array &&
             Groups(populationFailed).EnumerateArray().All(group => !Clear(group)), "partial population failure keeps both successful groups");
+        pools[0] = new CardPoolModel
+        {
+            Cards = [.. pools[0].Cards, new("BAD_RARE_FORM", CardType.Power)
+                { BaseRarity = CardRarity.Rare, FailFinalUpgradeDescription = true }],
+            EnergyColorName = "necrobinder"
+        };
+        var failedReasons = Input(Read().Options).GetProperty("unavailable_reasons");
+        Check(failedReasons.GetProperty("card_rewards[1].candidates").GetString()!
+                .Contains("group 1: candidate BAD_PREVIEW.copy", StringComparison.Ordinal) &&
+            failedReasons.GetProperty("card_rewards[2].candidates").GetString()!
+                .Contains("group 2: candidate BAD_RARE_FORM.upgrade_after.description", StringComparison.Ordinal),
+            "candidate diagnostics remain available for each failed group");
         pools[0] = originalPool;
 
         Show(new BrainLeech(), new BrainLeech(), share, rip);
+        player.Character.CardPool = new CardPoolModel
+        {
+            Cards = [.. cards, new("BAD_EGG_FORM", CardType.Power) { FailFinalUpgradeDescription = true }]
+        };
+        Check(Known(Input(Read().Options)), "the original display can be read before an egg applies");
+        Hold(new FrozenEgg());
+        var eggFormFailed = Input(Read().Options);
+        Check(!Complete(eggFormFailed) && !Known(eggFormFailed) && !Clear(Groups(eggFormFailed)[0]) &&
+            HasIssue(eggFormFailed, "inspection_failed", "group") &&
+            eggFormFailed.GetProperty("unavailable_reasons").GetProperty("card_rewards").GetString()!
+                .Contains("group 0: candidate BAD_EGG_FORM.upgrade_after.description", StringComparison.Ordinal) &&
+            Groups(eggFormFailed)[0].GetProperty("candidates").ValueKind == JsonValueKind.Null,
+            "a failed egg display reports the group, card and field without a shortened population");
+        player.Character.CardPool = originalCharacterPool;
+
         Hold(new LastingCandy());
         int subscriberCalls = 0;
         RunSubscribers.Add(() => { subscriberCalls++; throw EventCardRewardHookProbe.Executed(); });
@@ -473,6 +601,10 @@ public static partial class McpMod
             local.Rng.Next() == new Random(EventModel.RngSeed).Next() && player.Gold == 120 && player.HitPoints == 45 &&
             player.RewardQueue.Count == 0 && player.RelicBag.SequenceEqual(new[] { "sentinel", "second" }),
             "observation leaves hooks, event selection, random state, rewards and resources untouched");
+        Check(player.Deck.Cards.SequenceEqual(new[] { map, sword, deckCard }), "reward observation preserves deck order and card instances");
+        foreach (var card in player.Deck.Cards)
+            Check(card.Owner == player && card.CurrentUpgradeLevel == 0,
+                $"reward observation preserves the owner and stage of {card.Id.Entry}");
 
         static JsonElement Input(JsonElement options, int i = 0) => options[i].GetProperty("random_effect_inputs");
         static JsonElement Groups(JsonElement input) => input.GetProperty("card_rewards");

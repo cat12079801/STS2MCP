@@ -277,6 +277,11 @@ public static partial class McpMod
 
         var aroma = new AromaOfChaos();
         Show(aroma, new AromaOfChaos { CanonicalInstance = aroma }, "INITIAL.options.LET_GO");
+        string transformationPool = Inputs(Read().Options).GetProperty("transformations").GetRawText();
+        var moltenEgg = new MoltenEgg { Owner = player };
+        player.Relics = [moltenEgg];
+        Check(Inputs(Read().Options).GetProperty("transformations").GetRawText() == transformationPool,
+            "the Molten Egg leaves the base forms of transformation candidates intact");
         foreach (var relic in new RelicModel[] { bingBong, new FrozenEgg(), new LateDeckReplacement() })
         {
             player.Relics = [relic];
@@ -331,6 +336,11 @@ public static partial class McpMod
         Check(HookUncertain(Inputs(heapWithBing.Options), "card_candidates.hooks")
             && Inputs(heapWithBing.Options).GetProperty("card_candidates").GetArrayLength() == 2
             && Known(Inputs(heapWithBing.Options, 1)), "BingBong affects Trash Heap's card but the relic pool remains known");
+        player.Relics = [moltenEgg];
+        Check(Inputs(Read().Options).GetProperty("card_candidates").GetRawText() ==
+            Inputs(heapWithBing.Options).GetProperty("card_candidates").GetRawText(),
+            "the Molten Egg leaves the base forms of fixed candidates intact");
+        player.Relics = [bingBong];
         Show(museum, new MuseumOfTorture { CanonicalInstance = museum }, "DISPLAY.options.TAKE");
         var museumWithBing = Inputs(Read().Options);
         Check(HookUncertain(museumWithBing, "card_candidates.hooks")
