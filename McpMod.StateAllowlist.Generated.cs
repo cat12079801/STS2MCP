@@ -42,6 +42,9 @@ public static partial class McpMod
         // CombatState._escapedCreatures（List<Creature>）
         new("battle", "MegaCrit.Sts2.Core.Combat.CombatState", "MegaCrit.Sts2.Core.Combat.CombatState", "_escapedCreatures", StateMemberKind.Field, "escaped_creature_ids", StateValueConverter.CreatureCombatIds, StateMarkdown.NonDefault,
             "逃げた敵（CreatureEscaped。ThievingHopper など）。画面から消えるのが見える。GremlinMercNormal が読む。schema 3.11.0 の battle.departed_creatures は CombatState.RemoveCreature の完了を観測し、EscapedCreatures に登録済みの個体を escaped とする"),
+        // DarkOrb._evokeVal（decimal）
+        new("orb", "MegaCrit.Sts2.Core.Models.Orbs.DarkOrb", "MegaCrit.Sts2.Core.Models.Orbs.DarkOrb", "_evokeVal", StateMemberKind.Field, "evoke_value", StateValueConverter.Decimal, StateMarkdown.Never,
+            "蓄積した解放値。DarkOrb.EvokeVal がそのまま表示しており、初期値 6 に Passive ごとの表示自動効果を足す（自動効果が 0 なら加算は 0）。解放値に集中力を重ねて足さない"),
         // ExtraPlayerFields.CardShopRemovalsUsed（int）
         new("player", "MegaCrit.Sts2.Core.Entities.Players.ExtraPlayerFields", "MegaCrit.Sts2.Core.Entities.Players.ExtraPlayerFields", "CardShopRemovalsUsed", StateMemberKind.AutoProperty, "card_shop_removals_used", StateValueConverter.Int, StateMarkdown.NonDefault,
             "ショップでカードを除去した回数。除去の値段（MerchantCardRemovalEntry）が上がる。人間は自分の除去の回数を知っている。戦闘外の判断（runplan）に効く"),
@@ -51,6 +54,9 @@ public static partial class McpMod
         // FeralPower.Data.zeroCostAttacksPlayed（int）
         new("power", "MegaCrit.Sts2.Core.Models.Powers.FeralPower", "MegaCrit.Sts2.Core.Models.Powers.FeralPower+Data", "zeroCostAttacksPlayed", StateMemberKind.DataField, "zero_cost_attacks_played", StateValueConverter.Int, StateMarkdown.NonDefault,
             "この手番の 0 コストのアタックの数。付いたとき（AfterApplied）はこの手番に打った全数、その後は手札に戻した数を足す。表示の DisplayAmount は Amount との差を 0 で止めるので、量を超えた分は表示に出ない。打った札とコストは人間に見えている"),
+        // GlassOrb._passiveVal（decimal）
+        new("orb", "MegaCrit.Sts2.Core.Models.Orbs.GlassOrb", "MegaCrit.Sts2.Core.Models.Orbs.GlassOrb", "_passiveVal", StateMemberKind.Field, "passive_value", StateValueConverter.Decimal, StateMarkdown.Never,
+            "集中力の補正前の残り。負の集中力との和が 0 以下なら PassiveVal と EvokeVal はともに 0。初期値 4 から表示自動効果が正の Passive ごとに 1 減る（下限 0）ので、公開された発動を追えば数えられる"),
         // GoldenCompass._goldenPathAct（int）
         new("relic", "MegaCrit.Sts2.Core.Models.Relics.GoldenCompass", "MegaCrit.Sts2.Core.Models.Relics.GoldenCompass", "_goldenPathAct", StateMemberKind.Field, "golden_path_act", StateValueConverter.Int, StateMarkdown.Always,
             "黄金の道を引いた幕（AfterObtained）。その幕の地図の生成と、不明マスの部屋の種類（ModifyUnknownMapPointRoomTypes）を変える。取得した幕は人間に分かる"),

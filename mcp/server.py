@@ -262,6 +262,9 @@ async def get_game_state(format: str = "markdown") -> str:
     schema 3.27.0 では、本人の有効な卵に対応する強化可能な候補にも card_rewards[].candidates[].upgrade_after を出す。
     schema 3.28.0 では、休憩所の料理で開く除去一覧に card_select.cards[].deck_index、
     料理ボタンのある休憩所の player.deck[] に tags と is_removable を出す。
+    schema 3.28.0 では、player.orbs[] のグラスに internal_state.passive_value（補正前の残り）、
+    ダークに internal_state.evoke_value（累積解放値）を出す。読取失敗は null と unavailable_reasons、
+    型を解決できない場合は欄の欠落で示す。いずれも warnings に該当欄を出す。
     schema 1.17.0 は表示中の対象エンシェント6候補に event.options[].deck_targets を出す。
     各行は player.deck の位置・ID と対応し、候補ごとの札の判定と既存のエンチャント ID を持つ。
     schema 1.18.0 は無色ポーションを持つ戦闘に player.colorless_potion_generation_pool を出す。

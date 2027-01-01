@@ -1804,7 +1804,7 @@ public static partial class McpMod
                         desc.Add("Evoke", orb.EvokeVal);
                         return desc;
                     });
-                    orbs.Add(new Dictionary<string, object?>
+                    var row = new Dictionary<string, object?>
                     {
                         ["id"] = orb.Id.Entry,
                         ["name"] = SafeGetText(() => orb.Title),
@@ -1812,7 +1812,9 @@ public static partial class McpMod
                         ["passive_val"] = orb.PassiveVal,
                         ["evoke_val"] = orb.EvokeVal,
                         ["keywords"] = BuildHoverTips(orb.HoverTips)
-                    });
+                    };
+                    AttachOrbAllowlistedState(row, orb, player, orbs.Count);
+                    orbs.Add(row);
                 }
                 state["orbs"] = orbs;
                 state["orb_slots"] = orbQueue.Capacity;

@@ -218,6 +218,27 @@ namespace MegaCrit.Sts2.Core.Models.Cards
     public sealed class SpoilsMap() : CardModel("SPOILS_MAP") { private int _spoilsActIndex = -1; }
     public sealed class Regret() : CardModel("REGRET") { private int _cardsInHand; public void SetCardsInHand(int v) => _cardsInHand = v; }
 }
+namespace MegaCrit.Sts2.Core.Models
+{
+    public class OrbModel(Entities.Players.Player? owner)
+    {
+        private Entities.Players.Player? _owner = owner;
+    }
+}
+namespace MegaCrit.Sts2.Core.Models.Orbs
+{
+    public sealed class GlassOrb(Entities.Players.Player? owner, decimal value = 4m) : OrbModel(owner)
+    {
+        private decimal _passiveVal = value;
+    }
+    public sealed class DarkOrb(Entities.Players.Player? owner, decimal value = 6m) : OrbModel(owner)
+    {
+        private decimal _evokeVal = value;
+    }
+    public sealed class FrostOrb(Entities.Players.Player owner) : OrbModel(owner);
+    public sealed class LightningOrb(Entities.Players.Player owner) : OrbModel(owner);
+    public sealed class PlasmaOrb(Entities.Players.Player owner) : OrbModel(owner);
+}
 namespace MegaCrit.Sts2.Core.Models.Powers
 {
     public sealed class InterceptPower() : PowerModel("INTERCEPT_POWER")

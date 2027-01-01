@@ -382,6 +382,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.26.0** — [通常イベントのカード報酬](#通常イベントの無作為効果の入力schema-2200)に組ごとの生成経路とフックの対象・作用・判定根拠を加える（`sts2#2946`）。
 - **3.27.0** — [通常イベントのカード報酬](#通常イベントの無作為効果の入力schema-2200)で、本人の有効な卵の対象になる候補に1段強化後の確定表示を加える（`sts2#2948`）。
 - **3.28.0** — [休憩所の料理](#休憩所の料理schema-3280)の除去一覧に `cards[].deck_index` を加え、料理ボタンがある休憩所の `player.deck[]` に `tags` と `is_removable` を出す（`sts2#2294`）。
+- **3.28.0** — [オーブの行](#orb-object)に、グラスの補正前の残りとダークの累積解放値を `internal_state` で加える（`sts2#2766`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -1088,7 +1089,7 @@ Always present at the top level (except `menu`). Contains everything about the l
   "discard_pile": [ /* Pile Card Objects */ ],
   "exhaust_pile": [ /* Pile Card Objects */ ],
   "play_pile": [ /* Pile Card Objects; temporary, during play resolution */ ],
-  "orbs": [ /* Orb Objects */ ],   // Defect only; omitted if orb capacity is 0
+  "orbs": [ /* Orb Objects */ ],   // In combat when orb capacity is positive, for any character
   "orb_slots": 3,
   "orb_empty_slots": 1,
   "pets": [                        // Osty, Wuppy, then the other pets; see availability rules below
@@ -2677,6 +2678,20 @@ false・null・項目なしでは印を付けない。schema 3 で追加した�
   "keywords": [ /* Keyword Objects */ ]
 }
 ```
+
+`player.orbs[]` は本人のキューの個体順。戦闘中でオーブ枠が正のときに `orbs`・
+`orb_slots`・`orb_empty_slots` を返す。schema 3.28.0 から、許可リストに該当する個体の行には
+次の `internal_state` を返す。
+
+| オーブ | `internal_state` のキー | 値と出典 |
+|---|---|---|
+| グラス | `passive_value` | 補正前の残り（数値）。`GlassOrb._passiveVal`。負の集中力との和が 0 以下なら、残りが正でも表示の `passive_val`・`evoke_val` は 0（`GlassOrb.PassiveVal/EvokeVal`、`FocusPower.ModifyOrbValue`）。 |
+| ダーク | `evoke_value` | 累積解放値（数値）。`DarkOrb._evokeVal`。自動効果ごとにその時点の `PassiveVal` を足す。表示の `evoke_val` と同じ値（`DarkOrb.Passive/EvokeVal`）。 |
+
+グラスの残り 0 は数値の `0` を返す。フィールドの読み取りや所有者の照合に失敗した場合は
+該当欄を `null` とし、同じ行の `internal_state.unavailable_reasons` に理由を、トップレベルの
+`warnings` に `player.orbs[<index>].internal_state.<key>` を返す。型を解決できない場合は
+該当欄を省き、警告を返す。フロスト・ライトニング・プラズマは `internal_state` の対象外。
 
 ### Power Object (status effects)
 

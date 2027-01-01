@@ -29,7 +29,7 @@ public static partial class McpMod
     }
 
     private static void AttachAllowlistedState(Dictionary<string, object?> row, string section, object? model,
-        string context)
+        string context, Action? validate = null)
     {
         if (model == null) return;
         Dictionary<string, object?>? values = null;
@@ -45,8 +45,24 @@ public static partial class McpMod
             }
             if (!modelType.IsInstanceOfType(model)) continue;
             values ??= GetOrAddAllowlistedState(row);
-            ReadInternalStateValue(values, entry.Key, () => ReadAllowlistedValue(entry, model), $"{context}.internal_state");
+            ReadInternalStateValue(values, entry.Key, () =>
+            {
+                validate?.Invoke();
+                return ReadAllowlistedValue(entry, model);
+            }, $"{context}.internal_state");
         }
+    }
+
+    private static void AttachOrbAllowlistedState(Dictionary<string, object?> row, OrbModel orb, Player player,
+        int index)
+    {
+        AttachAllowlistedState(row, "orb", orb, $"player.orbs[{index}]", () =>
+        {
+            // OrbCmd.Channel sets the owner, but OrbQueue accepts mutable orbs without checking it.
+            var owner = ReadDeclaredStateField<Player>(orb, typeof(OrbModel), "_owner");
+            if (!ReferenceEquals(owner, player))
+                throw new InvalidOperationException("OrbModel._owner がこの Player と一致しない");
+        });
     }
 
     private static Dictionary<string, object?> GetOrAddAllowlistedState(Dictionary<string, object?> row)

@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Saves.Runs;
@@ -38,8 +39,8 @@ public static partial class McpMod
     // 生成物そのものの検査: section・キー・型名・備考の形と、隠す情報を指さないこと。
     private static void RunGeneratedTableContract()
     {
-        var sections = new HashSet<string> { "card", "relic", "power", "player", "battle", "run" };
-        Check(StateAllowlist.Length == 38, "許可リストは 38 項目");
+        var sections = new HashSet<string> { "card", "relic", "power", "player", "battle", "run", "orb" };
+        Check(StateAllowlist.Length == 40, "許可リストは 40 項目");
         Check(!StateAllowlist.Any(e => e.Key == "wongo_points"), "ラン中に読まれない wongo_points は出さない（cosmetic）");
         foreach (var e in StateAllowlist)
         {
@@ -459,6 +460,84 @@ public static partial class McpMod
         manager.State = null;
     }
 
+    private static void RunOrbContract()
+    {
+        BeginStateWarnings();
+        var player = new Player();
+        Dictionary<string, object?> OrbRow(OrbModel orb, int index)
+        {
+            var row = new Dictionary<string, object?> { ["passive_val"] = 0m, ["evoke_val"] = 0m };
+            AttachOrbAllowlistedState(row, orb, player, index);
+            return row;
+        }
+
+        const string passive = "passive_value";
+        const string evoke = "evoke_value";
+        var entries = StateAllowlist.Where(e => e.Section == "orb").ToArray();
+        Check(entries.Length == 2, "オーブの許可リストはグラスとダークの 2 個のフィールドだけ");
+        foreach (var (type, member, key) in new[]
+                 {
+                     (typeof(GlassOrb), "_passiveVal", passive),
+                     (typeof(DarkOrb), "_evokeVal", evoke)
+                 })
+        {
+            var entry = entries.Single(e => e.Key == key);
+            Check(entry.ModelType == type.FullName && entry.DeclaringType == type.FullName && entry.Member == member
+                && entry.Kind == StateMemberKind.Field && entry.Converter == StateValueConverter.Decimal
+                && entry.Markdown == StateMarkdown.Never, $"{type.Name} の宣言フィールドは JSON の decimal 値だけ");
+        }
+
+        var glass = OrbRow(new GlassOrb(player, 2m), 0);
+        var emptyGlass = OrbRow(new GlassOrb(player, 0m), 1);
+        Check(Equals(glass["passive_val"], 0m) && Equals(glass["evoke_val"], 0m)
+            && Internal(glass).Count == 1 && Equals(Internal(glass)[passive], 2m)
+            && Internal(emptyGlass).Count == 1 && Equals(Internal(emptyGlass)[passive], 0m),
+            "同じ 0/0 表示でもグラス個体それぞれの残りを返す");
+        var dark = OrbRow(new DarkOrb(player, 18m), 2);
+        Check(Internal(dark).Count == 1 && Equals(Internal(dark)[evoke], 18m)
+            && Equals(Internal(OrbRow(new DarkOrb(player), 3))[evoke], 6m), "ダークの累積値と初期値を個体ごとに返す");
+        Check(FormatAllowlistedState(glass, "orb") == "" && FormatAllowlistedState(dark, "orb") == "",
+            "Markdown に内部値を足さない");
+        Check(new OrbModel[] { new FrostOrb(player), new LightningOrb(player), new PlasmaOrb(player) }
+            .All(orb => !OrbRow(orb, 4).ContainsKey("internal_state")) && _stateWarnings.Count == 0,
+            "対象外のオーブには内部値も警告も付けない");
+
+        void CheckUnavailable(OrbModel orb, int index, string key, string reason)
+        {
+            BeginStateWarnings();
+            var values = Internal(OrbRow(orb, index));
+            Check(values.ContainsKey(key) && values[key] == null && Reasons(values)?[key].Contains(reason) == true,
+                $"{key} の未確認理由に {reason} を含める");
+            Check(_stateWarnings.Single().StartsWith($"player.orbs[{index}].internal_state.{key}:"),
+                "警告で失敗した個体と欄を示す");
+        }
+        CheckUnavailable(new DarkOrb(new Player()), 2, evoke, "一致しない");
+        CheckUnavailable(new GlassOrb(null), 3, passive, "_owner");
+
+        var glassEntry = entries.Single(e => e.Key == passive);
+        int entryIndex = Array.IndexOf(StateAllowlist, glassEntry);
+        try
+        {
+            StateAllowlist[entryIndex] = glassEntry with { Member = "_renamed" };
+            CheckUnavailable(new GlassOrb(player), 0, passive, "MissingFieldException");
+            Check(Equals(Internal(OrbRow(new DarkOrb(player, 12m), 1))[evoke], 12m),
+                "グラスが読めなくても次のダークは読める");
+            StateAllowlist[entryIndex] = glassEntry with { Converter = StateValueConverter.Int };
+            CheckUnavailable(new GlassOrb(player), 0, passive, "Decimal");
+        }
+        finally { StateAllowlist[entryIndex] = glassEntry; }
+
+        BeginStateWarnings();
+        _allowlistTypes[glassEntry.ModelType] = null;
+        try
+        {
+            Check(!OrbRow(new GlassOrb(player), 0).ContainsKey("internal_state")
+                && _stateWarnings.Single().StartsWith($"player.orbs[0].internal_state.{passive}: 型 {glassEntry.ModelType}"),
+                "宣言型を解決できないときは欄を付けず警告にする");
+        }
+        finally { _allowlistTypes.Remove(glassEntry.ModelType); }
+    }
+
     private static void RunReaderGuardContract()
     {
         BeginStateWarnings();
@@ -562,6 +641,13 @@ public static partial class McpMod
         int playerBuilderEnd = builder.IndexOf("return state;", playerBuilder, StringComparison.Ordinal);
         Check(builder[playerBuilder..playerBuilderEnd].Contains("AttachPlayerAllowlistedState(state, player);"),
             "共通のローカル player ビルダーで、渡された Player に許可リストの項目を付ける");
+        string playerSource = builder[playerBuilder..playerBuilderEnd];
+        int orbLoop = playerSource.IndexOf("foreach (var orb in orbQueue.Orbs)", StringComparison.Ordinal);
+        int orbRead = playerSource.IndexOf("AttachOrbAllowlistedState(row, orb, player, orbs.Count);", StringComparison.Ordinal);
+        int orbAdd = playerSource.IndexOf("orbs.Add(row);", StringComparison.Ordinal);
+        int orbPublish = playerSource.IndexOf("state[\"orbs\"] = orbs;", StringComparison.Ordinal);
+        Check(orbLoop >= 0 && orbLoop < orbRead && orbRead < orbAdd && orbAdd < orbPublish,
+            "キューの個体順で許可リストを既存の行に付けて公開する");
         string potionContext = Source("McpMod.BattlePotionRewardContext.cs");
         Check(potionContext.Contains("var screen = result.GetValueOrDefault(\"state_type\") as string;")
             && potionContext.Contains("battle.ContainsKey(PotionRewardContextKey)")
@@ -625,6 +711,7 @@ public static partial class McpMod
         RunModifierContract();
         RunPlayerBattleContract();
         RunPlayerCombatIdContract();
+        RunOrbContract();
         RunReaderGuardContract();
         RunMarkdownContract();
         RunWiringContract();

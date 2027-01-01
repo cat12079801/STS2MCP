@@ -520,9 +520,15 @@
  },
  "DarkOrb._evokeVal": {
   "class": "public",
-  "note": "Passive のたびに増える発動値",
+  "note": "蓄積した解放値。DarkOrb.EvokeVal がそのまま表示しており、初期値 6 に Passive ごとの表示自動効果を足す（自動効果が 0 なら加算は 0）。解放値に集中力を重ねて足さない",
   "json_key": "evoke_value",
-  "effect": "EvokeVal"
+  "effect": "EvokeVal",
+  "section": "orb",
+  "type_full": "MegaCrit.Sts2.Core.Models.Orbs.DarkOrb",
+  "kind": "field",
+  "cs_type": "decimal",
+  "converter": "Decimal",
+  "markdown": "Never"
  },
  "DecimillipedeSegment._deadState": {
   "class": "static/derived",
@@ -781,9 +787,15 @@
  },
  "GlassOrb._passiveVal": {
   "class": "public",
-  "note": "Passive のたびに減る値",
+  "note": "集中力の補正前の残り。負の集中力との和が 0 以下なら PassiveVal と EvokeVal はともに 0。初期値 4 から表示自動効果が正の Passive ごとに 1 減る（下限 0）ので、公開された発動を追えば数えられる",
   "json_key": "passive_value",
-  "effect": "Passive・PassiveVal"
+  "effect": "Passive・PassiveVal",
+  "section": "orb",
+  "type_full": "MegaCrit.Sts2.Core.Models.Orbs.GlassOrb",
+  "kind": "field",
+  "cs_type": "decimal",
+  "converter": "Decimal",
+  "markdown": "Never"
  },
  "GoldenCompass._goldenPathAct": {
   "class": "public",
