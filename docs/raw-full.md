@@ -383,6 +383,7 @@ and changing the meaning or shape of an existing field is MAJOR.
 - **3.27.0** — [通常イベントのカード報酬](#通常イベントの無作為効果の入力schema-2200)で、本人の有効な卵の対象になる候補に1段強化後の確定表示を加える（`sts2#2948`）。
 - **3.28.0** — [休憩所の料理](#休憩所の料理schema-3280)の除去一覧に `cards[].deck_index` を加え、料理ボタンがある休憩所の `player.deck[]` に `tags` と `is_removable` を出す（`sts2#2294`）。
 - **3.28.0** — [オーブの行](#orb-object)に、グラスの補正前の残りとダークの累積解放値を `internal_state` で加える（`sts2#2766`）。
+- **3.28.0** — [通常イベントのデッキ追加](#通常イベントのデッキ追加フックschema-3280)で、変化・博物館の呪い・ガラクタの山の札に行ごとのフック検査を加える（`sts2#3032`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -4679,13 +4680,7 @@ MOD は、付与があって戦闘の山に無い札（`CardModel.CombatState` �
 `upgrade_after` は本人を設定した候補の写しを1段強化・確定したデッキ表示。抽選や生成後強化と条件が重なる札も
 原形に対して1つだけ返す。 `upgrade_thresholds` は通常の強化抽選が有効な組だけに出す。
 
-変化と固定候補の札形はフック適用前。 `CardPileCmd.Add` と `CardCmd.Transform` が呼ぶ
-`TryModifyCardBeingAddedToDeck`、`TryModifyCardBeingAddedToDeckLate`、`AfterCardChangedPiles`、
-`AfterCardChangedPilesLate` のいずれかを上書きするランのリスナー、または外部のランフック購読がある場合は
-`known: false` を返す。候補は返し、理由を変化では `transformations.hooks`、博物館とガラクタの山の札では
-`card_candidates.hooks` に入れる。リスナーは `RunState.IterateHookListeners` の
-戦闘外の構成に従って調べ、`RunState.Dominion` も含める。各フックの発動条件は試行せず、付随効果のリスナーも含めて保留する。
-例えば `BingBong.AfterCardChangedPiles` はデッキに入った札を複製し、`FrozenEgg.TryModifyCardBeingAddedToDeck` は適格なパワー札を強化する。
+変化と直接追加の候補はフック適用前の札形を返す。追加時の作用は[行ごとの検査欄](#通常イベントのデッキ追加フックschema-3280)で確認できる。
 
 札報酬の基礎候補もフック適用前。各組を行の `index`・`source` と `group_index`（配列の0始まりの位置）で識別する。
 
@@ -4730,6 +4725,34 @@ MOD は、付与があって戦闘の山に無い札（`CardModel.CombatState` �
 `RelicFactory.PullNextRelicFromFront` を使う行はレリック候補を未取得とする。
 戦闘の結果に依存する `BattlewornDummy.Resume` と `PunchOff.Fight` も、選択前から結果を確定できない理由を返す。
 次の皿のような即時効果の後に続く新しいページは、そのページの現在の選択肢から読む。
+
+#### 通常イベントのデッキ追加フック（schema 3.28.0）
+
+`transformations` の6行と、博物館の呪い・ガラクタの山の札の `card_candidates` の行が対象。
+各欄は `random_effect_inputs` の直下にある。
+
+| 欄 | 意味 |
+|---|---|
+| `hook_check` | 整数の `version: 1`、`complete`、`issues[]`。 `complete` は `issues` が空のときだけ真。各 issue は `target_kind/model_id/owner_id/position/code` を持つ。外部のラン購読は `run_subscriber / external_subscriber`、読めない対象は `inspection_failed` |
+| `hook_effects[]` | `target_kind/model_id/owner_id/position/method/effect/verdict/reason_code`。対象と上書きメソッドの順で、同じ証拠は1回だけ返す。 `effect` は `on_acquire`、該当がなければ空配列 |
+| `hooks_clear` | 検査が完了し、全明細が `inactive` のときだけ真。偽の理由は `transformations.hooks` または `card_candidates.hooks`。 `known` は、候補などの別の欠測を含めて `unavailable_reasons` が空のときだけ真 |
+
+所持品と札の位置はカード報酬の検査と同じ。 `owner_id` はプレイヤー ID の文字列で、既存の札・付与・レリック・瓶は
+各一覧で区別する。取得前の `candidate_card`、`candidate_enchantment` と博物館の `relic_offer` の位置は `null`。
+
+`CardCmd.Transform` と `CardPileCmd.Add` が共通で使う `TryModifyCardBeingAddedToDeck`、`AfterCardChangedPiles` と
+それぞれの `Late` を検査する。 `CardPileCmd.Add` を使う博物館、ガラクタの山、裁判の先行する疑念の追加では
+`ShouldAddToDeck` と `AfterAddToDeckPrevented` も検査する。候補と付与の追加後通知、2枚変化で先に入る札、裁判の疑念と
+そこから届く候補を調べる。 `MuseumOfTorture.ViewDisplay/TakeRelic` では表示名とホバーを展示品に照合し、先に入る
+`ObsidianVice`、`Thumbscrew`、`TormentousCollar` も調べる。
+
+`SpoilsMap.AfterCardChangedPiles` が別個体ですぐ戻ることを根拠に、型と所有関係を確認した既存デッキの戦利品の地図に
+`inactive / different_card` を返す。候補自身の通知は `unresolved / candidate_notification`。
+本人の有効なレリックの作用は `unresolved` とし、`BookOfFiveRings` は `heal_on_acquire`、
+`LuckyFysh` は `gold_on_acquire`、`BingBong` は `duplicate_on_acquire`、`DarkstonePeriapt` は `curse_max_hp`、
+`MoltenEgg/ToxicEgg/FrozenEgg` は `egg_upgrade`、`FresnelLens` は `enchantment`。
+未対応の上書きは `unsupported_override`、対象の照合に失敗した上書きは `unidentified_target`。
+既知のレリックだけで作用を説明できる場合は従来の理由文を返す。Markdown では検査の完了、対象、作用と根拠を表示する。
 
 #### 通常イベントの選択肢キーと致死の印（schema 2.24.0）
 

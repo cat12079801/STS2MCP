@@ -96,6 +96,8 @@ namespace MegaCrit.Sts2.Core.Models.Relics
     public sealed class BigMushroom() : TestRelic("BIG_MUSHROOM");
     public sealed class FragrantMushroom() : TestRelic("FRAGRANT_MUSHROOM");
     public sealed class ObsidianVice() : TestRelic("OBSIDIAN_VICE");
+    public sealed class Thumbscrew() : TestRelic("THUMBSCREW");
+    public sealed class TormentousCollar() : TestRelic("TORMENTOUS_COLLAR");
     public sealed class Anchor() : TestRelic("ANCHOR");
     public sealed class HappyFlower() : TestRelic("HAPPY_FLOWER");
     public sealed class Strawberry() : TestRelic("STRAWBERRY")

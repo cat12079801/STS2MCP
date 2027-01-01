@@ -184,6 +184,7 @@ public static partial class McpMod
     /// 3.27.0: event card rewards expose finalized one-step upgrades for candidates matching the owner's active eggs (sts2#2948).
     /// 3.28.0: Cook exposes deck positions in its removal grid and removal inputs at the rest site (sts2#2294).
     /// 3.28.0: player.orbs[].internal_state exposes the Glass and Dark orb counters (sts2#2766).
+    /// 3.28.0: event transformations and direct card additions expose per-target deck entry hook checks (sts2#3032).
     public const string StateSchema = "3.28.0";
 
     /// <summary>

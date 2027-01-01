@@ -16,15 +16,6 @@ namespace STS2_MCP;
 
 public static partial class McpMod
 {
-    // CardPileCmd.Add and CardCmd.Transform both run these hooks on deck additions.
-    private static readonly IReadOnlySet<string> EventDeckAdditionHooks = new HashSet<string>(StringComparer.Ordinal)
-    {
-        nameof(AbstractModel.TryModifyCardBeingAddedToDeck),
-        nameof(AbstractModel.TryModifyCardBeingAddedToDeckLate),
-        nameof(AbstractModel.AfterCardChangedPiles),
-        nameof(AbstractModel.AfterCardChangedPilesLate)
-    };
-
     private enum EventCardRewardContext { NoRewardSet, CustomNullRoom }
 
     private sealed record EventCardReward(CardCreationOptions Options, int Draw, int Choose,
@@ -110,38 +101,6 @@ public static partial class McpMod
         InspectEventCardRewardHooks(listeners, player, rewards, populations, rows, issues);
         if (inputs.GetValueOrDefault("reward_batches") is int batches && batches > 1)
             reasons["card_rewards.later_batches"] = "Later batches follow a reward choice that can change the run.";
-    }
-
-    private static void CheckEventCardHooks(Player owner, Dictionary<string, string> reasons, string field,
-        IReadOnlySet<string>? hooks = null, string effects = "deck addition")
-    {
-        try
-        {
-            if (HasEventCardHooks(owner, hooks ?? EventDeckAdditionHooks))
-                reasons[field] = $"An active model or external subscriber can change {effects}.";
-        }
-        catch (Exception)
-        {
-            reasons[field] = $"The active hooks for {effects} could not be verified.";
-        }
-    }
-
-    // Inspect stock listener types only. RunState.IterateHookListeners also invokes
-    // ModHelper's subscriber delegates, which must not run during observation.
-    private static bool HasEventCardHooks(Player owner, IReadOnlySet<string> hooks)
-    {
-        if (CountModHookSubscribers("_runHookSubscribers") > 0) return true;
-        var run = (RunState)owner.RunState;
-        IEnumerable<AbstractModel> models = run.Modifiers.Cast<AbstractModel>().Concat(run.RunModels).Concat(run.BadgeModels);
-        if (run.Dominion is { } dominion) models = models.Append(dominion);
-        foreach (var player in run.Players.Where(player => player.IsActiveForHooks))
-        {
-            var deck = player.Deck?.Cards ?? throw new InvalidOperationException("Hook owner deck is unavailable.");
-            models = models.Concat(deck).Concat(deck.Select(card => card.Enchantment).OfType<AbstractModel>())
-                .Concat(player.Relics.Where(relic => !relic.IsMelted)).Concat(player.Potions);
-        }
-        return models.Any(model => model.GetType().GetMethods().Any(method => hooks.Contains(method.Name) &&
-            method.DeclaringType != typeof(AbstractModel) && method.GetBaseDefinition().DeclaringType == typeof(AbstractModel)));
     }
 
     private static EventCardReward[] ReadEventCardRewardRules(Dictionary<string, object?> inputs, int index,

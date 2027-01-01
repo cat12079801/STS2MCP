@@ -396,8 +396,6 @@
   `Reflections.TouchAMirror`、`WelcomeToWongos.Leave` の候補をデッキ位置で結ぶ。降格後の再強化と
   `CardModel.FinalizeUpgradeInternal` 後の表示も返す。`CardFactory.GetDefaultTransformationOptions` の戦闘外候補は元個体ごとに多重度を返す。
   ポーション・固定品・カード報酬の候補を公開する。人形の候補は `DollRoom._dolls` の固定集合から読む。
-  変化・博物館とガラクタの山の札では、`CardPileCmd.Add` / `CardCmd.Transform` のデッキ追加フックに
-  関わるリスナーがいると、候補とともに `known: false` と理由を返す。
   [JSON 契約とゲーム側の出典](raw-full.md#通常イベントの無作為効果の入力schema-2200)
   滑りやすい橋の乗り越える行（schema 2.24.0、`cat12079801/sts2#1879`）は、`SlipperyBridge._randomCardToLose` の
   デッキ位置と ID を、行のホバーの札・タイトルの変数・除去可否と照合して出し、デッキ行に `tags/is_removable` を付ける。
@@ -412,6 +410,11 @@
 - **グラス・ダークのオーブ内部値**（schema 3.28.0、`cat12079801/sts2#2766`）は、戦闘中の本人の `player.orbs[]` に、
   グラスの補正前の残り `internal_state.passive_value` とダークの累積解放値 `internal_state.evoke_value` を個体ごとに加える。
   [JSON 契約とゲーム側の出典](raw-full.md#orb-object)
+- **通常イベントのデッキ追加フック**（schema 3.28.0、`cat12079801/sts2#3032`）は、変化・博物館の呪い・ガラクタの山の札に
+  `random_effect_inputs.hook_check`、`hook_effects`、`hooks_clear` を返す。既存デッキの戦利品の地図は
+  `SpoilsMap.AfterCardChangedPiles` が別個体ですぐ戻るため `inactive`。候補自身の通知、作用を持つレリック、
+  未確認の対象や外部購読があれば行に理由を返す。
+  [公開欄と判定の根拠](raw-full.md#通常イベントのデッキ追加フックschema-3280)
 - **通常イベントの選択肢キーと致死の印**（schema 2.24.0、`cat12079801/sts2#1879`）は、エンシェントを除く全通常イベントで、
   本人の現在のページと照合できた行に `text_key` を出す（初期以外のページ・登録の無いイベントを含む。ロック行は付与・デッキ効果の対象イベントだけ）。
   全行に `will_kill_player` を出す。ゲームがボタンを赤く点滅させる `EventOption.WillKillPlayer` を本人で評価した値で、述語の無い行は `null`、

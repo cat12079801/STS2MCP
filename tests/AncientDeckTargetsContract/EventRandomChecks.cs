@@ -3,6 +3,8 @@ using System.Text.Json;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Events;
@@ -47,6 +49,7 @@ public static partial class McpMod
             TransformationOptions = [alternate], StarCost = "X", Attached = enchantment
         };
         var cap = new CardModel("ASCENDERS_BANE", CardType.Curse) { MaxUpgradeLevel = 0, Eternal = true };
+        enchantment.Card = multi;
         var player = new Player(new CardPile([single, multi, cap])) { RunState = run };
         run.Players = [player];
         foreach (var card in player.Deck!.Cards)
@@ -70,6 +73,20 @@ public static partial class McpMod
                 TextKey = canonical.Id.Entry + ".pages." + key
             }).ToArray();
             ui.Buttons = local.CurrentOptions.Select(option => new NEventOptionButton(option) { Event = local }).ToArray();
+        }
+
+        void ShowMuseum(MuseumOfTorture museum, RelicModel relic)
+        {
+            Show(museum, new MuseumOfTorture { CanonicalInstance = museum, Shown = relic }, "DISPLAY.options.TAKE");
+            var description = new LocString("description") { RawText = "{Relic}" };
+            description.Variables.Add("Relic", relic.Title.GetFormattedText());
+            var option = local.CurrentOptions[0] with
+            {
+                Description = description,
+                HoverTips = [new HoverTip(relic.Id.Entry, relic.Title.GetFormattedText(), "Relic description", relic)]
+            };
+            local.CurrentOptions = [option];
+            ui.Buttons = [new NEventOptionButton(option) { Event = local }];
         }
 
         (JsonElement Options, JsonElement Deck, string Markdown) Read(Player? reading = null,
@@ -201,19 +218,21 @@ public static partial class McpMod
         var empty = new Player(new CardPile([])) { RunState = run };
         Show(conveyor, new EndlessConveyor { CanonicalInstance = conveyor }, "INITIAL.options.OBSERVE_CHEF", "ALL.options.JELLY_LIVER");
         local.Owner = empty;
+        run.Players = [empty];
         var zero = Read(empty);
         Check(Known(Inputs(zero.Options)) && Indices(Inputs(zero.Options), "upgrade_deck_indices").Length == 0
             && Known(Inputs(zero.Options, 1)) && Inputs(zero.Options, 1).GetProperty("transformations").GetArrayLength() == 0,
             "known zero upgrades and zero transformation origins");
         var one = new Player(new CardPile([multi])) { RunState = run };
         local.Owner = one;
+        run.Players = [one];
         multi.Owner = one;
         multi.Pile = one.Deck;
         Check(Indices(Inputs(Read(one).Options), "upgrade_deck_indices").SequenceEqual(new[] { 0 }),
             "one eligible already upgraded card can advance a level");
         multi.Owner = player;
         multi.Pile = player.Deck;
-        enchantment.Card = multi;
+        run.Players = [player];
 
         var courier = new PotionCourier();
         Show(courier, new PotionCourier { CanonicalInstance = courier }, "INITIAL.options.RANSACK");
@@ -240,8 +259,8 @@ public static partial class McpMod
         Check(Inputs(trash.Options).GetProperty("card_candidates").GetArrayLength() == 2
             && Inputs(trash.Options, 1).GetProperty("relic_candidates").GetArrayLength() == 2, "fixed pools are read without a draw");
         var museum = new MuseumOfTorture();
-        Show(museum, new MuseumOfTorture { CanonicalInstance = museum }, "DISPLAY.options.TAKE");
-        Check(Inputs(Read().Options).GetProperty("card_candidates")[0].GetProperty("id").GetString() == "DOUBT",
+        ShowMuseum(museum, ModelDb.Relic<ObsidianVice>());
+        Check(Known(Inputs(Read().Options)) && Inputs(Read().Options).GetProperty("card_candidates")[0].GetProperty("id").GetString() == "DOUBT",
             "museum applies its modifier predicate");
 
         var automaton = new InfestedAutomaton();
@@ -282,12 +301,17 @@ public static partial class McpMod
         player.Relics = [moltenEgg];
         Check(Inputs(Read().Options).GetProperty("transformations").GetRawText() == transformationPool,
             "the Molten Egg leaves the base forms of transformation candidates intact");
-        foreach (var relic in new RelicModel[] { bingBong, new FrozenEgg(), new LateDeckReplacement() })
+        foreach (var relic in new RelicModel[] { bingBong, new FrozenEgg { Owner = player }, new LateDeckReplacement { Owner = player } })
         {
             player.Relics = [relic];
             var option = Read().Options[0];
             var input = option.GetProperty("random_effect_inputs");
-            Check(HookUncertain(input, "transformations.hooks")
+            bool described = relic is LateDeckReplacement
+                ? !HookUncertain(input, "transformations.hooks") && input.GetProperty("hook_effects").EnumerateArray().Any(row =>
+                    row.GetProperty("method").GetString() == "TryModifyCardBeingAddedToDeckLate" &&
+                    row.GetProperty("reason_code").GetString() == "unsupported_override")
+                : HookUncertain(input, "transformations.hooks");
+            Check(!Known(input) && Reason(input, "transformations.hooks") && described
                 && input.GetProperty("transformations").GetArrayLength() == 2
                 && option.GetProperty("deck_effect_targets").GetProperty("known").GetBoolean(),
                 $"{relic.Id.Entry} makes transformation outcomes uncertain while keeping manual targets and base candidates");
@@ -298,7 +322,12 @@ public static partial class McpMod
         bingBong.IsMelted = false;
         player.Relics = [];
         run.Dominion = new LatePileChange();
-        Check(HookUncertain(Inputs(Read().Options), "transformations.hooks"), "Dominion's late pile hook is included");
+        var late = Inputs(Read().Options);
+        Check(!Known(late) && Reason(late, "transformations.hooks") && !HookUncertain(late, "transformations.hooks") &&
+            late.GetProperty("hook_effects").EnumerateArray().Any(row => row.GetProperty("target_kind").GetString() == "dominion" &&
+                row.GetProperty("method").GetString() == "AfterCardChangedPilesLate" &&
+                row.GetProperty("reason_code").GetString() == "unsupported_override"),
+            "Dominion's late pile hook is included");
         run.Dominion = null;
         Check(Known(Inputs(Read().Options)), "ordinary transformations recover after a listener leaves");
 
@@ -309,7 +338,7 @@ public static partial class McpMod
         var sources = innocent.GetProperty("transformations");
         Check(Missing(verdict.Options) && Known(innocent)
             && innocent.EnumerateObject().Select(field => field.Name).ToHashSet().SetEquals(
-                new[] { "source", "unavailable_reasons", "transformations", "known" })
+                new[] { "source", "unavailable_reasons", "transformations", "hook_check", "hook_effects", "hooks_clear", "known" })
             && innocent.GetProperty("source").GetString() == "Trial.NondescriptInnocent"
             && sources.EnumerateArray().Select(row => (row.GetProperty("deck_index").GetInt32(), row.GetProperty("card_id").GetString()))
                 .SequenceEqual(verdict.Options[1].GetProperty("deck_effect_targets").GetProperty("rows").EnumerateArray()
@@ -341,7 +370,7 @@ public static partial class McpMod
             Inputs(heapWithBing.Options).GetProperty("card_candidates").GetRawText(),
             "the Molten Egg leaves the base forms of fixed candidates intact");
         player.Relics = [bingBong];
-        Show(museum, new MuseumOfTorture { CanonicalInstance = museum }, "DISPLAY.options.TAKE");
+        ShowMuseum(museum, ModelDb.Relic<ObsidianVice>());
         var museumWithBing = Inputs(Read().Options);
         Check(HookUncertain(museumWithBing, "card_candidates.hooks")
             && museumWithBing.GetProperty("card_candidates")[0].GetProperty("id").GetString() == "DOUBT",

@@ -30,6 +30,9 @@ public static partial class McpMod
         };
         var hookIssues = definition.Kind == EventRandomKind.CardRewards
             ? new List<Dictionary<string, object?>>() : null;
+        var entryHooks = definition.Kind is EventRandomKind.Transform or EventRandomKind.Curse or EventRandomKind.TrashCards
+            ? new EventDeckEntryHookCheck() : null;
+        bool addsDoubt = definition.Source == "Trial.NondescriptInnocent";
         void Fail(string field, Exception error)
         {
             reasons[field] = Flatten($"{error.GetType().Name}: {error.Message}");
@@ -41,6 +44,11 @@ public static partial class McpMod
         {
             path = "owner";
             var owner = localEvent.Owner ?? throw new InvalidOperationException("Local event owner is unavailable.");
+            if (entryHooks != null)
+            {
+                path = "run_context";
+                entryHooks.InspectRoster(localEvent, owner, canReject: definition.Kind != EventRandomKind.Transform || addsDoubt);
+            }
             path = "candidates";
             if (definition.Reason != null)
                 reasons["effect"] = definition.Reason;
@@ -75,9 +83,12 @@ public static partial class McpMod
                     break;
                 case EventRandomKind.Transform:
                     path = "transformations";
-                    CheckEventCardHooks(owner, reasons, "transformations.hooks");
-                    if (deck == null) Fail(deckPath, deckError ?? new InvalidOperationException("Deck is unavailable."));
-                    else AttachEventTransformations(option, inputs, deck, owner, Fail);
+                    if (deck == null)
+                    {
+                        entryHooks!.Fail(deckPath);
+                        Fail(deckPath, deckError ?? new InvalidOperationException("Deck is unavailable."));
+                    }
+                    else AttachEventTransformations(option, inputs, deck, owner, entryHooks!, addsDoubt, Fail);
                     break;
                 case EventRandomKind.Potion:
                 case EventRandomKind.UncommonPotion:
@@ -88,15 +99,19 @@ public static partial class McpMod
                     break;
                 case EventRandomKind.Curse:
                     path = "card_candidates";
-                    CheckEventCardHooks(owner, reasons, "card_candidates.hooks");
-                    inputs["card_candidates"] = BuildEventCardCandidates(ModelDb.CardPool<CurseCardPool>()
+                    try { entryHooks!.InspectMuseumOffer(localEvent, shownOption, owner); }
+                    catch (Exception ex)
+                    {
+                        entryHooks!.Fail("relic_offer");
+                        Warn($"event.options[{index}].random_effect_inputs.relic_offer", ex);
+                    }
+                    inputs["card_candidates"] = BuildEventCardCandidates(entryHooks!.ReadCandidates(ModelDb.CardPool<CurseCardPool>()
                         .GetUnlockedCards(owner.UnlockState, owner.RunState.CardMultiplayerConstraint)
-                        .Where(card => card.CanBeGeneratedByModifiers), owner);
+                        .Where(card => card.CanBeGeneratedByModifiers), owner), owner);
                     break;
                 case EventRandomKind.TrashCards:
                     path = "card_candidates";
-                    CheckEventCardHooks(owner, reasons, "card_candidates.hooks");
-                    inputs["card_candidates"] = BuildEventCardCandidates(ReadTrashHeapPool<CardModel>("Cards"), owner);
+                    inputs["card_candidates"] = BuildEventCardCandidates(entryHooks!.ReadCandidates(ReadTrashHeapPool<CardModel>("Cards"), owner), owner);
                     break;
                 case EventRandomKind.TrashRelics:
                     path = "relic_candidates";
@@ -126,9 +141,11 @@ public static partial class McpMod
         catch (Exception ex)
         {
             if (hookIssues != null) AddEventCardHookIssue(hookIssues, "inspection_failed", path);
+            entryHooks?.Fail(path);
             Fail(path, ex);
         }
         if (hookIssues != null) FinishEventCardRewardHookCheck(inputs, hookIssues, reasons);
+        entryHooks?.Finish(inputs, reasons, definition.Kind == EventRandomKind.Transform ? "transformations.hooks" : "card_candidates.hooks");
         if (definition.Kind == EventRandomKind.ChestRewards) reasons["relic_candidates"] = RelicBagUnavailable;
         inputs["known"] = reasons.Count == 0;
         option["random_effect_inputs"] = inputs;
@@ -292,16 +309,27 @@ public static partial class McpMod
     }
 
     private static void AttachEventTransformations(Dictionary<string, object?> option, Dictionary<string, object?> inputs,
-        PublishedDeck deck, Player player, Action<string, Exception> fail)
+        PublishedDeck deck, Player player, EventDeckEntryHookCheck hooks, bool addsDoubt, Action<string, Exception> fail)
     {
         if (option.GetValueOrDefault("deck_effect_targets") is not Dictionary<string, object?> targets ||
             targets.GetValueOrDefault("known") is not true ||
             targets.GetValueOrDefault("rows") is not List<Dictionary<string, object?>> origins)
         {
+            hooks.Fail("deck_effect_targets");
             fail("deck_effect_targets", new InvalidOperationException("Transformation selector targets are unavailable."));
             return;
         }
 
+        if (addsDoubt)
+        {
+            try { hooks.InspectTrialAddition(targets, player); }
+            catch (Exception ex)
+            {
+                hooks.Fail(EventPendingAdditionsKey);
+                fail(EventPendingAdditionsKey, ex);
+            }
+        }
+        bool sequential = targets.GetValueOrDefault("required_count") is int count && count > 1;
         var rows = new List<Dictionary<string, object?>>();
         foreach (var origin in origins)
         {
@@ -313,13 +341,19 @@ public static partial class McpMod
                 ["candidates"] = null
             };
             rows.Add(row);
+            string path = $"transformations[{i}].candidates";
             try
             {
-                row["candidates"] = BuildEventCardCandidates(
-                    CardFactory.GetDefaultTransformationOptions(
-                        (CardModel)ShallowCloneMethod.Invoke(deck.Cards[i], null)!, isInCombat: false), player);
+                var originCopy = (CardModel)ShallowCloneMethod.Invoke(deck.Cards[i], null)!;
+                var candidates = hooks.ReadCandidates(CardFactory.GetDefaultTransformationOptions(originCopy, isInCombat: false),
+                    player, mayAlreadyBeInDeck: sequential);
+                row["candidates"] = BuildEventCardCandidates(candidates, player);
             }
-            catch (Exception ex) { fail($"transformations[{i}].candidates", ex); }
+            catch (Exception ex)
+            {
+                hooks.Fail(path);
+                fail(path, ex);
+            }
         }
         inputs["transformations"] = rows;
     }

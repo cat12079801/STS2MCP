@@ -205,6 +205,13 @@ namespace MegaCrit.Sts2.Core.Models.Relics
             => throw STS2_MCP.EventCardRewardHookProbe.Executed();
     }
 
+    public sealed class DarkstonePeriapt : RelicModel
+    {
+        public override ModelId Id => new("DARKSTONE_PERIAPT");
+        public override Task AfterCardChangedPiles(CardModel card, PileType oldPile, AbstractModel? clonedBy)
+            => throw STS2_MCP.EventCardRewardHookProbe.Executed();
+    }
+
     public sealed partial class FresnelLens
     {
         public override bool TryModifyCardRewardOptionsLate(Player player, List<CardCreationResult> cards, CardCreationOptions options)

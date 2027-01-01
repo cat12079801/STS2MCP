@@ -72,10 +72,13 @@ public static partial class McpMod
     private static readonly ConcurrentDictionary<Type, EventCardHookOverride[]> EventCardHookOverrideCache = new();
 
     private static EventCardHookOverride[] ReadEventCardHookOverrides(Type type)
+        => ReadEventCardHookOverrides(type, EventCardRewardHooks);
+
+    private static EventCardHookOverride[] ReadEventCardHookOverrides(Type type, IEnumerable<EventCardHook> hooks)
     {
         const BindingFlags declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly | BindingFlags.ExactBinding;
         var overrides = new List<EventCardHookOverride>();
-        foreach (var hook in EventCardRewardHooks)
+        foreach (var hook in hooks)
         {
             var baseMethod = typeof(AbstractModel).GetMethod(hook.Method, declared, null, hook.Parameters, null)
                 ?? throw new MissingMethodException(nameof(AbstractModel), hook.Method);
@@ -102,6 +105,13 @@ public static partial class McpMod
                 (reward.Context == EventCardRewardContext.CustomNullRoom) != (reward.Destination == "reward"))
                 AddEventCardHookIssue(issues, "inspection_failed", "group_context", group);
         }
+        return ReadEventCardHookRoster(localEvent, owner, issues,
+            () => !rewards.Any(reward => reward.DiscardedPotion != null) || owner.Creature.CombatState == null);
+    }
+
+    private static List<EventCardHookListener> ReadEventCardHookRoster(EventModel localEvent, Player owner,
+        List<Dictionary<string, object?>> issues, Func<bool>? verifyContext = null)
+    {
         try
         {
             if (CountModHookSubscribers("_runHookSubscribers") != 0)
@@ -119,7 +129,7 @@ public static partial class McpMod
             {
                 if (run.CurrentRoom is not EventRoom room || !ReferenceEquals(room.LocalMutableEvent, localEvent) ||
                     !owner.IsActiveForHooks || run.Players.Count(player => ReferenceEquals(player, owner)) != 1 ||
-                    (rewards.Any(reward => reward.DiscardedPotion != null) && owner.Creature.CombatState != null))
+                    verifyContext?.Invoke() == false)
                     AddEventCardHookIssue(issues, "inspection_failed", "run_context");
             }
             catch (Exception)
@@ -313,12 +323,7 @@ public static partial class McpMod
                 if (candidate && !ownEntryNotification && previouslyAcquired && verdict == "unresolved" && verified)
                     reason = "earlier_acquisition";
                 verdicts[hook.Method] = verdict;
-                var effectRow = target.ToRow();
-                effectRow["method"] = hook.Method;
-                effectRow["effect"] = effect;
-                effectRow["verdict"] = verdict;
-                effectRow["reason_code"] = reason;
-                effects.Add(effectRow);
+                effects.Add(EventCardHookEffect(target, hook.Method, effect, verdict, reason));
             }
         }
         catch (Exception)
@@ -413,6 +418,17 @@ public static partial class McpMod
     private static List<Dictionary<string, object?>> Effects(Dictionary<string, object?> row)
         => (List<Dictionary<string, object?>>)row["hook_effects"]!;
 
+    private static Dictionary<string, object?> EventCardHookEffect(EventCardHookTarget target, string method,
+        string effect, string verdict, string reason)
+    {
+        var row = target.ToRow();
+        row["method"] = method;
+        row["effect"] = effect;
+        row["verdict"] = verdict;
+        row["reason_code"] = reason;
+        return row;
+    }
+
     private static void AddEventCardHookIssue(List<Dictionary<string, object?>> issues, string code, string targetKind,
         int? position = null, string? modelId = null, string? ownerId = null)
     {
@@ -428,7 +444,7 @@ public static partial class McpMod
         if (groups is not { Count: > 0 } && issues.Count == 0)
             AddEventCardHookIssue(issues, "inspection_failed", "card_rewards");
         bool complete = issues.Count == 0;
-        inputs["hook_check"] = new Dictionary<string, object?> { ["version"] = 1, ["complete"] = complete, ["issues"] = issues };
+        inputs["hook_check"] = EventCardHookCheck(issues);
 
         var summaries = issues.Select(issue => $"inspection {DescribeEventCardHookTarget(issue)}: {issue["code"]}").ToList();
         if (groups != null)
@@ -449,6 +465,9 @@ public static partial class McpMod
         reasons["card_rewards.hooks"] = $"{headline} {string.Join("; ", summaries)}";
     }
 
+    private static Dictionary<string, object?> EventCardHookCheck(List<Dictionary<string, object?>> issues)
+        => new() { ["version"] = 1, ["complete"] = issues.Count == 0, ["issues"] = issues };
+
     private static string DescribeEventCardHookTarget(Dictionary<string, object?> row)
     {
         string position = row["position"] is int index ? $"[{index}]" : "";
@@ -463,14 +482,24 @@ public static partial class McpMod
         sb.AppendLine($"    - Hook check: {(check["complete"] is true ? "complete" : "incomplete")}");
         foreach (var issue in (List<Dictionary<string, object?>>)check["issues"]!)
             sb.AppendLine($"      - {DescribeEventCardHookTarget(issue)}: {issue["code"]}");
+        if (inputs.TryGetValue("hooks_clear", out var clear))
+        {
+            sb.AppendLine($"    - Deck addition: {(clear is true ? "hooks clear" : "hooks unresolved")}");
+            FormatEventCardHookEffectsMarkdown(sb, Effects(inputs));
+        }
         if (inputs.GetValueOrDefault("card_rewards") is not List<Dictionary<string, object?>> groups) return;
         foreach (var group in groups)
         {
             sb.AppendLine($"    - Group {group["group_index"]}: {group["creation_source"]}, {group["reward_context"]}, " +
                 $"{(group["hooks_clear"] is true ? "hooks clear" : "hooks unresolved")}");
-            foreach (var effect in Effects(group))
-                sb.AppendLine($"      - {DescribeEventCardHookTarget(effect)}.{effect["method"]}: " +
-                    $"{effect["effect"]}, {effect["verdict"]} ({effect["reason_code"]})");
+            FormatEventCardHookEffectsMarkdown(sb, Effects(group));
         }
+    }
+
+    private static void FormatEventCardHookEffectsMarkdown(StringBuilder sb, List<Dictionary<string, object?>> effects)
+    {
+        foreach (var effect in effects)
+            sb.AppendLine($"      - {DescribeEventCardHookTarget(effect)}.{effect["method"]}: " +
+                $"{effect["effect"]}, {effect["verdict"]} ({effect["reason_code"]})");
     }
 }

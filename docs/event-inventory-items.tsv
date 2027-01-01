@@ -137,7 +137,7 @@ computed:CardFactory.CreateForMerchant	exposed	item	core	MegaCrit.Sts2.Core.Fact
 computed:CardFactory.CreateForReward	exposed	item	ironclad	MegaCrit.Sts2.Core.Factories/CardFactory.cs:90	7	0			
 computed:CardFactory.CreateRandomCardForTransform	exposed	item	ironclad	MegaCrit.Sts2.Core.Factories/CardFactory.cs:178	2	0			
 computed:CardFactory.FilterForCombat	exposed	item	core	MegaCrit.Sts2.Core.Factories/CardFactory.cs:160	0	0			McpMod.GenerationPool.cs:28,McpMod.GenerationPool.cs:30,McpMod.GenerationPool.cs:32,McpMod.GenerationPool.cs:35,McpMod.GenerationPool.cs:94
-computed:CardFactory.GetDefaultTransformationOptions	exposed	item	core	MegaCrit.Sts2.Core.Factories/CardFactory.cs:171	0	0			McpMod.EventRandomInputs.cs:319,McpMod.PickupTransformCandidates.cs:29,McpMod.TransformationOptions.cs:47,McpMod.TransformationOptionsTable.cs:13
+computed:CardFactory.GetDefaultTransformationOptions	exposed	item	core	MegaCrit.Sts2.Core.Factories/CardFactory.cs:171	0	0			McpMod.EventDeckEntryHooks.cs:63,McpMod.EventRandomInputs.cs:348,McpMod.PickupTransformCandidates.cs:29,McpMod.TransformationOptions.cs:47,McpMod.TransformationOptionsTable.cs:13
 computed:CardFactory.GetDistinctForCombat	exposed	item	ironclad	MegaCrit.Sts2.Core.Factories/CardFactory.cs:120	17	15			
 computed:CardFactory.GetForCombat	exposed	item	ironclad	MegaCrit.Sts2.Core.Factories/CardFactory.cs:141	4	1			
 computed:Hook.ModifyAttackHitCount	exposed	item	ironclad	MegaCrit.Sts2.Core.Hooks/Hook.cs:1366	1	0			
