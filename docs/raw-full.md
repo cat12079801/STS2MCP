@@ -2974,6 +2974,7 @@ registry に無い札は `CARD_ID (uid unknown) from +1`、読取失敗は `null
 | `player` | ローカルの `player` 本体 | `Player.ExtraFields`（`ExtraPlayerFields`）と `Player`（本人の戦闘個体 ID） |
 | `battle` | `battle` 本体 | `CombatState` |
 | `run` | パエルの歯を所持するランの `run` 本体 | `RunState` |
+| `orb` | 戦闘中の本人の `player.orbs[]`（グラスとダークの行だけ） | `GlassOrb`・`DarkOrb` |
 
 形と読み方:
 
@@ -3018,6 +3019,8 @@ registry に無い札は `CARD_ID (uid unknown) from +1`、読取失敗は `null
 | `player` | `card_shop_removals_used` | int | `ExtraPlayerFields.CardShopRemovalsUsed` | ショップでカードを除去した回数（除去の値段が上がる） |
 | `player` | `combat_id` | uint \| null | `Player.Creature` → `Creature.CombatId` | 現在の戦闘で味方が 2 体以上いるときの [本人の戦闘個体 ID](#本人の戦闘個体-idschema-1190) |
 | `run` | `modifier_ids` | string[] \| null | `RunState.Modifiers` | 適用中の修飾子 ID。適用順と重複を保持（schema 1.13.0） |
+| `orb` | `passive_value` | decimal | `GlassOrb._passiveVal` | グラスの補正前の残り（schema 3.28.0）。集中力で表示が 0 でも実値を出す。[オーブの行](#orb-object) |
+| `orb` | `evoke_value` | decimal | `DarkOrb._evokeVal` | ダークの累積解放値（schema 3.28.0）。[オーブの行](#orb-object) |
 | `battle` | `ally_combat_ids` | uint[] | `CombatState._allies` | 味方側のクリーチャー（プレイヤー・ペット・マルチプレイの味方） |
 | `battle` | `escaped_creature_ids` | uint[] | `CombatState._escapedCreatures` | 逃げた敵（`CreatureEscaped`） |
 
@@ -4558,7 +4561,7 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
   条件は、強化が `IsUpgradable`、変化が `Type != Quest` かつデッキの中で `IsTransformable`。羞恥は `Shame.MaxUpgradeLevel` が 0 なので加わらない。
   この2行の `rows` は足される前のデッキの対象で、足される札を含まない。`rows` と `eligible` の札の合計が要求枚数以下なら、
   `FromDeckForUpgrade/FromDeckForTransformation` は一覧を開かずに全部を返す。足される札の条件かデッキを読めなければ `known: false, rows: []`、`pending_additions: null` と理由。
-  札が入るときのフックの適用前の値。変化の行は、フックを持つリスナーがあるときの欠測を `random_effect_inputs` の `transformations.hooks` に出す。
+  札が入るときのフックの適用前の値。変化の行は、追加時のフックの検査を `random_effect_inputs` の `hook_check`・`hook_effects`・`hooks_clear` に出す（[通常イベントのデッキ追加フック](#通常イベントのデッキ追加フックschema-3280)）。
   強化の行は `random_effect_inputs` を持たず、フックの有無を示さない。
 - 現在の部屋と `EventRoom.LocalMutableEvent.CanonicalInstance/Owner` を照合し、`NEventOptionButton.Event/Option` と
   `EventModel._currentOptions[index]` の参照を検査する。枚数の可変値は初期化済みの `EventModel._dynamicVars` を読む。
@@ -4594,6 +4597,7 @@ v0.114.0（`sts2-ae309f85`）。`ModelDb.AllEvents/AllSharedEvents` と `ActMode
 上の効果を提示するページと、鍛冶ボタンを表示する休憩所の `player.deck[]` には `tags`（`CardModel.Tags` の enum 値順の名前配列）、
 `is_removable` と `is_transformable`（`CardModel.IsRemovable/IsTransformable`）が付く。
 通常店で除去枠が在庫ありの場合は、同じ本人のデッキに `tags` と `is_removable` が付く。
+料理ボタンがある休憩所でも、鍛冶ボタンの有無によらず同じ2欄が付く（schema 3.28.0、[休憩所の料理](#休憩所の料理schema-3280)）。
 鍛冶の有効状態は `rest_site.options[].is_enabled`、価格・在庫は `shop.items[]` の除去枠を参照する。
 出典は `SmithRestSiteOption.IsEnabled/OnSelect` と `MerchantCardRemovalEntry.IsStocked/DoCardRemoval`。
 

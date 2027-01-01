@@ -15,7 +15,7 @@ env DOTNET_ROOT=/opt/homebrew/opt/dotnet@9/libexec \
 
 確かめること:
 
-- `internal_state` へ出す生成項目は 38 件。section は card / relic / power / player / battle / run のいずれかで、分類表の備考が残る。宣言型はモデルの型かその入れ子。
+- `internal_state` へ出す生成項目は 40 件。section は card / relic / power / player / battle / run / orb のいずれかで、分類表の備考が残る。宣言型はモデルの型かその入れ子。
   隠す情報（乱数・`RelicGrabBag`・`PlayerOdds`・山・エンシェントの提示の前の中身）を指さない、同じ section・キーが同じ行に 2 つ当たらない
 - カード: 基底の 9 項目の既定値（null は参照が無い・未設定の実値）、複製元の uid は同じ読み取りの山の行と同じ、山に無いカードには uid を振らず null・理由・warnings、
   combat_id の無い対象は null と理由でほかの項目は残る、キーワードは列挙の値の順、派生（Rampage など）の項目は派生の行だけ
