@@ -118,6 +118,11 @@ namespace MegaCrit.Sts2.Core.Entities.RestSite
     {
         public void OnSelect() { }
     }
+
+    public sealed class CookRestSiteOption
+    {
+        public void OnSelect() { }
+    }
 }
 
 namespace Godot

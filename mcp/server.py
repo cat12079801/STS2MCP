@@ -260,6 +260,8 @@ async def get_game_state(format: str = "markdown") -> str:
     schema 3.26.0 では、イベントのカード報酬に random_effect_inputs.hook_check と、各 card_rewards[] の
     creation_source、reward_context、group_index、hook_effects、hooks_clear を出す。
     schema 3.27.0 では、本人の有効な卵に対応する強化可能な候補にも card_rewards[].candidates[].upgrade_after を出す。
+    schema 3.28.0 では、休憩所の料理で開く除去一覧に card_select.cards[].deck_index、
+    料理ボタンのある休憩所の player.deck[] に tags と is_removable を出す。
     schema 1.17.0 は表示中の対象エンシェント6候補に event.options[].deck_targets を出す。
     各行は player.deck の位置・ID と対応し、候補ごとの札の判定と既存のエンチャント ID を持つ。
     schema 1.18.0 は無色ポーションを持つ戦闘に player.colorless_potion_generation_pool を出す。

@@ -171,7 +171,7 @@ Every state response (anything with a `state_type`: `menu`, the multiplayer `err
   "mod_commit": "2de67cd",  // Git commit built from ("<sha>-dirty" from an edited tree); null if unknown
   "game_version": "v0.115.0", // release_info.json version; null if unavailable
   "game_commit": "5b7e59a8",  // release_info.json commit; null if unavailable
-  "schema": "3.27.0",      // Contract version (semver) — see below
+  "schema": "3.28.0",      // Contract version (semver) — see below
   "schema_version": 12,     // Deprecated integer, frozen at 12 — see below
   "scenario_capabilities": { "setup_guard": 1, "selection_uid": 1, "potion_availability": 1 }
 }
@@ -187,7 +187,7 @@ sent to one would run unchecked.
 The verification build adds `relic_select_setup: 1` for [the A/B relic selection capture](dev-console.md#レリック選択の採取ケース).
 `-p:AncientDialogueVerification=true` adds `ancient_dialogue_setup: 1` for [the Ancient dialogue capture](dev-console.md#エンシェントの複数行会話の採取準備).
 
-`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.27.0"`). This section is
+`schema` is the contract version as semantic versioning (`MAJOR.MINOR.PATCH`, currently `"3.28.0"`). This section is
 the canonical statement of the rules; the other documents point here.
 
 - **MAJOR** — a backward-incompatible change: an existing field's meaning, type or shape changes; a field, action, enum
@@ -208,7 +208,7 @@ to one of them still moves `schema` by the ordinary rules for what changed: addi
 and changing the meaning or shape of an existing field is MAJOR.
 
 `1.0.0` is exactly the contract of `schema_version` 12. The Markdown header shows both:
-`mod 0.4.0+<commit> · schema 3.27.0 (schema_version 12)`. Since `1.0.0`:
+`mod 0.4.0+<commit> · schema 3.28.0 (schema_version 12)`. Since `1.0.0`:
 
 - **1.1.0** — `battle.enemies[].combat_state` covers GremlinMerc (`has_spoken`) and KinPriest (`speech_used`)
   (`cat12079801/sts2#1065`). See [敵の台詞の印](#敵の台詞の印schema-110).
@@ -381,6 +381,7 @@ and changing the meaning or shape of an existing field is MAJOR.
   祝福から開く削除一覧に[デッキ位置](#取得時のデッキ選択の位置schema-350)を加える（`sts2#2783`）。
 - **3.26.0** — [通常イベントのカード報酬](#通常イベントの無作為効果の入力schema-2200)に組ごとの生成経路とフックの対象・作用・判定根拠を加える（`sts2#2946`）。
 - **3.27.0** — [通常イベントのカード報酬](#通常イベントの無作為効果の入力schema-2200)で、本人の有効な卵の対象になる候補に1段強化後の確定表示を加える（`sts2#2948`）。
+- **3.28.0** — [休憩所の料理](#休憩所の料理schema-3280)の除去一覧に `cards[].deck_index` を加え、料理ボタンがある休憩所の `player.deck[]` に `tags` と `is_removable` を出す（`sts2#2294`）。
 
 `schema_version` is **deprecated**: the integer remains frozen at `12` for legacy clients and recorder metadata. Its history: it was bumped when an existing field or action changed meaning or
 was removed, and also for **6**, **7**, **8**, **9**, **10**, **11** and **12**: additive contracts that a client treated as
@@ -5263,6 +5264,27 @@ v0.115.0 の `CardSelectCmd` では、鏡・歯・クッキーは適格数がそ
 一覧の出典が未確定なら `card_select.unavailable_reasons.deck_index`、候補の紐付けが未確定なら
 行の `deck_index: null` と `unavailable_reasons.deck_index` を返し、警告にも理由を載せる。
 確定後は新しいデッキの位置を読み直す。Markdown は候補の画面位置と対応するデッキ位置を表示する。
+
+#### 休憩所の料理（schema 3.28.0）
+
+Blitz と部屋の移動中を除き、`rest_site.options[]` に `id: "COOK"` かつ `has_button: true` の行があると、本人の
+`player.deck[]` に `tags`（`CardModel.Tags` の enum 値順の名前配列）と
+`is_removable`（`CardModel.IsRemovable`）が付く。料理の有効状態は `options[].is_enabled` を参照する。
+鍛冶ボタンがあれば従来どおり強化プレビュー・変化可否も出る。
+デッキ全体を照合できなければ応答の最上位の `unavailable_reasons` に失敗したパスを返し、
+個々のタグ・除去可否を読めなければ、その値を `null` にして行の `unavailable_reasons` に理由を返す。
+
+休憩所の `NDeckCardSelectScreen` では、本人の戦闘外の `decision_context` が
+`rest_site_option/CookRestSiteOption/OnSelect` と `FromDeckForRemoval` を示すとき、候補の
+`cards[].deck_index` に同じ応答の `player.deck[].index` を返す。`FromDeckGeneric` は外側の selector に
+`FromDeckForRemoval` がある場合に限る。所有者・パイル・実札の参照を照合するため、同名・同強化の札も区別できる。
+候補の照合に一つでも失敗すると全候補の `deck_index` が `null` になり、画面と失敗行の
+`unavailable_reasons.deck_index` に理由が付く。開き元や本人を確認できない場合は画面側に理由が付く。
+部屋の移動中と Blitz では位置を出さない。操作には画面順の `index` を使う。
+
+出典（`sts2-370a9fc5`）は `CookRestSiteOption.OptionId/IsEnabled/OnSelect`、
+`CardSelectCmd.FromDeckForRemoval/FromDeckGeneric`、`CardModel.Tags/IsRemovable`。
+`FromDeckForRemoval` は呪いを先に並べるため、候補順とデッキ順は異なりうる。
 
 #### 開いている付与画面（schema 2.16.0）
 

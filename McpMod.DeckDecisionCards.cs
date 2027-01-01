@@ -133,15 +133,20 @@ public static partial class McpMod
         if (run.GameMode == GameMode.Blitz || RunManager.Instance.IsChangingRooms || !ReferenceEquals(player.RunState, run))
             return;
 
-        bool smith = state.GetValueOrDefault("state_type") is "rest_site"
+        var restOptions = state.GetValueOrDefault("state_type") is "rest_site"
             && state.GetValueOrDefault("rest_site") is Dictionary<string, object?> rest
-            && rest.GetValueOrDefault("options") is List<Dictionary<string, object?>> options
-            && options.Any(option => option.GetValueOrDefault("id") is "SMITH" && option.GetValueOrDefault("has_button") is true);
+            ? rest.GetValueOrDefault("options") as List<Dictionary<string, object?>>
+            : null;
+        bool HasRestButton(string id) => restOptions?.Any(option =>
+            option.GetValueOrDefault("id") is string optionId && optionId == id
+                && option.GetValueOrDefault("has_button") is true) == true;
+        bool smith = HasRestButton("SMITH");
+        bool cook = HasRestButton("COOK");
         bool removal = state.GetValueOrDefault("state_type") is "shop"
             && state.GetValueOrDefault("shop") is Dictionary<string, object?> shop
             && shop.GetValueOrDefault("items") is List<Dictionary<string, object?>> items
             && items.Any(item => item.GetValueOrDefault("category") is "card_removal" && item.GetValueOrDefault("is_stocked") is true);
-        if (!smith && !removal) return;
+        if (!smith && !cook && !removal) return;
 
         string path = "player.deck";
         try

@@ -376,6 +376,123 @@ public static partial class McpMod
 
         Console.WriteLine($"Empty Cage deck selection: {Checks - cageChecks} checks passed (included in CardSelectContract)");
 
+        int cookChecks = Checks;
+        var cookRoom = new RestSiteRoom();
+        run.CurrentRoom = cookRoom;
+        foreach (bool headless in new[] { false, true })
+        {
+            var cook = OpenContext("FromDeckForRemoval", "rest_site_option", "CookRestSiteOption", null, "OnSelect");
+            var decision = DeckDecision!;
+            CardModel[] candidates = [clumsy, strike, sameStrike];
+            Dictionary<string, object?> ReadCook(params CardModel[] cards)
+            {
+                if (!headless)
+                {
+                    var screen = new NDeckCardSelectScreen(new NCardGrid(cards));
+                    screen.SetPrefs(2, 2);
+                    return Read(screen);
+                }
+
+                _headlessRun = new HeadlessRunView();
+                try
+                {
+                    var grid = new HeadlessGrid("FromDeckGeneric", cards, [], 2, 2,
+                        Cancelable: true, ManualConfirm: true, Preview: false, null, null, null, null);
+                    var result = new Dictionary<string, object?>();
+                    AttachHeadlessGrid(result, run, grid);
+                    return (Dictionary<string, object?>)result["card_select"]!;
+                }
+                finally { _headlessRun = null; }
+            }
+
+            static bool HasDeckIndexReason(Dictionary<string, object?> row)
+                => row.GetValueOrDefault("unavailable_reasons") is Dictionary<string, string> reasons
+                    && reasons.ContainsKey("deck_index");
+
+            void UnconfirmedCook(string reason)
+            {
+                var observed = ReadCook(candidates);
+                Check(Rows(observed).All(row => !row.ContainsKey("deck_index")) && HasDeckIndexReason(observed), reason);
+            }
+
+            void RejectPartialCook(CardModel[] cards, int failedRow, string reason)
+            {
+                var observed = ReadCook(cards);
+                var rows = Rows(observed);
+                Check(rows.All(row => row.ContainsKey("deck_index") && row["deck_index"] == null)
+                    && HasDeckIndexReason(observed) && HasDeckIndexReason(rows[failedRow]), reason);
+            }
+
+            var opened = ReadCook(candidates);
+            Match(opened, 2, 0, 1);
+            Check(Equals(opened["required_count"], 2), "Cook exposes the fixed two-card requirement");
+            var twoCandidates = ReadCook(strike, sameStrike);
+            Match(twoCandidates, 0, 1);
+            Check(Equals(twoCandidates["selected_count"], 0) && twoCandidates["can_confirm"] is false,
+                "Cook exposes both candidates before either is selected");
+            if (headless)
+                Check(twoCandidates["can_cancel"] is true, "headless Cook exposes the cancelable grid");
+            decision["selector"] = "FromDeckGeneric";
+            decision["outer_selectors"] = new List<string> { "FromDeckForRemoval" };
+            Match(ReadCook(candidates), 2, 0, 1);
+            decision["outer_selectors"] = new List<string>();
+            UnconfirmedCook("Cook requires a removal selector, not standalone FromDeckGeneric");
+            decision["selector"] = "FromDeckForUpgrade";
+            UnconfirmedCook("Cook rejects an unrelated selector");
+            decision["selector"] = "FromDeckForRemoval";
+
+            foreach (string field in new[] { "kind", "method" })
+            {
+                var expected = cook[field];
+                cook[field] = "other";
+                UnconfirmedCook($"Cook requires the matching opener {field}");
+                cook[field] = expected;
+            }
+            cook["model_type"] = "CloneRestSiteOption";
+            var other = ReadCook(candidates);
+            Check(Rows(other).All(row => !row.ContainsKey("deck_index")) && !HasDeckIndexReason(other),
+                "another known rest site option remains outside the deck-index contract");
+            cook["model_type"] = "CookRestSiteOption";
+            decision.Remove("opener");
+            UnconfirmedCook("an unreadable opener leaves the rest site deck selection unconfirmed");
+            decision["opener"] = cook;
+            decision["chooser_player_id"] = "2";
+            UnconfirmedCook("Cook rejects another chooser");
+            decision["chooser_player_id"] = "1";
+            decision["known"] = false;
+            UnconfirmedCook("Cook requires a known decision context");
+            decision["known"] = true;
+            decision["screen"] = "other";
+            UnconfirmedCook("Cook requires the deck decision context");
+            decision["screen"] = "deck";
+            decision["in_combat"] = true;
+            UnconfirmedCook("Cook requires an out-of-combat decision context");
+            decision["in_combat"] = false;
+            RunManager.Instance.IsChangingRooms = true;
+            UnconfirmedCook("Cook rejects a room transition");
+            RunManager.Instance.IsChangingRooms = false;
+
+            RejectPartialCook([clumsy, strike, copy], 2, "a display-identical copy invalidates the Cook join");
+            RejectPartialCook([clumsy, strike, strike], 1, "a duplicate grid reference invalidates the Cook join");
+            cageDeck[1] = strike;
+            RejectPartialCook([clumsy, strike], 1, "a duplicate deck reference invalidates the Cook join");
+            cageDeck[1] = sameStrike;
+            sameStrike.Owner = run.Players[1];
+            RejectPartialCook(candidates, 2, "another owner's card invalidates the Cook join");
+            sameStrike.Owner = player;
+            sameStrike.Pile = null;
+            RejectPartialCook(candidates, 2, "an unverified pile invalidates the Cook join");
+            sameStrike.Pile = player.Deck;
+
+            run.CurrentRoom = new AbstractRoom();
+            Check(Rows(ReadCook(candidates)).All(row => !row.ContainsKey("deck_index")), "Cook requires a rest site");
+            run.CurrentRoom = cookRoom;
+            run.GameMode = GameMode.Blitz;
+            Check(Rows(ReadCook(candidates)).All(row => !row.ContainsKey("deck_index")), "Cook adds no deck indices in Blitz");
+            run.GameMode = GameMode.Standard;
+        }
+        Console.WriteLine($"Cook deck selection: {Checks - cookChecks} checks passed (included in CardSelectContract)");
+
         // PreservedFog.AfterObtained: FromDeckForRemoval(3) lists curses first and leaves Eternal cards out.
         int fogChecks = Checks;
         var defend = new CardModel("DEFEND") { Owner = player };

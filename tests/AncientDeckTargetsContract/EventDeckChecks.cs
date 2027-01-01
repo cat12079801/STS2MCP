@@ -388,6 +388,46 @@ public static partial class McpMod
         Check(smith[4].GetProperty("upgrade_preview").GetProperty("description").GetString() == "Next level 2"
             && smith[4].GetProperty("tags").GetArrayLength() == 2 && smith[4].GetProperty("is_upgradable").GetBoolean()
             && !smith[0].TryGetProperty("upgrade_preview", out _), "Smith shares next-step deck display");
+
+        var cook = new Dictionary<string, object?> { ["id"] = "COOK", ["has_button"] = false, ["is_enabled"] = false };
+        var restOptions = new List<Dictionary<string, object?>>
+        {
+            new() { ["id"] = "HEAL", ["has_button"] = true }
+        };
+        ((Dictionary<string, object?>)rest["rest_site"]!)["options"] = restOptions;
+        var beforeCook = new Dictionary<string, object?>();
+        rest["player"] = beforeCook;
+        AddDeckState(beforeCook, player, inCombat: false);
+        var cookDeck = (List<Dictionary<string, object?>>)beforeCook["deck"]!;
+        AttachRestOrShopDeckFields(rest, run, player);
+        Check(!cookDeck[0].ContainsKey("tags"), "Heal alone adds no deck fields");
+        restOptions.Add(cook);
+        AttachRestOrShopDeckFields(rest, run, player);
+        Check(!cookDeck[0].ContainsKey("is_removable"), "Cook requires a button");
+        cook["has_button"] = true;
+        cards[4].FailTagsRead = true;
+        cards[4].FailRemovalRead = true;
+        AttachRestOrShopDeckFields(rest, run, player);
+        Check(cookDeck[0]["is_removable"] is true && cookDeck[5]["is_removable"] is false
+            && (cookDeck[0]["tags"] as string[])!.SequenceEqual(["Strike"])
+            && cookDeck.All(row => !row.ContainsKey("upgrade_preview") && !row.ContainsKey("is_transformable")),
+            "a Cook button without Smith exposes only the removal fields, even if disabled");
+        Check(cookDeck[4].ContainsKey("tags") && cookDeck[4]["tags"] == null
+            && cookDeck[4].ContainsKey("is_removable") && cookDeck[4]["is_removable"] == null
+            && cookDeck[4]["unavailable_reasons"] is Dictionary<string, string> cookReasons
+            && cookReasons.ContainsKey("tags") && cookReasons.ContainsKey("is_removable"),
+            "unreadable Cook inputs have a reason for each field");
+        cards[4].FailTagsRead = false;
+        cards[4].FailRemovalRead = false;
+        AddDeckState(beforeCook, player, inCombat: false);
+        cookDeck = (List<Dictionary<string, object?>>)beforeCook["deck"]!;
+        cards[4].Owner = null;
+        AttachRestOrShopDeckFields(rest, run, player);
+        Check(cookDeck.All(row => !row.ContainsKey("is_removable"))
+            && rest["unavailable_reasons"] is Dictionary<string, string> restReasons
+            && restReasons.ContainsKey("player.deck[4].owner"), "an unverified deck owner blocks all Cook fields");
+        cards[4].Owner = player;
+
         var beforeShop = new Dictionary<string, object?>();
         AddDeckState(beforeShop, player, inCombat: false);
         var removal = new Dictionary<string, object?> { ["category"] = "card_removal", ["is_stocked"] = false, ["price"] = 75 };

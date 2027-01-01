@@ -48,10 +48,10 @@ public static partial class McpMod
     }
 
     private static Player? ReadDeckEffectSelectionPlayer(NCardGridSelectionScreen screen, RunState run, Player? player,
-        Dictionary<string, object?> decision, out string? unavailable, out bool ancientRemoval)
+        Dictionary<string, object?> decision, out string? unavailable, out bool completeDeckJoin)
     {
         unavailable = null;
-        ancientRemoval = false;
+        completeDeckJoin = false;
         if (run.GameMode == GameMode.Blitz) return null;
 
         var room = run.CurrentRoom;
@@ -77,11 +77,21 @@ public static partial class McpMod
         bool shop = room is MerchantRoom && screen is NDeckCardSelectScreen;
         bool smith = room is RestSiteRoom && screen is NDeckUpgradeSelectScreen;
         var opener = decision.GetValueOrDefault("opener") as Dictionary<string, object?>;
+        bool cook = false;
+        if (room is RestSiteRoom && screen is NDeckCardSelectScreen)
+        {
+            if (opener?.GetValueOrDefault("model_type") is not string { Length: > 0 } modelType)
+            {
+                unavailable = "Could not identify decision_context.opener for the rest site deck selection.";
+                return null;
+            }
+            cook = modelType is nameof(CookRestSiteOption);
+        }
         // The Ancient rooms can also open other grids. Only a record for the
         // matching relic opts those screens into the deck-position contract.
         bool tooth = canonical is Pael && screen is NDeckCardSelectScreen
             && IsPickupRelicOpener(opener, nameof(PaelsTooth), "PAELS_TOOTH");
-        ancientRemoval = screen is NDeckCardSelectScreen
+        bool ancientRemoval = screen is NDeckCardSelectScreen
             && ((canonical is Darv && IsPickupRelicOpener(opener, nameof(EmptyCage), "EMPTY_CAGE"))
                 || (canonical is Vakuu && IsPickupRelicOpener(opener, nameof(PreservedFog), "PRESERVED_FOG"))
                 || (canonical is Neow && (IsPickupRelicOpener(opener, nameof(PreciseScissors), "PRECISE_SCISSORS")
@@ -89,7 +99,7 @@ public static partial class McpMod
         bool cookie = canonical is Tezcatara && screen is NDeckUpgradeSelectScreen
             && IsPickupRelicOpener(opener, nameof(YummyCookie), "YUMMY_COOKIE");
         var pickup = MatchAncientPickup(screen, run, decision);
-        if (!shop && !smith && !tooth && !ancientRemoval && !cookie && pickup == null && !eventOptions.Any(ScreenMatches))
+        if (!shop && !smith && !cook && !tooth && !ancientRemoval && !cookie && pickup == null && !eventOptions.Any(ScreenMatches))
             return null;
 
         unavailable = "The screen has no matching local, out-of-combat deck selection context.";
@@ -115,6 +125,20 @@ public static partial class McpMod
                 || opener.GetValueOrDefault("method") is not nameof(SmithRestSiteOption.OnSelect)
                 || decision.GetValueOrDefault("selector") is not upgrade)
                 return null;
+        }
+        else if (cook)
+        {
+            if (opener.GetValueOrDefault("kind") is not "rest_site_option"
+                || opener.GetValueOrDefault("method") is not nameof(CookRestSiteOption.OnSelect))
+            {
+                unavailable = "decision_context.opener does not identify CookRestSiteOption.OnSelect.";
+                return null;
+            }
+            if (!RemovalSelector())
+            {
+                unavailable = "decision_context.selector and outer_selectors do not identify FromDeckForRemoval.";
+                return null;
+            }
         }
         else
         {
@@ -153,6 +177,7 @@ public static partial class McpMod
             }
         }
         unavailable = null;
+        completeDeckJoin = cook || ancientRemoval;
         return player;
     }
 

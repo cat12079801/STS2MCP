@@ -182,7 +182,8 @@ public static partial class McpMod
     /// 3.25.0: Neow's PreciseScissors and PrecariousShears offer deck targets and removal selection deck indices (sts2#2783).
     /// 3.26.0: event card rewards expose generation context and per-group hook effects (sts2#2946).
     /// 3.27.0: event card rewards expose finalized one-step upgrades for candidates matching the owner's active eggs (sts2#2948).
-    public const string StateSchema = "3.27.0";
+    /// 3.28.0: Cook exposes deck positions in its removal grid and removal inputs at the rest site (sts2#2294).
+    public const string StateSchema = "3.28.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to
