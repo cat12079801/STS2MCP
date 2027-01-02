@@ -4314,7 +4314,10 @@ Pick one card to add to your deck. Appears after claiming a card reward, or dire
 
 読めない欄は `null` で、例えば `epochs.EVENT2_EPOCH` や `deck.can_spiral` の欠測理由は `read_failed`。
 既出 ID の列挙が途中で失敗した場合は `visited_event_ids` 全体が `null` になる。
-本人・ランの参照やセッションを確認できない場合は全項目が未確認になる。
+本人・ランの参照やセッションを確認できない場合は全項目が未確認になる。その理由は、ゲームモードの値が未知なら `game_mode_unreadable`、
+セッションの種類を確かめられなければ `session_unavailable`、進行中のランと一致しなければ `run_mismatch`、本人と一致しなければ
+`local_player_mismatch`、この確認の途中で例外が出たら `run_scope_unreadable`。
+恒久札の写しを作れないときは、`deck` の各欄が `deck_copy_failed` になる。
 恒久デッキの照合失敗は `published_deck_unverified`、所持レリックの照合失敗は `owned_relics_unverified`。
 Markdown は地域・ラン全体の既出・3 Epoch の解放状態・欠測理由を表示する。
 輝く合唱団のレリックの袋、部屋・イベントの並び、次の抽選、乱数、入室前のエンシェントの相手は非公開。
