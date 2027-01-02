@@ -888,6 +888,7 @@ public static partial class McpMod
         // so this is the single most load-bearing line for planning card picks - it used
         // to be JSON-only, which made it invisible to the markdown workflow.
         FormatMapBossMarkdown(sb, map);
+        FormatMapEventContextMarkdown(sb, map);
 
         // Only said when false: the usual map takes a choice; the field is absent when NMapScreen.Instance is missing.
         if (map.GetValueOrDefault("travel_enabled") is false)

@@ -132,7 +132,7 @@ public static partial class McpMod
     };
 
     // 通常の internal_state と別の形で出す専用 reader のキー。
-    // CardModel.Enchantment（付加したエンチャントは札のホバーで見える。戦闘のカード詳細では enchantment、提示中の対象エンシェントでは deck_targets.rows[].enchantment_id、対象品が提示中か本人が所持する通常店では shop.pickup_deck.rows[].enchantment を出す。付加なしは null、読めない場合は対象の観測を未観測にする（sts2#1348、sts2#1927））
+    // CardModel.Enchantment（付加したエンチャントは札のホバーで見える。戦闘のカード詳細では enchantment、提示中の対象エンシェントでは deck_targets.rows[].enchantment_id、対象品が提示中か本人が所持する通常店では shop.pickup_deck.rows[].enchantment を出す。付加なしは null、読めない場合は対象の観測を未観測にする（sts2#1348、sts2#1927）。map.event_context では既存付与を CanEnchant の判定に使う。）
     private const string AncientDeckEnchantmentIdKey = "enchantment_id";
     // CardModel._lastStarsSpent（戦闘の手札・4 パイルの星 X 札の star_cost_state.last_stars_spent。CardModel.SpendStars と CardCmd.AutoPlay が保存した LastStarsSpent を読む。公開された個体の支払い・自動プレイ時の星から確定できる）
     private const string StarXLastStarsSpentKey = "last_stars_spent";
@@ -174,8 +174,10 @@ public static partial class McpMod
     private const string CombatPetsKey = "pets";
     // RelicModel._dynamicVars（所持品の player.relics[].vars と同じ初期化済みの集合を読む。候補が未初期化の正規モデルなら、CanonicalVars から作る一時集合を使い、モデルには代入しない。表示中の Strawberry・Pear・Mango・NutritiousOyster・LoomingFruit に限り、AfterObtained が使う MaxHpVar.BaseValue を relic_select.relics[].vars.MaxHp・treasure.relics[].vars.MaxHp に出す。提示前の候補と他の変数は出さない（sts2#1764））
     private const string RelicCandidateMaxHpKey = "MaxHp";
-    // RunState.Acts（単人の map.potion_reward_context と、進行中の戦闘とその選択画面（単人・マルチ）の battle.potion_reward_context に、Acts の件数と有効な CurrentActIndex で最終幕の判定を出す。幕の列は非公開。ボス報酬の退出判定も件数を使う（sts2#1837・#1921）。）
+    // RunState.Acts（単人の map.potion_reward_context と、進行中の戦闘とその選択画面（単人・マルチ）の battle.potion_reward_context に、Acts の件数と有効な CurrentActIndex で最終幕の判定を出す。ボス報酬の退出判定も件数を使う（sts2#1837・#1921）。map.event_context は RunState.Act から現地域だけを出す。幕の列は非公開。）
     private const string PotionRewardContextKey = "potion_reward_context";
+    // RunState.VisitedEventIds（標準単人の移動可能な安定地図で、ラン全体の既出 ID を map.event_context.visited_event_ids に ordinal 昇順の集合として返す。訪問順と未来のイベント列は非公開（sts2#3118）。）
+    private const string MapEventContextKey = "event_context";
     // SlipperyBridge._randomCardToLose（SlipperyBridge.GetNewRandomCard が選び、Overcome が CardPileCmd.RemoveFromDeck で失わせるデッキの個体。乗り越える行のタイトル（DynamicVars["RandomCard"] の Title）とホバー（HoverTipFactory.FromCard の CardHoverTip.Card）で人間に表示される。本人の有効な乗り越える行の event.options[].random_effect_inputs.removal_deck_index に、公開デッキでの同一参照の位置を、表示の札・タイトル・除去可否と照合して出す）
     private const string EventRemovalDeckIndexKey = "removal_deck_index";
     // SwipePower._stolenCard（盗みが成立してパワーが表示した戦闘札。その個体を status[].stolen_card.combat_card、デッキから除かれた DeckVersion を deck_card に出す。従来の UID 参照は保持する。未提示の盗難候補や抽選順は出さない）

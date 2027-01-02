@@ -696,6 +696,7 @@ public static partial class McpMod
                 result.GetValueOrDefault("player") as Dictionary<string, object?>);
 
         AddResolvingState(result, result.GetValueOrDefault("state_type")?.ToString(), combatBoundaryReason);
+        AttachMapEventContext(result, runState, localPlayer);
 
         return result;
     }

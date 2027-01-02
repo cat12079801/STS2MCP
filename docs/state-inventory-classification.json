@@ -85,7 +85,7 @@
  },
  "CardModel.Enchantment": {
   "class": "public",
-  "note": "付加したエンチャントは札のホバーで見える。戦闘のカード詳細では enchantment、提示中の対象エンシェントでは deck_targets.rows[].enchantment_id、対象品が提示中か本人が所持する通常店では shop.pickup_deck.rows[].enchantment を出す。付加なしは null、読めない場合は対象の観測を未観測にする（sts2#1348、sts2#1927）",
+  "note": "付加したエンチャントは札のホバーで見える。戦闘のカード詳細では enchantment、提示中の対象エンシェントでは deck_targets.rows[].enchantment_id、対象品が提示中か本人が所持する通常店では shop.pickup_deck.rows[].enchantment を出す。付加なしは null、読めない場合は対象の観測を未観測にする（sts2#1348、sts2#1927）。map.event_context では既存付与を CanEnchant の判定に使う。",
   "json_key": "enchantment_id",
   "effect": "EnchantmentModel.CanEnchant・エンシェント取得で失う付加の確認",
   "reader_key": "AncientDeckEnchantmentIdKey",
@@ -96,6 +96,18 @@
  "CardModel.HasBeenRemovedFromState": {
   "class": "static/derived",
   "note": "state から外れたモデルの印（RemoveFromState）。外れたモデルは state の一覧に出ない"
+ },
+ "CardModel.IsRemovable": {
+  "class": "static/derived",
+  "note": "恒久札のコピーで Eternal を検査し、map.event_context.deck の removable_count と Basic・タグ別の件数を算出する。"
+ },
+ "CardModel.IsTransformable": {
+  "class": "static/derived",
+  "note": "Deck に所属する札では IsRemovable と同じ。所属確認後に map.event_context.deck.transformable_count に反映する。"
+ },
+ "CardModel.Pile": {
+  "class": "static/derived",
+  "note": "札の所属参照。map.event_context.deck の対象と本人の恒久 Deck の参照を照合する。"
  },
  "CardModel.ShouldShowInCardLibrary": {
   "class": "static/derived",
@@ -182,7 +194,7 @@
  },
  "CardModel._keywords": {
   "class": "exposed",
-  "note": "キーワードはカードの keywords（CardModel.HoverTips）に出る。恒久デッキでは Eternal が IsRemovable/IsTransformable を決め、対象の通常イベント・鍛冶・通常店の player.deck と event.options[].deck_effect_targets の削除・変化適格性、ダーヴの空っぽの檻とヴァクーの瓶詰めの霧の deck_targets.rows[].is_removable に反映する。"
+  "note": "キーワードはカードの keywords（CardModel.HoverTips）に出る。恒久デッキでは Eternal が IsRemovable/IsTransformable を決め、対象の通常イベント・鍛冶・通常店の player.deck と event.options[].deck_effect_targets の削除・変化適格性、ダーヴの空っぽの檻とヴァクーの瓶詰めの霧の deck_targets.rows[].is_removable に反映する。map.event_context の札集計では Eternal、Unplayable、Local Exhaust をコピー上で読む。"
  },
  "CardModel._keywordsAddedFromOutside": {
   "class": "public",
@@ -230,7 +242,7 @@
  },
  "CardModel._tags": {
   "class": "static/derived",
-  "note": "CardModel.Tags は CanonicalTags から作るキャッシュ。戦闘のカード詳細、タリスマン・湿布の deck_targets.rows と、対象の通常イベント・鍛冶・通常店の player.deck[].tags に enum 名を出す。通常イベントの Amalgamator.IsValid の判定にも使う。戦闘外の専用 reader はコピーの上で Tags を読む（sts2#1348、#1847）。"
+  "note": "CardModel.Tags は CanonicalTags から作るキャッシュ。戦闘のカード詳細、タリスマン・湿布の deck_targets.rows と、対象の通常イベント・鍛冶・通常店の player.deck[].tags に enum 名を出す。map.event_context の Strike と Defend の件数と Spiral の対象有無にも使う（Amalgamator.IsValid、Spiral.CanEnchant）。戦闘外の専用 reader はコピーの上で Tags を読む。"
  },
  "CardModel._transformIntoAfterPlay": {
   "class": "public",
@@ -1351,7 +1363,7 @@
  },
  "Player.IsActiveForHooks": {
   "class": "static/derived",
-  "note": "フックの対象かの印（ActivateHooks・DeactivateHooks。マルチプレイの切断など）。本人のポーション報酬の標準投影条件に使う。"
+  "note": "フックの対象かの印（ActivateHooks・DeactivateHooks。マルチプレイの切断など）。本人のポーション報酬の標準投影と map.event_context の公開条件に使う。"
  },
  "Player.PlayerCombatState": {
   "class": "static/derived",
@@ -1388,15 +1400,15 @@
  },
  "Player._relics": {
   "class": "exposed",
-  "note": "player.relics（McpMod.StateBuilder.cs:1743）"
+  "note": "player.relics。本人の所持を照合し、Player.HasEventPet と RelicModel.IsTradable から map.event_context のペットの有無と交換可能数を出す。"
  },
  "Player._runPiles": {
   "class": "exposed",
-  "note": "player.deck（McpMod.StateBuilder.cs:1794）"
+  "note": "player.deck。map.event_context では本人の恒久 Deck と公開した位置・ID・個体を照合してから集計する。"
  },
  "Player._runState": {
   "class": "static/derived",
-  "note": "他のモデルへの参照（所属）。state では入れ子・id で表す"
+  "note": "他のモデルへの参照（所属）。state では入れ子・id で表す。map.event_context の本人とランの照合に使う。"
  },
  "PlayerCombatState._arrows": {
   "class": "public",
@@ -1538,9 +1550,17 @@
   "cs_type": "int",
   "kind": "field"
  },
+ "RelicModel.AddsPet": {
+  "class": "static/derived",
+  "note": "Player.HasEventPet が本人の所持レリックから読む。恒久 Deck の ByrdonisEgg と合わせて map.event_context.has_event_pet に反映する。"
+ },
  "RelicModel.HasBeenRemovedFromState": {
   "class": "static/derived",
   "note": "state から外れたモデルの印（RemoveFromState）。外れたモデルは state の一覧に出ない"
+ },
+ "RelicModel.IsTradable": {
+  "class": "static/derived",
+  "note": "RelicTrader.GetValidRelics と RanwidTheElder.GetValidRelics の条件。map.event_context.tradable_count に本人の交換可能なレリック数を出す。"
  },
  "RelicModel.StackCount": {
   "class": "static/derived",
@@ -1619,6 +1639,10 @@
   "class": "static/derived",
   "note": "NRewardsScreen.OnProceedButtonPressed が終端で優先するデバッグ処理。存在だけを調べて unknown にする。"
  },
+ "RunState.Act": {
+  "class": "static/derived",
+  "note": "Acts[CurrentActIndex] の Id.Entry を map.event_context.region_id に出す。"
+ },
  "RunState.Acts": {
   "class": "public",
   "json_key": "potion_reward_context",
@@ -1627,7 +1651,7 @@
   "type_full": "MegaCrit.Sts2.Core.Runs.RunState",
   "cs_type": "IReadOnlyList<ActModel>",
   "kind": "auto_property",
-  "note": "単人の map.potion_reward_context と、進行中の戦闘とその選択画面（単人・マルチ）の battle.potion_reward_context に、Acts の件数と有効な CurrentActIndex で最終幕の判定を出す。幕の列は非公開。ボス報酬の退出判定も件数を使う（sts2#1837・#1921）。"
+  "note": "単人の map.potion_reward_context と、進行中の戦闘とその選択画面（単人・マルチ）の battle.potion_reward_context に、Acts の件数と有効な CurrentActIndex で最終幕の判定を出す。ボス報酬の退出判定も件数を使う（sts2#1837・#1921）。map.event_context は RunState.Act から現地域だけを出す。幕の列は非公開。"
  },
  "RunState.CurrentMapCoord": {
   "class": "exposed",
@@ -1662,6 +1686,20 @@
   "markdown": "Never",
   "note": "ラン開始時の選択・再開画面（NCustomRunScreen・NCustomRunLoadScreen）に表示される適用中の修飾子。RunState.IterateHookListeners(null) が Deck の追加通知で使う列。歯の所持中に ID を順に出す（Hoarder.AfterCardChangedPiles、sts2#1214）。"
  },
+ "RunState.UnlockState": {
+  "class": "static/derived",
+  "note": "ランの解放状態。Event1Epoch、Event2Epoch、Event3Epoch の解放の真偽だけを map.event_context.epochs に出す。"
+ },
+ "RunState.VisitedEventIds": {
+  "class": "public",
+  "json_key": "event_context",
+  "reader_key": "MapEventContextKey",
+  "type_full": "MegaCrit.Sts2.Core.Runs.RunState",
+  "cs_type": "IReadOnlySet<ModelId>",
+  "kind": "computed_property",
+  "effect": "RunState.AddVisitedEvent・ActModel.PullNextEvent",
+  "note": "標準単人の移動可能な安定地図で、ラン全体の既出 ID を map.event_context.visited_event_ids に ordinal 昇順の集合として返す。訪問順と未来のイベント列は非公開（sts2#3118）。"
+ },
  "RunState._currentActIndex": {
   "class": "exposed",
   "json_key": "run.act",
@@ -1675,6 +1713,10 @@
   "class": "exposed",
   "json_key": "run.player_count",
   "note": "Players が返す参加者。ボス報酬とアーキテクトでは人数と NetService.Type で標準ソロの範囲を確かめる。水晶玉の初期二択と球の standard_solo では参加者1人と本人の参照の一致を確かめる。"
+ },
+ "RunState._visitedEventIds": {
+  "class": "static/derived",
+  "note": "VisitedEventIds の裏付け。部屋の履歴とは別にラン全体で保持される。公開は map.event_context.visited_event_ids の ID 集合のみ。"
  },
  "RunState._visitedMapCoords": {
   "class": "exposed",
@@ -2015,9 +2057,21 @@
   "class": "static/derived",
   "note": "行動の状態機械の初期状態を選ぶだけ（GenerateMoveStateMachine）。選ばれた初期状態は move_state.initial_state_id に出る"
  },
+ "UnlockState.CharacterCardPools": {
+  "class": "static/derived",
+  "note": "ColorfulPhilosophers.IsAllowed が読む本人の解放済みキャラクター札プール。FoolCardPool を除いた件数を map.event_context.non_fool_pool_count に出す。"
+ },
+ "UnlockState.Characters": {
+  "class": "static/derived",
+  "note": "CharacterCardPools の取得元。map.event_context への公開は FoolCardPool を除いた件数のみ。"
+ },
  "UnlockState.NumberOfRuns": {
   "class": "static/derived",
   "note": "RewardsSet.TryGenerateTutorialRewards が使う初回判定の入力。EpochUnlockCount と Ironclad の確認を合わせた標準投影条件だけを出す。"
+ },
+ "UnlockState._unlockedEpochIds": {
+  "class": "static/derived",
+  "note": "UnlockState.IsEpochRevealed の参照元。map.event_context.epochs に対象の3 Epoch の真偽を出す。全解放 ID の列は非公開。"
  },
  "UnsettlingLamp._doubledPowers": {
   "class": "public",

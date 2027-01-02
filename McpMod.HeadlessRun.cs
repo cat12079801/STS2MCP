@@ -127,6 +127,7 @@ public static partial class McpMod
         bool preparing = screen == "rewards" && HeadlessRewardPotionPending;
         state["is_resolving"] = preparing;
         if (preparing) state["resolving_reasons"] = new List<string> { "reward_potion_preparation_pending" };
+        AttachMapEventContext(state, run, player);
         EndStateWarnings(state);
         return state;
     }

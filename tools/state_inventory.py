@@ -142,12 +142,13 @@ BASE_CLASS_NAMES = {name for _, name, _ in BASE_CLASS_FILES}
 POTION_REWARD_BASE_ODDS_PATH = "Player.PlayerOdds.PotionReward.CurrentValue"
 # ラン、商人、イベント、宝箱、クリスタル球では専用 reader に関係するメンバーを対象とする。
 BASE_MEMBER_SCOPE = {
-    "RunState": {"Modifiers", "GameMode", "IsCustomGame", "Acts", "Map", "CurrentMapCoord", "CurrentRoom",
-                 "_currentActIndex", "_currentRooms", "_players", "_visitedMapCoords"},
+    "RunState": {"Modifiers", "GameMode", "IsCustomGame", "Acts", "Act", "Map", "CurrentMapCoord", "CurrentRoom",
+                 "UnlockState", "VisitedEventIds", "_visitedEventIds", "_currentActIndex", "_currentRooms", "_players",
+                 "_visitedMapCoords"},
     "CombatRoom": {"RoomType", "Encounter", "CombatState"},
     "EncounterModel": {"ShouldGiveRewards"},
     "RunManager": {"NetService", "IsChangingRooms", "debugAfterCombatRewardsOverride"},
-    "UnlockState": {"NumberOfRuns"},
+    "UnlockState": {"NumberOfRuns", "_unlockedEpochIds", "Characters", "CharacterCardPools"},
     "MapPoint": {"coord", "PointType", "Children"},
     "NMapScreen": {"_map", "_runState"},
     "MerchantInventory": {"_purchaseInFlight"},
@@ -193,7 +194,10 @@ STATIC_FIELD_SCOPE = {"DollRoom": {"_dolls"}}
 
 # 専用 reader が直接参照する、backing field を持たない読み取り専用のプロパティ。
 COMPUTED_PROPERTY_SCOPE = {
-    "RunState": {"CurrentMapCoord", "CurrentRoom"},
+    "RunState": {"Act", "CurrentMapCoord", "CurrentRoom", "VisitedEventIds"},
+    "UnlockState": {"Characters", "CharacterCardPools"},
+    "CardModel": {"IsRemovable", "IsTransformable", "Pile"},
+    "RelicModel": {"IsTradable", "AddsPet"},
     "CombatRoom": {"RoomType", "Encounter"},
     "EncounterModel": {"ShouldGiveRewards"},
 }
@@ -492,9 +496,9 @@ def parse_class_body(ci: ClassInfo, lines: list[str], start: int, end: int, mind
         em = EXPR_MEMBER_RE.match(s)
         if em and "(" not in em.group("head"):
             name = em.group("name")
-            head = re.sub(r"<[^<>]*(?:<[^<>]*>[^<>]*)*>", "", em.group("head")).split()
-            if len(head) >= 2 and head[-2] not in MODIFIER_WORDS:
-                ci.prop_types[name] = head[-2]
+            head = PROP_HEAD_RE.fullmatch(em.group("head"))
+            if head:
+                ci.prop_types[name] = head.group("type").strip()
         else:
             mm = METHOD_HEAD_RE.match(re.sub(r"^(?:(?:%s)\s+)+" % "|".join(MODIFIER_WORDS), "", s))
             if mm:

@@ -185,7 +185,8 @@ public static partial class McpMod
     /// 3.28.0: Cook exposes deck positions in its removal grid and removal inputs at the rest site (sts2#2294).
     /// 3.28.0: player.orbs[].internal_state exposes the Glass and Dark orb counters (sts2#2766).
     /// 3.28.0: event transformations and direct card additions expose per-target deck entry hook checks (sts2#3032).
-    public const string StateSchema = "3.28.0";
+    /// 3.29.0: stable standard single-player maps expose public event inputs in map.event_context (sts2#3118).
+    public const string StateSchema = "3.29.0";
 
     /// <summary>
     /// Deprecated: the integer contract version, still reported as `schema_version` next to

@@ -267,6 +267,9 @@ async def get_game_state(format: str = "markdown") -> str:
     型を解決できない場合は欄の欠落で示す。いずれも warnings に該当欄を出す。
     schema 3.28.0 では、イベントの変化、博物館の呪い、ガラクタの山の札に random_effect_inputs の
     hook_check、hook_effects、hooks_clear を出す。検査完了と作用の有無は別々に確認できる。
+    schema 3.29.0 では、標準単人の移動可能な安定地図に map.event_context を出す。
+    現在地域、ラン全体の既出イベント ID の集合、解放、本人のペット・レリック・恒久デッキの判定入力を返す。
+    欠測は null と unavailable_reasons で示す。
     schema 1.17.0 は表示中の対象エンシェント6候補に event.options[].deck_targets を出す。
     各行は player.deck の位置・ID と対応し、候補ごとの札の判定と既存のエンチャント ID を持つ。
     schema 1.18.0 は無色ポーションを持つ戦闘に player.colorless_potion_generation_pool を出す。

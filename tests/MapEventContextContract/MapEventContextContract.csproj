@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../McpMod.MapEventContext.cs" Link="MapEventContext.cs" />
+    <None Include="../../McpMod.StateBuilder.cs;../../McpMod.HeadlessRun.cs;../../McpMod.Formatting.cs;../../McpMod.MultiplayerState.cs"
+          Link="Sources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CompileSharedMapEventReaders" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_DeckSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.DeckDecisionCards.cs'))</_DeckSource>
+      <_PotionSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.MapPotionRewardContext.cs'))</_PotionSource>
+      <_AllowlistSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../McpMod.StateAllowlist.Generated.cs'))</_AllowlistSource>
+    </PropertyGroup>
+    <ItemGroup>
+      <_SharedReader Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_DeckSource), '(?m)^    private sealed record PublishedDeck[^\r\n]+').Value)))" />
+      <_SharedReader Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_DeckSource), '(?ms)^    private static PublishedDeck ReadPublishedDeck\(.*?^    \}').Value)))" />
+      <_SharedReader Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_PotionSource), '(?ms)^    private static Player\? ReadLocalRunPlayer\(.*?^    \}').Value)))" />
+      <_SharedReader Include="$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Match($(_AllowlistSource), '(?m)^    private const string MapEventContextKey[^\r\n]+').Value)))" />
+      <Compile Include="$(IntermediateOutputPath)SharedMapEventReaders.g.cs" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)SharedMapEventReaders.g.cs"
+      Lines="#nullable enable;using MegaCrit.Sts2.Core.Context%3B;using MegaCrit.Sts2.Core.Entities.Players%3B;using MegaCrit.Sts2.Core.Models%3B;using MegaCrit.Sts2.Core.Runs%3B;namespace STS2_MCP%3B;public static partial class McpMod;{;@(_SharedReader);}"
+      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+</Project>
